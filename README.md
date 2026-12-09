@@ -39,17 +39,24 @@ wrangler.toml           ทางเลือก deploy ด้วย CLI
 4. ไม่มีข้อมูลปลอมบนหน้าจอ — ไม่มีข้อมูลจริงให้แสดง empty state ที่บอกความจริง
 5. CC ไม่มีมูลค่าเป็นเงินจริง
 
-## Deploy
+## Deploy (Cloudflare Workers + Static Assets)
 
-Cloudflare Pages → Connect to Git → เลือก repo นี้
+โปรเจกต์นี้ตั้งค่าเป็น **Workers + Static Assets** (ไม่ใช่ Pages) เพราะ Cloudflare รัน `wrangler deploy`
+ให้อัตโนมัติ — `wrangler.toml` จึงประกาศ `[assets] directory = "./public"`
 
-- Framework preset: **None**
-- Build command: **(เว้นว่าง)**
-- Build output directory: **`public`**
-- Root directory: **`/`**
+- Build command: **`npx wrangler deploy`** (ค่าเริ่มต้นของ Workers Builds)
+- ไม่มี build step, ไม่มี dependency
+- SPA fallback มาจาก `not_found_handling = "single-page-application"`
 
-หรือ CLI: `npx wrangler pages deploy public --project-name christmas-arcade`
-หรือลากโฟลเดอร์ `public/` ขึ้นหน้า Dashboard
+Deploy เองจากเครื่อง:
+
+```bash
+npm run deploy      # npx wrangler deploy
+npm run preview     # ทดสอบในเครื่องผ่าน wrangler dev
+```
+
+> ห้ามใส่ `pages_build_output_dir` ใน `wrangler.toml` — ถ้าใส่ wrangler จะเข้าโหมด Pages
+> แล้ว `wrangler deploy` จะพังด้วย `Missing entry-point to Worker script or to assets directory`
 
 หลังได้โดเมนแล้ว **ต้อง** ตั้ง Supabase → Authentication → URL Configuration
 (Site URL + Redirect URLs = โดเมนใหม่) ไม่งั้นลิงก์ยืนยันอีเมลจะพากลับไปโดเมนเก่า

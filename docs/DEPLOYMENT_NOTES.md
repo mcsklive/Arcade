@@ -1,5 +1,15 @@
 # Deployment notes
 
+## Cloudflare target
+
+| | |
+|---|---|
+| ชนิดโปรเจกต์ | **Worker + Static Assets** (ไม่ใช่ Pages) |
+| ไฟล์คอนฟิก | `wrangler.toml` → `[assets] directory = "./public"`, `not_found_handling = "single-page-application"` |
+| Build command | `npx wrangler deploy` (Workers Builds ใช้ค่านี้เอง) |
+| ข้อผิดพลาดที่เคยเจอ | `Missing entry-point to Worker script or to assets directory` เกิดจาก `wrangler.toml` มี `pages_build_output_dir` (โหมด Pages) แต่ Cloudflare สั่ง `wrangler deploy` |
+
+
 ## สถาปัตยกรรม
 
 | ชั้น | ที่อยู่ |

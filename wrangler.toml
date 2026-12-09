@@ -1,5 +1,11 @@
-# Cloudflare Pages config (optional — the dashboard works without it).
-# Build output already lives in ./public, so no build step is needed.
+# Cloudflare Workers + Static Assets (no build step).
+# The whole site lives in ./public, so `npx wrangler deploy` uploads it as assets.
+# Note: do NOT add `pages_build_output_dir` here — that switches wrangler into Pages mode and
+# `wrangler deploy` then fails with "Missing entry-point to Worker script or to assets directory".
 name = "christmas-arcade"
-pages_build_output_dir = "./public"
 compatibility_date = "2026-12-09"
+
+[assets]
+directory = "./public"
+# Unknown paths fall back to index.html, which is what this single-page app needs.
+not_found_handling = "single-page-application"

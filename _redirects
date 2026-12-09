@@ -1,5 +1,4 @@
-# Cloudflare Pages redirects.
-# The app is a single page; everything that is not a real file falls back to it.
-/arcade            /index.html   200
-/games             /index.html   200
-/*                 /index.html   404
+# Cloudflare redirects (Workers static assets and Pages both read this file).
+# Unknown paths are handled by not_found_handling = "single-page-application" in wrangler.toml.
+/arcade   /index.html   200
+/games    /index.html   200
