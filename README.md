@@ -45,6 +45,8 @@ wrangler.toml           ทางเลือก deploy ด้วย CLI
 ให้อัตโนมัติ — `wrangler.toml` จึงประกาศ `[assets] directory = "./public"`
 
 - Build command: **`npx wrangler deploy`** (ค่าเริ่มต้นของ Workers Builds)
+- Live: **https://arcade.sankroong-emchai-github.workers.dev**
+- Asset paths ใช้ absolute (`/arcade-*.js`) เพื่อให้หน้าเว็บทำงานได้ทุก path และ `_redirects` พา `/arcade`, `/games` มาที่ `index.html`
 - ไม่มี build step, ไม่มี dependency
 - SPA fallback มาจาก `not_found_handling = "single-page-application"`
 

@@ -1,6 +1,6 @@
 # Cloudflare Workers + Static Assets (no build step).
-# The whole site lives in ./public, so `npx wrangler deploy` uploads it as assets.
-# Note: do NOT add `pages_build_output_dir` here — that switches wrangler into Pages mode and
+# The site lives in ./public and `npx wrangler deploy` uploads it as assets.
+# Do NOT add `pages_build_output_dir` here: that switches wrangler into Pages mode and
 # `wrangler deploy` then fails with "Missing entry-point to Worker script or to assets directory".
 name = "christmas-arcade"
 compatibility_date = "2026-12-09"

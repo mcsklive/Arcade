@@ -1,4 +1,3 @@
-# Cloudflare redirects (Workers static assets and Pages both read this file).
-# Unknown paths are handled by not_found_handling = "single-page-application" in wrangler.toml.
-/arcade   /index.html   200
-/games    /index.html   200
+# Clean links: the app is a single page; /arcade and /games resolve to it.
+/arcade  /index.html  200
+/games   /index.html  200

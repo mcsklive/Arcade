@@ -1,3 +1,5 @@
+# Response headers for static assets (honoured by Cloudflare's asset serving).
+# CSP allows only this project's Supabase origin; update it if the project moves.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
