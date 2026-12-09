@@ -1,0 +1,10 @@
+{
+  "name": "christmas-office-arcade",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Christmas Office Arcade 2026 — static frontend on Cloudflare Pages, data on Supabase",
+  "scripts": {
+    "dev": "python3 -m http.server 3000 --directory public",
+    "deploy": "npx wrangler pages deploy public --project-name christmas-arcade"
+  }
+}

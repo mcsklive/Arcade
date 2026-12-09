@@ -1,0 +1,43 @@
+# Deployment notes
+
+## สถาปัตยกรรม
+
+| ชั้น | ที่อยู่ |
+|---|---|
+| หน้าเว็บ | Cloudflare Pages (static) |
+| Auth | Supabase Auth (email/password, ต้องยืนยันอีเมล) |
+| ข้อมูล | Supabase Postgres + RLS |
+| การเขียนข้อมูล | Edge Functions (Deno) → RPC ด้วย `service_role` |
+
+## Edge Functions ที่ต้องมีบนโปรเจกต์ Supabase
+
+| ฟังก์ชัน | ใช้ทำอะไร |
+|---|---|
+| `arcade-start-session` | เปิดเซสชันการเล่น |
+| `arcade-submit-score` | ส่งคะแนน (เซิร์ฟเวอร์ตรวจและตัดสิน) |
+| `arcade-redeem-reward` | แลกรางวัล (ตัด CC ทันที, สถานะ pending) |
+| `arcade-refresh-progress` | คำนวณภารกิจ/ความสำเร็จของผู้เล่นคนนั้น |
+| `arcade-admin-rewards` | คิวอนุมัติ + ตัดสินใจ (admin เท่านั้น) |
+
+## งานอัตโนมัติ (pg_cron, UTC)
+
+| งาน | เวลา | ไทย |
+|---|---|---|
+| `arcade_refresh_leaderboard` | 03:10 | 10:10 |
+| `arcade_expire_sessions` | 03:20 | 10:20 |
+| `arcade_expire_redemptions` | 03:30 | 10:30 |
+
+## สิ่งที่ต้องทำทุกครั้งที่ deploy โดเมนใหม่
+
+1. Supabase → Authentication → URL Configuration:
+   - Site URL = `https://<โดเมนใหม่>`
+   - Redirect URLs += `https://<โดเมนใหม่>/*`
+2. ทดสอบลิงก์ยืนยันอีเมล 1 ครั้ง (สมัครบัญชีทดสอบ)
+3. ตรวจว่า `public/arcade-config.js` ชี้โปรเจกต์ Supabase ที่ถูกต้อง
+4. ทดสอบหัวใจ 5 ข้อ: ล็อกอิน → เปิดเซสชัน → เล่น → ส่งคะแนน → แลกรางวัล
+
+## ข้อควรระวัง
+
+- อย่าใส่ service role key ลงไฟล์ใน `public/` เด็ดขาด
+- `_headers` มี CSP ที่อนุญาตเฉพาะ `https://vnjkultjmauforpfhjrl.supabase.co` — ถ้าย้ายโปรเจกต์ Supabase ต้องแก้ทั้ง CSP และ `arcade-config.js`
+- เมลยืนยันใช้ mailer ของ Supabase (~2 ฉบับ/ชม.) ถ้าจะเปิดให้สมัครพร้อมกันเยอะ ต้องตั้ง SMTP ก่อน

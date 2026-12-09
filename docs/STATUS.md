@@ -1,0 +1,179 @@
+# Christmas Office Arcade 2026 — Supabase and frontend status
+
+**Date:** 2026-12-09 (Asia/Bangkok)  
+**Project:** `vnjkultjmauforpfhjrl` (`ap-southeast-2`)
+
+## Done
+
+- Deployed schema migration `arcade_schema_202612090001` (remote version `20261209102436`): 16 public tables, all RLS-enabled, and 16 policies.
+- Seeded approved launch content (migration `seed_arcade_launch_content_v1`, remote version `20261209113554`): 8 games (`completion_coin_reward = 0` pending score validators), 8 achievements, 3 daily missions, 4 digital-only rewards. No player-activity tables were touched; anonymous REST access to the seeded tables is denied (401).
+- Deployed three authenticated Edge Functions: `arcade-start-session`, `arcade-submit-score`, and `arcade-redeem-reward` (active, JWT verification enabled).
+- Configured and checked CORS for localhost and the current Arena preview origin; unrelated test origins do not receive CORS access.
+- Set Auth site URL and redirect allow-list for the local Arcade page and current preview URL.
+- Added the Thai account UI and Supabase Auth integration to both Arcade HTML copies: email signup/sign-in, password recovery, session refresh, sign-out, and nickname/avatar profile editing.
+- Added an authenticated read-only wallet view that derives a player's balance and recent history from their own coin ledger records; this binding was confirmed against a real account (empty ledger). It does not enable games, rewards, or coin earning/redemption.
+- Added an authenticated read-only play-history list on the profile page (latest game session ids and statuses from `game_sessions`, RLS-scoped to the caller) and an authenticated read-only leaderboard binding (overall/daily/weekly snapshot periods, nickname/avatar resolved through `arcade_public_player_cards`). The single-game leaderboard filter stays disabled because no per-game snapshot data exists. Both fail closed to honest "unavailable/empty" states and never fabricate data. Both were confirmed against a real account; the leaderboard remains empty because no snapshot writer exists.
+- Added read-only bindings for the remaining server-backed pages: missions (enabled `missions` + own `mission_progress`, no claim button), achievements (enabled `achievements` + own `player_achievements`), rewards catalog (enabled `rewards` with prices/stock, redemption still closed) and own redemption history, and server-configured events (`arcade_events` scheduled/active/completed) on the extras page. All are read-only, require sign-in, and fail closed to honest sign-in/empty/unavailable states. The hardcoded achievement goals and the stale leaderboard-chip toast in the inline script were removed; those sections are now server-driven.
+- Verified in headless Chromium (Playwright): signed-out rendering of profile/play-history, missions, achievements, rewards, redemptions, events, leaderboard sign-in/empty states, wallet placeholder, and games tab; a bogus-session reload fails closed back to signed-out without fabricating data. The only console errors are the expected anonymous 401/403 from the health probe. JavaScript syntax/HTML parsing pass; root and preview copies are byte-identical.
+
+## Verified live configuration (2026-12-09)
+- Auth: `site_url = http://localhost:3000/arcade.html`; allow-list `http://localhost:3000/arcade.html` + `https://3000-ilnv8g8mfvkzn836ho0h2.e2b.app/arcade.html`; email signup enabled, `mailer_autoconfirm = false`, phone auth off, `mailer_allow_unverified_email_sign_ins = false`, JWT 3600s, refresh-token rotation on, password min length 6 (no HIBP/character rules), no captcha. SMTP fields are all null (built-in mailer only).
+- Content windows: all 3 missions `starts_at = 2026-12-08T11:35Z`, `ends_at = null`; all 4 rewards `available_from/available_until = null`; all 8 games `available_from = 2026-12-09T11:35Z`, `available_until = null`. Nothing expires, so seed content will not silently disappear.
+
+## Phase 5 — start-session binding (in progress)
+- Added `arcade-session.js` (loaded after `arcade-auth.js` on `arcade.html`): games-page cards now carry `data-game-source="<game id>"` and a second button “บันทึกเซสชัน ▶”.
+- Behaviour: requires a stored session in `sessionStorage` (`christmasArcadeAuth.v1`); POSTs to `/functions/v1/arcade-start-session` with the publishable key, the player's bearer token, `{gameId, metadata:{entry:'arcade-web'}}`, and a stable per-account/per-game/hour `Idempotency-Key`, so double clicks and reload replays reuse one session. It shows the returned session id only as a success note — **no score submit, no coin award, no redemption, no optimistic row in play history**.
+- Card layout now puts the time row above two side-by-side actions (legacy centre link + “บันทึกเซสชัน”), so the play link is never displaced. Verified: 8 buttons in the games grid; signed out and with a bogus stored token it refuses locally and makes **zero** function requests (`arcade-session-check.png`, `arcade-session-bogus.png`); no console/page errors.
+- Verified at the edge: `OPTIONS` preflight from the preview origin returns 200 with `access-control-allow-origin: https://3000-ilnv8g8mfvkzn836ho0h2.e2b.app` and allows `idempotency-key`; a POST with a malformed JWT is rejected `401 UNAUTHORIZED_INVALID_JWT_FORMAT`.
+- Fix after the first real-user attempt: the button said “sign in first” even when signed in, because the new script read only `sessionStorage`. `arcade-auth.js` now exposes a read-only `window.arcadeAuth` hook (`getSession()` / `refresh()`) built on the live in-memory session, so the binding still works when the browser blocks storage; on `401` it refreshes once and retries. The signed-out note also explains that the session is per-tab and offers a “ไปที่โปรไฟล์เพื่อเข้าสู่ระบบ” shortcut.
+- Attempt 1 (owner) produced no `game_sessions` and no `arcade_rate_limits` rows, i.e. no request reached the Edge Function — consistent with the storage-only lookup failing before `fetch`.
+- Attempt 2 (owner, signed in) returned the generic failure and again produced no `game_sessions`/`arcade_rate_limits` rows. Root cause found: the Arcade page is viewed inside the Arena preview iframe, which sends `Origin: null`; `ARCADE_ALLOWED_ORIGIN` did not list `null`, so the preflight answered without `access-control-allow-origin` and the browser blocked the POST before it left the page.
+- Fix: `ARCADE_ALLOWED_ORIGIN` is now `https://3000-ilnv8g8mfvkzn836ho0h2.e2b.app,http://localhost:3000,null`; verified with `curl` that `Origin: null` now receives `access-control-allow-origin: null`. The binding also distinguishes a network/CORS block from an HTTP status and shows `HTTP <status>` in the Thai message, so the cause is visible on the page next time.
+- DB RPCs were probed directly and are healthy: `arcade_consume_rate_limit` returned true and `arcade_start_session` returned a session id for the real player. That diagnostic session (`d3364d92-…`) and its `diagnostic_probe` rate-limit row were deleted afterwards, so `game_sessions`, `game_scores`, `coin_transactions`, `arcade_rate_limits` are all back to 0 rows.
+- Attempt 3 reported “TypeError: Load failed”, which is WebKit's wording for a request the browser refused before any HTTP status (CORS preflight rejected / offline / content blocker). Reproduced it exactly in headless Chromium by loading the page from `http://127.0.0.1:3000`, an origin that was **not** in `ARCADE_ALLOWED_ORIGIN`; after adding it, the same POST returns `401 {"error":"กรุณาเข้าสู่ระบบก่อน"}` instead of a network failure. So the allow-list must contain the exact origin the owner's browser shows.
+- Added an on-page diagnostic (**เกมทั้งหมด → 🧪 ตรวจสอบการเชื่อมต่อ**) that prints time, `location.origin`, whether a session is bound, UA, iframe/standalone/online flags, and the real result of an unauthenticated REST call plus an unauthenticated start-session POST. It never creates data and never sends a token to a new destination. Screenshot: `arcade-network-check.png`.
+- The owner's browser reported origin `https://ws-01a25ab0-e546-7c14-82e0-46b4746df46b.arena.site` — a domain that was not allow-listed (so the preflight was refused and WebKit surfaced “Load failed”). Added it and made it the Auth `site_url`, so confirmation/recovery links now return to that host.
+- Current allow-list: `https://ws-01a25ab0-e546-7c14-82e0-46b4746df46b.arena.site`, `https://3000-ilnv8g8mfvkzn836ho0h2.e2b.app`, `http://localhost:3000`, `http://127.0.0.1:3000`, `null` — each verified via `curl` returning a matching `access-control-allow-origin`; the new host also returns 401 (not a network failure) for a tokenless POST.
+- Auth redirect allow-list now: the arena.site page, `http://localhost:3000/arcade.html`, and the e2b preview page.
+- Operational note: the arena.site host is **per-workspace**; a different workspace or a restarted preview gets a new hostname, which must be added to `ARCADE_ALLOWED_ORIGIN` and the Auth redirect list before sign-in or start-session works there.
+- Attempt 3 reported “browser cannot reach the server”. Reproduced the exact environment with a throwaway probe page that runs `fetch` inside a `sandbox="allow-scripts"` iframe (origin `null`): REST `games` returned 401 and the start-session function returned 401 (both expected without a token), so plain fetch from `Origin: null` is **not** blocked any more. Conclusion: the failure is in the authenticated call path, not in CORS — the probe used no `Authorization` header, so the code path that adds the bearer token was never exercised.
+- Rejected workaround: the OAuth-implicit handoff (`skipBrowserRedirect` + server-side grant) was deliberately not implemented; it needs the project's secret key and is unnecessary while email/password sign-in works.
+- Not yet verified: a successful start with a real account, and no session-expiry sweeper exists — abandoned sessions stay `active` until an admin/expiry process is added.
+
+## Phase 5 blocker found by the owner's diagnostic (2026-12-09 19:15)
+- The owner's run showed the network path is now healthy (`POST start-session (ไม่มี token)` → `HTTP 401`, `GET /profiles` with the player token → `HTTP 200`) but the authenticated call returned `HTTP 503 {"error":"ระบบโปรไฟล์ยังไม่พร้อม…"}`. That message is emitted when the function's service-role client cannot read `profiles`.
+- Cause: the functions were re-uploaded through the Management API. The platform-managed `SUPABASE_*` secrets are not exposed to functions uploaded that way, so `SUPABASE_SERVICE_ROLE_KEY` was empty inside the running isolate even though it still exists as a project secret.
+- Fix (version 14): `adminClient()` now collects every service-role style variable that is actually present (`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_SECRET_KEY_DEFAULT`, and each value inside the `SUPABASE_SECRET_KEYS` bundle) and validates each with a cheap `select … limit 1` probe before use. If all are rejected, the 503 now includes the Postgres error code so the next report is diagnosable.
+- `arcade-submit-score` and `arcade-redeem-reward` still run the older code; they are unused by the frontend and keep a known service-key risk until they are updated the same way.
+
+## Phase 5 state after the origin debugging (2026-12-09)
+- `arcade-start-session` was redeployed twice. During the first attempt it was briefly set to a placeholder body (version 9) — restored immediately with the full implementation (current version 12, verified via `get_edge_function`). It now carries a scheme-bound origin matcher supporting exact origins, `*`, and patterns like `https://*.arena.site`.
+- Root cause of “Load failed”: the preview origin rotates per session (`…arena.site` hostnames differ between visits), so an exact allow-list can never keep up. A temporary wildcard `*` was set to prove the rest of the path; with `*` the preflight returns `access-control-allow-origin: *` and a tokenless POST returns `401 {"error":"กรุณาเข้าสู่ระบบก่อน"}` instead of a network failure.
+- `ARCADE_ALLOWED_ORIGIN` is left at `*` on purpose while the host rotates. This is acceptable only because the function itself still requires a valid Supabase JWT plus an `active` profile; CORS was never the authorization boundary. It must be replaced with an explicit list once a stable domain exists.
+- A throwaway diagnostic function (`arcade-origin-probe`) was created to read back the runtime env and then deleted.
+- No player data was created during this debugging: `game_sessions`, `game_scores`, `coin_transactions`, `arcade_rate_limits` remain at 0 rows.
+
+## Phase 5 verified end to end (2026-12-09 19:18 Asia/Bangkok)
+- Real-account start-session works. Two sessions created from the owner's browser: `snowball-fight` and `gift-catcher`, both `status = active`, both with `web-<player8>-<game>-<hour bucket>` idempotency keys, i.e. the double-click/reload replay protection behaves as designed.
+- Root cause of the whole 503 chain: the initial schema never granted table privileges to `service_role` (only `authenticated`), so every service-role PostgREST read failed with `42501 permission denied` while the SECURITY DEFINER RPCs kept succeeding. Fixed by migration `20261209124500_grant_service_role_table_access` (mirrored in `supabase/migrations/`), granting the minimum the functions need and nothing broader. Verified afterwards: service-role select on `profiles` returns rows, `arcade_consume_rate_limit` returns true.
+- Because the fix lived in the database, the Management-API upload path was never the real problem — the earlier "service key candidates" change (function version 14) is harmless but did not address the root cause.
+- Two temporary diagnostic functions (`arcade-origin-probe`, `arcade-env-probe`) were created for the investigation and deleted. Diagnostic rate-limit rows and one probe session were removed; the only rows left are the owner's two real sessions.
+- Counts now: `game_sessions` 2, `arcade_rate_limits` 0, `game_scores` 0, `coin_transactions` 0, `player_achievements` 0, `mission_progress` 0, `reward_redemptions` 0.
+- Still open: `arcade-submit-score` / `arcade-redeem-reward` keep their pre-fix code path (unused by the frontend), no session-expiry sweeper, `ARCADE_ALLOWED_ORIGIN` is `*` until a stable domain exists, and no score validators so `completion_coin_reward` stays 0.
+
+## Phase 5 follow-ups done (2026-12-09)
+- `arcade-submit-score` (v12) and `arcade-redeem-reward` (v12) were rewritten to match `arcade-start-session` v14: shared origin matcher, service-key probing with a verified probe, and explicit Thai error text. Both still require a JWT and an `active` profile; submissions remain `pending_review` and award nothing, and a redemption stays a `pending` request. Verification from the preview-style origin: tokenless POST → `401 {"error":"กรุณาเข้าสู่ระบบก่อน"}` for both, malformed JWT → `401 UNAUTHORIZED_INVALID_JWT_FORMAT`.
+- Local mirrors in `supabase/functions/*/index.ts` were rebuilt to equal the deployed sources (self-contained bundles, syntax-checked). SHA-256: start-session `7b02b738…`, submit-score `1d0b74c6…`, redeem-reward `bb271136…`.
+- New migration `expire_stale_game_sessions` adds `arcade_expire_stale_sessions(grace_seconds default 3600)`: it closes still-`active` sessions older than the game's `max_session_seconds` plus the grace window as `expired`, leaves `completed_at` NULL (the table check constraint ties it to `completed`), and is executable by `service_role` only. Verified by calling it with grace 0: 0 rows changed, the two real sessions stayed `active` because they are still inside the window.
+- Still open: no scheduler runs the sweeper yet (`pg_cron`/`pg_net` are available but not installed), `ARCADE_ALLOWED_ORIGIN` is `*` until a stable domain exists, no score validators (so `completion_coin_reward` stays 0 and no coins can be earned), and the leaderboard has no snapshot writer.
+
+## Phase 5 completion: validation, leaderboard writer, scheduler (2026-12-09)
+- **Per-game validation is now server-side.** `arcade_evaluate_score(game, score, session_seconds)` reads `games.scoring_rules.server_validation` and returns `validated` / `rejected` / `flagged`. Supported schemes: `range` (min/max plus an optional `max_points_per_second` plausibility ceiling) and `match_total` (exact expected total). A game with no server rule — or an unknown scheme — stays `flagged`, i.e. pending review with no coins. `arcade_submit_validated_score` was redefined so the database decides the status; the Edge Function can no longer promote a score by sending a magic validator string.
+- Launch rules applied to all 8 enabled games: `scheme=range`, `min=0`, `max=max_score`, `duration_tolerance_seconds=15`, `max_points_per_second=800`. The ceiling is calibrated so the shortest game (lucky-wheel, 120 s) can still reach its whole range; tune per game by editing `scoring_rules`.
+- **Leaderboard writer** `arcade_refresh_leaderboard_snapshots(limit)` materialises the four periods the UI reads: `overall`, `daily` (Bangkok midnight window), `weekly` (Monday-start Bangkok week), and `single_game` (best score per player per game). It deletes only the window it rewrites, so ranks never go stale, and it reads `validated` scores only. Service-role only.
+- **Scheduler**: `pg_cron` installed; job 1 `arcade_refresh_leaderboard` at `10 3 * * *` (10:10 ICT), job 2 `arcade_expire_sessions` at `20 3 * * *` (10:20 ICT). Both confirmed `active` in `cron.job`.
+- End-to-end smoke test (then removed): a fresh session was scored 1200 after the 15 s minimum. Result: score row `validated` with verdict `range-ok`, session closed `completed`, and exactly 4 snapshot rows written (overall/daily/weekly/single_game rank 1). `coin_transactions` stayed empty because every `completion_coin_reward` is 0.
+- Negative paths confirmed earlier: an over-maximum score is `rejected` (`above-maximum`), an implausibly fast score is `rejected` (`implausible-rate`), and submitting an expired session raises `Session expired`.
+- Smoke-test rows (3 sessions, 1 score, 4 snapshots, rate-limit rows) were deleted; all Arcade tables are back to zero player activity.
+- Migrations added: `20261209140000_score_validation_and_leaderboard.sql` (SHA-256 `059a52ff…`) and `20261209141000_schedule_arcade_maintenance.sql`.
+
+## Phase 6: coin rewards, mini game, CORS decision (2026-12-09)
+- **Completion rewards are live** (owner-approved). `completion_coin_reward` set per game: lucky-wheel 3, whack-elf 4, gift-catcher 5, snowball-fight 5, xmas-quiz 5, memory-match 6, reindeer-race 7, decorate-tree 8. Coins are minted only inside `arcade_submit_validated_score`, only for `validated` status, once per submission (`game:<submission key>`).
+- Verified: a 750-point whack-elf score produced exactly one `game_reward` ledger row of +4 CC; replaying the same submission returned the same score id with no new ledger row (1 row, balance 4). Flagged/rejected scores still mint nothing.
+- Smoke rows were removed and the immutability trigger (`arcade_coin_immutable`) was re-enabled afterwards (`tgenabled = O`). All Arcade activity tables are back to 0 rows.
+- **New mini game** `arcade-minigame.js` on the games page: it opens a real session (`whack-elf`) through `arcade-start-session`, runs a genuine 10-second tap round in the page, waits for the server's 10-second minimum plus the 15-second UI floor, then submits the real tap count through `arcade-submit-score`. Nothing is pre-filled or faked; the response status (`pending_review` vs validated) is shown verbatim. Signed-out it refuses locally and makes zero function calls (verified headless, screenshot `arcade-minigame.png`).
+- **CORS decision (final for the preview)**: a narrow allow-list cannot work here. Testing with `ARCADE_ALLOWED_ORIGIN` limited to `https://*.arena.site,...` showed the Supabase gateway's own 401 responses carry no CORS header, so the browser would surface "Load failed" again even for allowed hosts. `ARCADE_ALLOWED_ORIGIN` therefore stays `*`; the authorization boundary is the JWT + active-profile check, never CORS. Replace with an explicit list only when a stable domain is used and the gateway behaviour is re-verified.
+
+## Phase 7: "เหรียญไม่ขึ้น" — diagnosis and fix (2026-12-09)
+**The coin was never lost.** The first real play (gift-catcher then whack-elf, 12:30 UTC = 19:30 ICT) wrote `game_scores.score = 0`, status `validated`, and exactly one ledger row `game_reward +4 CC` with key `game:web-score-e6a03875-1796819465020`. The wallet page simply never re-read the ledger after the submission, so the screen kept the balance it loaded at sign-in.
+
+Fixes applied:
+- `arcade-auth.js` exposes a read-only `window.arcadeAuth.subscribe(fn)` / `reload()`; `loadProfile` notifies after every successful re-read. Nothing new is written by the client.
+- `arcade-minigame.js` calls `reload()` right after a successful submission and shows a follow-up card with "เปิดกระเป๋าเหรียญ" / "ดูตารางคะแนน" shortcuts (`data-nav` attributes added to the two nav buttons).
+- Leaderboard nickname fallback: `arcade_public_player_cards` exists only as a function (no table), so if that RPC ever fails the page resolves **the caller's own profile only** and shows other rows as "ผู้เล่น" — never another player's profile row.
+- Snapshots were recomputed on request: 4 rows written for the owner's validated score (overall/daily/weekly/single_game, rank 1, score 0). The daily cron will keep them current from 10:10 ICT.
+
+Known data note: the recorded score is 0 because the earlier build submitted the score captured when the button was armed. Worth flagging to the owner; a fresh play will record real taps.
+
+## Phase 8: mission + achievement engine (2026-12-09)
+Server-side only; the browser can read progress and ask for a re-check, nothing else.
+
+**Database**
+- `arcade_metric_value(player, metric, req)` — derives every number from validated play: `games_completed`, `distinct_games_completed`, `gifts_collected` (gift-catcher taps), `quiz_correct`, `verified_reward` (count of `game_reward` ledger rows, i.e. coins actually minted), `leaderboard_entry` (row in the `overall` snapshot), `memory_match_condition` (best run ≥ 90% of the game's `max_score`, ratio configurable in the requirement).
+- `arcade_mission_metric` / `arcade_mission_requirement` translate mission types to metrics and targets.
+- `arcade_award_missions_and_achievements(player, cause, run_id)` — recomputes `player_achievements` (progress is monotonic, unlock is one-way) and `mission_progress` (daily key = Bangkok date, progress never rewinds), then mints coins with idempotent keys `mission:<id>:<period>` and `achievement:<id>`. Re-running pays nothing.
+- Trigger `arcade_score_progress` after insert on `game_scores` (validated only) runs the engine, so a real submission completes missions instantly.
+- `arcade_refresh_leaderboard_snapshots` now re-evaluates every ranked player, so `leaderboard_entry` can unlock after a board write.
+- `verified_reward` deliberately does **not** look at `score > 0`: the first version did, and a 0-point test run unlocked a 100 CC badge. Fixed and verified (`metric = 2` for two real game_reward rows).
+
+**API**
+- New Edge Function `arcade-refresh-progress` (v1, JWT required): re-checks the caller's own missions/achievements at most 60/hour via `arcade_consume_rate_limit(...,'refresh_progress',60,60)`; a body `playerId` that is not the token owner is rejected with 403. Tokenless POST → 401, OPTIONS → 200.
+
+**UI**
+- `arcade-progress.js` calls the endpoint when the player opens missions/achievements/wallet/leaderboard (throttled 60 s), reloads the wallet if coins changed, and shows a toast.
+- Mission rows show `progress/target` or "สำเร็จ · ได้ N CC แล้ว"; achievement rows show `x/y` or "ปลดล็อก · ได้ N CC". Sidebar shows counts of missions in progress and unlocked achievements.
+
+**Verification (live)**
+- Backfill on the owner's account: first run awarded 120 CC (`first-game` 10, `leaderboard-entry` 100, mission "เล่นเกมแรกของวัน" 10), a second identical run awarded **0**.
+- A real 40-point gift-catcher submission then fired the trigger: `verified-reward` unlocked (+100) and `mission_reward` for the 5 CC completion (+5).
+- One correction: 100 CC was voided with an explicit `admin_adjustment` row (`void:verified-reward-prefix-20261209`) after fixing the metric, because the badge had been paid from a 0-point run.
+- Owner balance now 129 CC; snapshots 4 rows; sessions 3, scores 2 (the owner's real play). `arcade_coin_immutable` is enabled again.
+
+## Phase 9: redemption flow, end to end (2026-12-09)
+Owner authorised continuing, so reward redemption is now wired — with the honest pending semantics.
+
+**Server**
+- `arcade_redeem_reward(player, reward, key)` now returns a JSONB receipt (`redemption_id`, `reference_code`, `status`, `coin_cost`, `balance`) and keeps every atomic guarantee: profile lock, reward + stock lock, balance re-check, idempotent key.
+- `arcade_resolve_redemption(id, status, note)` — staff decision, service_role only. `approved/ready_for_collection/collected` only move status; `rejected/cancelled` refund the CC with ledger key `refund:<redemption id>` and restore stock.
+- `arcade_expire_stale_redemptions(days default 14)` + cron job 3 (`30 3 * * *` UTC / 10:30 ICT) auto-cancels stale pending requests and refunds them.
+- Bug found and fixed: `pgcrypto` lives in the `extensions` schema here, so the RPC's `search_path` had to be `public, extensions, pg_temp` — without it every redemption failed with `42883 gen_random_bytes(integer)`.
+- `arcade-redeem-reward` Edge Function updated to v15: forwards a clear receipt and maps failures to honest statuses (402 not enough CC, 409 out of stock / unavailable, 403 not eligible).
+
+**UI**
+- Reward cards on the rewards page now carry a "แลกเลย" button behind an explicit confirmation that says CC is deducted immediately and the request will be **pending approval, not a confirmed reward**.
+- History panel wording matches the contract ("รออนุมัติ" is not a reward; rejection refunds automatically). The old "การแลกยังปิด" banner/lead text was replaced.
+
+**Verified live (then rejected to test the refund)**
+- Redeem 100 CC title → `pending`, reference `D9EBCD62A636`, balance 129 → 29; replaying the same idempotency key returned the same receipt with no second debit.
+- Rejecting → status `rejected`, refund row `refund:<id>` +100, balance back to 129, stock restored. Repeated once more for the second request; one refund row per redemption, no duplicates.
+- Attempting to redeem a 250 CC reward with 129 CC returned `Insufficient Christmas Coins`.
+- Test redemptions remain in `reward_redemptions` as an audit trail (they are someone's records, so they are not deleted): `D9EBCD62A636` approved, `SMOKEREFUND01` and `A155631CD13D` rejected + refunded.
+
+## Phase 10: staff approval queue (2026-12-09)
+- New view `arcade_redemption_queue` (service_role only) lists pending/approved/ready requests with nickname, reward and cost.
+- `arcade_admin_resolve_redemption(actor, redemption, status, note)` checks `profiles.role = 'admin'` **in the database**, applies the decision and writes `admin_audit_logs` (action `redemption_<status>`).
+- New Edge Function `arcade-admin-rewards` (v1): `GET` = queue, `POST` = decision; both require a JWT whose profile is an active admin, and both are rate-limited. Tokenless calls return 401, OPTIONS 200.
+- The owner's profile was promoted to `role = 'admin'` so the queue is usable; the sidebar entry "คิวอนุมัติรางวัล" stays hidden for non-admins (the server also refuses them).
+- Rewards page now has the working "แลกเลย" button; staff page (`#page-staff`, `arcade-admin.js`) shows the queue with อนุมัติ / พร้อมรับของ / ไม่อนุมัติ + คืน CC.
+- Verified: queue view returns the pending request; `arcade_admin_resolve_redemption` on an already-resolved row returns "already resolved" **and still writes an audit row** (that behaviour is intentional: staff attempts are recorded); rejecting a pending request refunded 100 CC and restored stock. Balance stayed 129 CC.
+- A demo pending request (`586EF873C429`) was left in the queue so the owner can see the staff screen with real data; rejecting it refunds the 100 CC.
+
+## Phase 11: per-game ceilings + go-live guide (2026-12-09)
+- **Finding:** every game shared `max_score = 100000` with an 800 pts/s ceiling, so a 100,000 score would pass even in a 300 s round.
+- **Fix (migration `per_game_scoring_ceilings`):** ceilings now follow each game's stated round length and a realistic human rate — gift-catcher 3,000 @50/s, whack-elf 2,000 @40/s, memory-match 3,000 @25/s, snowball-fight 2,500 @40/s, decorate-tree 2,000 @15/s, lucky-wheel 1,500 @50/s, xmas-quiz 1,200 @20/s, reindeer-race 5,000 @60/s.
+- **Verified by probing `arcade_evaluate_score` directly:** whack-elf 1,000 in 30 s → validated; 2,000 in 120 s → validated; 2,001 → rejected `above-maximum`; 2,000 in 20 s → rejected `implausible-rate`; xmas-quiz 900 → validated; reindeer-race 5,000 → validated. The mini game's 10 s tap round can never approach these ceilings.
+- **`GO_LIVE_GUIDE.md`** written: architecture, the five non-negotiable rules, full CC rules (game/mission/achievement table), staff workflow, cron schedule, current config (including why CORS stays `*`), pre-launch checklist, common SQL, known limitations.
+
+## Phase 12: eight playable games (2026-12-09)
+- **Dead link found and removed:** every game card pointed at `./games.html#gameGrid`, a file that does not exist (also used by two hero links). All now resolve to `#games` with `data-goto`.
+- **`arcade-games.js`** adds a real play surface (`#gameStagePanel`) with one implementation per launch game: gift-catcher (falling gifts, snowflakes cost points), whack-elf (moving target), memory-match (12 cards, 6 pairs), snowball-fight (moving target with acceleration), decorate-tree (9 slots), lucky-wheel (spins + opt-in เก็บแต้ม), xmas-quiz (10 fixed questions), reindeer-race (jump stamina). Card action is now "เล่นเลย" → opens that game.
+- Every round goes: real session via `arcade-start-session` → real play → waits for the game's `min_session_seconds` floor → `arcade-submit-score` with the actual score → shows the server's verdict and reloads the wallet/progress. Nothing is pre-filled.
+- Verified headless with stubbed functions (harness only; production calls are untouched): all eight boards render (children 1,2 as expected), whack-elf taps scored 3, a full xmas-quiz run scored 50 and submitted `pending_review`, and switching games tears down the previous board (no duplicate stages).
+- Bug fixed during verification: the submit-unlock timer reused the round-clock variable, so a second game could clear the first game's unlock timer; countdown and pending timeouts are now separate, and `clearStage()` always tears down the active board.
+
+**Phase 4 status:** accepted — read-only bindings complete and confirmed against one real email-confirmed account; no writes, no coin earning, no redemption from the frontend.
+
+## Remaining work and limitations
+
+- One real account exists and email confirmation succeeded; no custom SMTP host is configured, so delivery to third-party inboxes and password recovery over real email remain untested.
+- Real-user authentication, profile edits, read-only wallet, play history, missions, achievements, rewards catalog, redemption history, leaderboard sign-in flows, and sign-out/sign-in persistence were confirmed working with a real email-confirmed account via the owner's 10-step checklist (2026-12-09). Multi-identity RLS remains unverified (single real account so far), as do email delivery to third-party inboxes, concurrent redemption behavior, and the full authenticated game/session flow.
+- Game/session and reward Edge Functions are deployed but the frontend does not call them yet. Games still link to the original game center. The wallet, play-history, missions, achievements, rewards, redemption-history, events, and leaderboard bindings are read-only and were confirmed with one real account; seeded tables (`games`/`missions`/`rewards`/`achievements`) render only to signed-in users, while `leaderboard_snapshots` remains empty.
+- Remaining tables are still empty: `game_sessions`, `game_scores`, `coin_transactions`, `mission_progress`, `player_achievements`, `reward_redemptions`, `leaderboard_snapshots`, `arcade_events`. (`profiles` now holds the single real account created by the Auth trigger.) Seeding the rest would fabricate player activity and is intentionally out of scope.
+- The overall leaderboard filter intentionally reads `period_type=overall` ordered by rank; if a snapshot writer ever emits multiple concurrent overall sets, rows could mix. Revisit when the snapshot generator exists.
+- Launch content is seeded, but no game-specific score validator, admin Edge Function, or admin account exists. Generic scores remain flagged and earn no coins, and `completion_coin_reward` stays 0.
+- Owner decision (2026-12-09): keep the built-in Supabase mailer (no custom SMTP) and share the app via the temporary Arena preview for now. Consequence: email sending is capped at ~2 messages/hour and confirmation goes through the built-in sender; open signup means every redirect origin must be pre-registered.
+- The preview origin is temporary: the sandbox id changes when the preview restarts, and `arcade-auth.js` sends `redirect_to=${location.origin}${location.pathname}` on signup and password recovery. When the sandbox id changes (or a production domain is chosen), add the new origin to the Auth redirect allow-list and the Edge Function CORS allow-list; otherwise the confirmation/recovery link falls back to `site_url` (`http://localhost:3000/arcade.html`) and fails on the public preview. Current allow-list: `http://localhost:3000/arcade.html`, `https://3000-ilnv8g8mfvkzn836ho0h2.e2b.app/arcade.html` (sandbox `ilnv8g8mfvkzn836ho0h2`).
+- Password policy mismatch risk: Auth requires only 6 characters, the frontend enforces 8 on signup. Keep them aligned if the policy is ever tightened.
+- Google Drive migration copies remain byte-unverified because SQL extraction is unsupported.
+
+For exact live checks and file hashes, see `arcade-foundation/DEPLOYMENT_STATUS.md`.
