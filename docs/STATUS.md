@@ -216,6 +216,30 @@ Three related defects surfaced while verifying the change:
 Verified after the change: 0 horizontal overflow and 0 clipped text at 1440 px and 390 px, dark and
 light; no page errors; signed-out smoke unchanged (8 cards, 11 play buttons, hero 440x330).
 
+## Thai diacritic safety (owner warning, 2026-12-10)
+
+The owner pointed out that a tone mark with no upper vowel beneath it (เล่, คริสต์) rides higher
+than the font's cap height. Measured on the real page with TH Sarabun New at 64 px: the ink of
+`เล่น` is **75 px tall inside a 66 px line box** — the mark sat outside its own line. With the
+headline at `line-height:.98–1.04` two headline lines could therefore collide, and any
+`overflow:hidden` wrapper would clip a mark.
+
+What was done:
+* Headlines get Thai-safe leading — `.hero h1` **1.22**, page titles 1.35, `h2` 1.38, `h3` 1.40.
+  Body copy was already 1.6–1.68 and needed nothing.
+* Every motion-split word (`span.m-word`) gets its own ink box: `padding-top:.16em` with a matching
+  `margin-top:-.16em` (and the same trick at the bottom), so the box contains the mark without
+  shifting anything on screen. Measured after: word box 91 px = ink 91 px, no overflow.
+* Built a detector that walks every text node containing ่ ้ ๊ ๋, computes the real ink top from
+  canvas `actualBoundingBoxAscent`, and checks it against every clipping ancestor. **Verified the
+  detector itself** by planting a deliberately clipped `เล่` (reported 26 px over) so a clean run is
+  meaningful. Live result: **0 clipped marks** across home, games, missions, rewards, achievements
+  and extras at 1440 px and 390 px.
+
+Note for anyone touching type later: the high mark position is the typeface's own design (wider than
+Latin defaults), not a CSS bug. Do not "fix" it with negative margins on glyphs — keep the line box
+and ink box taller than the font size instead.
+
 ## Repo state
 
 `main` = **`afe85e2`** — pushed 2026-12-10 after the walkthrough fixes, the mobile overflow fix,

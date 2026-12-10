@@ -922,6 +922,22 @@ body::after{
 /* secondary actions were transparent-on-card and read faint against the dark panels */
 :root[data-theme] .btn-secondary{background:rgba(255,255,255,.12);color:var(--ink);border-color:var(--line-2);font-weight:600}
 :root[data-theme="light"] .btn-secondary{background:#fff;color:var(--ink);border-color:var(--line-2)}
+/* Thai vertical metrics: a tone mark with no upper vowel under it (เล่ / คริสต์) reaches higher
+   than the font's cap height, and the headline was set at line-height .98-1.04. Measured ink for
+   64px TH Sarabun New is ~75px, i.e. 1.17em, so the mark fell outside the line box. Headlines get
+   Thai-safe leading and every auto-split word gets its own ink box (padding + matching negative
+   margin, so nothing moves on screen). */
+:root[data-theme] .hero h1{line-height:1.22}
+:root[data-theme] .page-title{line-height:1.35}
+:root[data-theme] h2{line-height:1.38}
+:root[data-theme] h3{line-height:1.4}
+:root[data-theme] .m-word{padding-top:.16em;margin-top:-.16em;padding-bottom:.04em;margin-bottom:-.04em}
+@media(max-width:760px){
+  :root[data-theme] .hero h1{line-height:1.24}
+  :root[data-theme] h2{line-height:1.4}
+  :root[data-theme] h3{line-height:1.42}
+}
+
 
 :root[data-theme="dark"] .filter-chip{background:rgba(255,255,255,.07);color:var(--ink);border-color:var(--line)}
 :root[data-theme="dark"] .filter-chip:hover{background:rgba(255,255,255,.14);color:var(--ink)}
