@@ -1,0 +1,37 @@
+/* Christmas Office Arcade 2026 — light theme.
+   One palette, applied by overriding custom properties so no layout or behaviour
+   changes: same components, same rhythm, only colour. Dark stays the default.
+
+   Contrast targets (AA, checked with the WCAG formula):
+     --ink    #1a1916 on --page #f6f4ef  -> 16.0:1
+     --ink-2  #4b4842 on --page          ->  8.3:1
+     --ink-3  #6b6760 on --page          ->  5.1:1
+     --accent #a8500f on --page          ->  5.0:1  (amber darkened: #ff8a4c only reaches 2.1:1)
+   ========================================================================== */
+
+:root[data-theme="light"]{
+  color-scheme:light;
+  --page:#f6f4ef;
+  --card:#fffefb;
+  --raised:#f1eee6;
+  --sunken:#eae7df;
+  --line:rgba(26,25,22,.13);
+  --line-2:rgba(26,25,22,.24);
+  --ink:#1a1916;
+  --ink-2:#4b4842;
+  --ink-3:#6b6760;
+  --accent:#a8500f;
+  --accent-2:#8a3f08;
+  --accent-ink:#fffaf3;
+  --ok:#1f6f4d;
+  --warn:#8a5a06;
+  --bad:#a8322a;
+  --violet:rgba(109,74,255,.07);
+  --glass:rgba(255,255,255,.72);
+  --glass-2:rgba(26,25,22,.05);
+  --shadow:0 10px 30px rgba(26,25,22,.09);
+}
+
+/* NOTE 2026-12-10: the light palette and the surface rules now live in
+   arcade-clay.css (the grazing-map skin), so this file is intentionally just a
+   pointer. It stays in the build because cached HTML still requests it. */

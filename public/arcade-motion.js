@@ -221,64 +221,11 @@
 
 
   // ---------------------------------------------------------------- theme
-  // The arcade ships with two readings of the same shell. The choice is stored
-  // locally (no account needed) and falls back to the OS preference.
-  const THEME_KEY = 'arcade.theme';
-  const themeQuery = matchMedia('(prefers-color-scheme: light)');
-
-  function themeLabel(theme) {
-    const btn = document.getElementById('themeToggle');
-    if (!btn) return;
-    const label = btn.querySelector('.theme-toggle-label');
-    if (label) label.textContent = theme === 'light' ? 'มืด' : 'สว่าง';
-    btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
-    btn.setAttribute('aria-label', theme === 'light' ? 'สลับโหมดมืด' : 'สลับโหมดสว่าง');
-  }
-
-  function applyTheme(theme, persist) {
-    document.documentElement.setAttribute('data-theme', theme);
-    themeLabel(theme);
-    if (persist) {
-      try {
-        localStorage.setItem(THEME_KEY, theme);
-      } catch {
-        /* private mode: the theme simply does not survive a reload */
-      }
-    }
-    // Canvas art and any theme-tinted node need a repaint.
-    document.dispatchEvent(new CustomEvent('arcade:theme', { detail: { theme } }));
-  }
-
-  function bootTheme() {
-    let stored = null;
-    try {
-      stored = localStorage.getItem(THEME_KEY);
-    } catch {
-      stored = null;
-    }
-    applyTheme(stored === 'light' || stored === 'dark' ? stored : themeQuery.matches ? 'light' : 'dark', false);
-
-    const btn = document.getElementById('themeToggle');
-    btn?.addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      applyTheme(next, true);
-    });
-
-    themeQuery.addEventListener?.('change', (event) => {
-      let storedNow = null;
-      try {
-        storedNow = localStorage.getItem(THEME_KEY);
-      } catch {
-        storedNow = null;
-      }
-      // Only follow the OS while the visitor has not picked a side.
-      if (!storedNow) applyTheme(event.matches ? 'light' : 'dark', false);
-    });
-  }
+  // Theme switching lives in arcade-theme.js (one owner, one listener). It used to be here as
+  // well, and two handlers on the same button cancelled each other out.
 
   // ---------------------------------------------------------------- boot
   function boot() {
-    bootTheme();
     document.querySelectorAll('h1').forEach((h1) => revealWords(h1, 120));
 
     // Reveal on the first page, then again whenever a page is switched on.

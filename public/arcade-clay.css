@@ -1,0 +1,299 @@
+/* Christmas Office Arcade 2026 — "grazing map" skin.
+   Style taken from the reference clip: a clay diorama seen from an isometric angle.
+   Cream paper, patchwork green fields, a sand path, a blue river, a pink grove and
+   fluffy sheep with soft contact shadows. Nothing here is a gradient on a card,
+   nothing here is emoji — the fields are flat fills with soft edges, the sheep are
+   drawn by arcade-sheep.js on canvas.
+
+   How it is wired: this file only re-paints what is already on the page (tokens and
+   the few components that need it), so layout and behaviour stay identical to the
+   earlier passes. The light/dark switch keeps working — light is the diorama palette,
+   dark is the same diorama at dusk. */
+
+:root{
+  /* the map palette itself */
+  --g1:#8ec96a;
+  --g2:#a5d97c;
+  --g3:#7cbb5b;
+  --g4:#6fae52;
+  --g5:#b9dd7f;
+  --sand:#e3c98f;
+  --sand-2:#efdcae;
+  --river:#6db9e8;
+  --river-2:#4f9fd8;
+  --barn:#d98fb0;
+  --barn-2:#c9789e;
+  --sheep:#fbf9f4;
+  --cream:#f2efe8;
+  --ink-clay:#2f3a2c;
+  --clay-line:rgba(60,78,54,.16);
+  --clay-shadow:0 18px 40px rgba(74,86,62,.16);
+  --clay-shadow-soft:0 10px 24px rgba(74,86,62,.12);
+}
+
+/* ------------------------------------------------------------------ light theme */
+:root[data-theme="light"]{
+  --page:#f2efe8;
+  --card:#fffdf8;
+  --raised:#f7f4ec;
+  --sunken:#ece7db;
+  --line:rgba(60,78,54,.16);
+  --line-2:rgba(60,78,54,.28);
+  --ink:#2f3a2c;
+  --ink-2:#4a5744;
+  --ink-3:#66735f;
+  --accent:#4f9a4a;
+  --accent-2:#3f7d3c;
+  --accent-ink:#ffffff;
+  --ok:#3f8f5f;
+  --warn:#a8802e;
+  --bad:#b8554b;
+  --violet:rgba(217,143,176,.16);
+  --glass:rgba(255,253,248,.82);
+  --glass-2:rgba(60,78,54,.06);
+  --shadow:0 18px 40px rgba(74,86,62,.14);
+}
+
+:root[data-theme="light"] body{background:var(--page)}
+:root[data-theme="light"] body::before{
+  background:
+    radial-gradient(ellipse 70% 50% at 22% -6%,rgba(142,201,106,.20),transparent 62%),
+    radial-gradient(ellipse 50% 40% at 92% 12%,rgba(217,143,176,.14),transparent 62%),
+    radial-gradient(ellipse 60% 40% at 60% 100%,rgba(109,185,232,.10),transparent 66%);
+}
+:root[data-theme="light"] body::after{
+  opacity:.05;
+  background-image:radial-gradient(rgba(60,78,54,.6) .5px,transparent .5px);
+}
+:root[data-theme="light"] .topbar{
+  background:rgba(255,253,248,.88);
+  border-color:var(--clay-line);
+  box-shadow:var(--clay-shadow-soft);
+}
+:root[data-theme="light"] .brand-mark{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#fff;
+  border-radius:16px 14px 16px 15px;
+}
+:root[data-theme="light"] .sidebar{
+  background:rgba(255,253,248,.84);
+  border-color:var(--clay-line);
+  border-radius:18px 20px 18px 20px;
+  box-shadow:var(--clay-shadow-soft);
+}
+:root[data-theme="light"] .nav-btn.active{
+  background:rgba(142,201,106,.22);
+  border-color:rgba(79,154,74,.38);
+  color:#2f3a2c;
+  box-shadow:inset 0 -2px 0 rgba(79,154,74,.45);
+}
+:root[data-theme="light"] .nav-btn:hover{background:rgba(142,201,106,.12)}
+:root[data-theme="light"] .hero{
+  background:
+    radial-gradient(ellipse 90% 120% at 82% 6%,rgba(142,201,106,.26),transparent 62%),
+    radial-gradient(ellipse 60% 80% at 6% 96%,rgba(109,185,232,.14),transparent 60%),
+    linear-gradient(180deg,#fffdf8,#f7f4ea);
+  border-color:var(--clay-line);
+  border-radius:22px 26px 22px 26px;
+  box-shadow:var(--clay-shadow);
+}
+:root[data-theme="light"] .hero h1{color:#2b3528}
+:root[data-theme="light"] .hero h1 .line-2{color:#4a5744}
+:root[data-theme="light"] .hero p{color:#4a5744}
+:root[data-theme="light"] .eyebrow{
+  background:rgba(142,201,106,.18);
+  border-color:rgba(79,154,74,.30);
+  color:#3f5a38;
+}
+:root[data-theme="light"] .neon-dot{background:#4f9a4a}
+:root[data-theme="light"] .neon-dot::after{border-color:rgba(79,154,74,.45)}
+:root[data-theme="light"] .btn-primary{
+  background:var(--accent);
+  color:#fff;
+  border-radius:12px 14px 12px 14px;
+  box-shadow:0 6px 0 -2px rgba(63,125,60,.35), 0 10px 20px rgba(79,154,74,.20);
+}
+:root[data-theme="light"] .btn-primary:hover{background:var(--accent-2)}
+:root[data-theme="light"] .btn-secondary{
+  background:#fffdf8;
+  border-color:var(--line-2);
+  color:#2f3a2c;
+  border-radius:12px 14px 12px 14px;
+}
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] .stat,
+:root[data-theme="light"] .game-card,
+:root[data-theme="light"] .wallet-card,
+:root[data-theme="light"] .profile-card,
+:root[data-theme="light"] .list-row,
+:root[data-theme="light"] .fortune-card,
+:root[data-theme="light"] .camera-stage{
+  background:var(--card);
+  border-color:var(--clay-line);
+  box-shadow:var(--clay-shadow-soft);
+}
+:root[data-theme="light"] .panel{border-radius:18px 22px 18px 22px}
+:root[data-theme="light"] .stat{border-radius:16px 18px 16px 18px}
+:root[data-theme="light"] .game-card{border-radius:18px 20px 18px 20px}
+:root[data-theme="light"] .game-art{
+  background:
+    radial-gradient(ellipse 80% 90% at 50% 110%,rgba(142,201,106,.35),transparent 62%),
+    linear-gradient(180deg,#eaf3e0,#dfeed3);
+  color:#5d7a52;
+  border-bottom:1px solid var(--clay-line);
+}
+:root[data-theme="light"] .game-card:hover{
+  border-color:rgba(79,154,74,.42);
+  box-shadow:0 14px 30px rgba(74,86,62,.16);
+}
+:root[data-theme="light"] .tag{
+  background:rgba(142,201,106,.20);
+  border-color:rgba(79,154,74,.30);
+  color:#3f7d3c;
+}
+:root[data-theme="light"] .stat-value{color:#3f7d3c}
+:root[data-theme="light"] .wallet-card{
+  background:
+    radial-gradient(ellipse 70% 120% at 100% 0%,rgba(227,201,143,.5),transparent 62%),
+    var(--card);
+}
+:root[data-theme="light"] .wallet-balance{color:#3f7d3c}
+:root[data-theme="light"] .filter-chip.active{background:#3f7d3c;border-color:#3f7d3c;color:#fff}
+:root[data-theme="light"] .text-link{color:#3f7d3c;border-bottom-color:rgba(79,154,74,.5)}
+:root[data-theme="light"] .service-banner{
+  background:rgba(255,253,248,.92);
+  border-color:rgba(168,128,46,.28);
+  color:#4a5744;
+  border-radius:14px 16px 14px 16px;
+}
+:root[data-theme="light"] .service-banner strong{color:#8a6a24}
+:root[data-theme="light"] .profile-avatar,
+:root[data-theme="light"] .list-icon{color:#4f7d44}
+:root[data-theme="light"] .profile-avatar{
+  background:rgba(142,201,106,.22);
+  border-color:rgba(79,154,74,.32);
+  border-radius:18px 20px 18px 20px;
+}
+:root[data-theme="light"] .empty-state{border-color:rgba(60,78,54,.24);color:#4a5744}
+:root[data-theme="light"] .empty-state strong{color:#2f3a2c}
+:root[data-theme="light"] .theme-toggle,
+:root[data-theme="light"] .icon-btn{
+  background:rgba(255,253,248,.9);
+  border-color:var(--clay-line);
+  color:#4a5744;
+}
+:root[data-theme="light"] .toast{
+  background:#2f3a2c;
+  border-color:#2f3a2c;
+  color:#fffdf8;
+  border-radius:12px 14px 12px 14px;
+}
+
+/* ------------------------------------------------------------------ dark theme: same map at dusk */
+:root[data-theme="dark"]{
+  --page:#171c17;
+  --card:#1e241d;
+  --raised:#262d24;
+  --sunken:#12160f;
+  --line:rgba(214,232,197,.10);
+  --line-2:rgba(214,232,197,.18);
+  --ink:#eef3e8;
+  --ink-2:#c2cdb8;
+  --ink-3:#98a48f;
+  --accent:#9ad06f;
+  --accent-2:#b3de8b;
+  --accent-ink:#1b2417;
+  --ok:#6fc48f;
+  --warn:#d7b46a;
+  --bad:#e3897f;
+  --violet:rgba(217,143,176,.10);
+  --glass:rgba(255,255,255,.05);
+  --glass-2:rgba(255,255,255,.08);
+}
+:root[data-theme="dark"] body{
+  background:var(--page);
+}
+:root[data-theme="dark"] body::before{
+  background:
+    radial-gradient(ellipse 70% 45% at 50% -8%,rgba(90,140,80,.16),transparent 62%),
+    radial-gradient(ellipse 50% 40% at 88% 20%,rgba(217,143,176,.07),transparent 60%);
+}
+:root[data-theme="dark"] .brand-mark{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#1b2417;
+}
+:root[data-theme="dark"] .nav-btn.active{
+  background:rgba(154,208,111,.12);
+  border-color:rgba(154,208,111,.32);
+  color:var(--accent);
+}
+:root[data-theme="dark"] .hero{
+  background:
+    radial-gradient(ellipse 80% 90% at 78% 0%,rgba(90,140,80,.20),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+}
+:root[data-theme="dark"] .stat-value{color:var(--accent)}
+:root[data-theme="dark"] .game-art{
+  background:radial-gradient(ellipse 70% 80% at 50% 110%,rgba(90,140,80,.22),transparent 62%),var(--raised);
+}
+:root[data-theme="dark"] .wallet-card{
+  background:
+    radial-gradient(ellipse 70% 120% at 100% 0%,rgba(215,180,106,.12),transparent 60%),
+    linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+}
+:root[data-theme="dark"] .nav-btn.active,
+:root[data-theme="dark"] .filter-chip.active{color:var(--accent)}
+
+/* ------------------------------------------------------------------ the map widget in the hero */
+.map-stage{
+  position:relative;
+  width:100%;
+  max-width:420px;
+  aspect-ratio:4 / 3;
+  border-radius:20px;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 10%,#faf7f0,transparent 60%),
+    #f2efe8;
+  box-shadow:inset 0 0 0 1px rgba(60,78,54,.10), 0 16px 30px rgba(74,86,62,.14);
+  isolation:isolate;
+}
+:root[data-theme="dark"] .map-stage{
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 10%,#222a20,transparent 60%),
+    #171d16;
+  box-shadow:inset 0 0 0 1px rgba(214,232,197,.10), 0 16px 30px rgba(0,0,0,.35);
+}
+.map-stage canvas{display:block;width:100%;height:100%}
+.map-caption{
+  position:absolute;left:12px;bottom:10px;
+  font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:rgba(47,58,44,.62);
+  background:rgba(255,253,248,.72);
+  border:1px solid rgba(60,78,54,.12);
+  border-radius:999px;padding:4px 9px;
+  backdrop-filter:blur(6px);
+  pointer-events:none;
+}
+:root[data-theme="dark"] .map-caption{color:rgba(238,243,232,.72);background:rgba(20,26,18,.6);border-color:rgba(214,232,197,.14)}
+
+/* hero layout: copy left, map right, stacks on phones */
+/* `body` prefix so this beats the inline hero rule from the earlier layer */
+body .hero{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 440px;
+  gap:34px;
+  align-items:center;
+  padding:40px;
+}
+body .hero-copy{max-width:none}
+body .hero-art{display:flex;justify-content:flex-end;width:100%}
+body .hero-art .map-stage{width:100%;max-width:440px}
+@media(min-width:1560px){body .hero{grid-template-columns:minmax(0,1fr) 480px}}
+@media(max-width:1000px){
+  .hero{grid-template-columns:1fr}
+  .hero-art{justify-content:flex-start}
+  .map-stage{max-width:100%}
+}
