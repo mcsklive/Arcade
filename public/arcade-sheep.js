@@ -557,12 +557,23 @@
   // ------------------------------------------------------------------ loop
   let raf = 0;
   let last = 0;
+  let failures = 0;
+  function safePaint(dt) {
+    try {
+      paintFrame(dt);
+      failures = 0;
+    } catch (error) {
+      failures += 1;
+      if (failures === 1) console.error('arcade map: paint failed', error);
+    }
+  }
+
   function tick(now) {
     if (!last) last = now;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     for (const sh of sheep) stepSheep(sh, dt);
-    paintFrame(dt);
+    safePaint(dt);
     raf = requestAnimationFrame(tick);
   }
 
@@ -580,14 +591,28 @@
   function paintStill() {
     // reduced motion: one deterministic frame, exactly like the poster
     for (const sh of sheep) { sh.spawn = 1; sh.state = 'graze'; sh.bob = 0.8; }
-    paintFrame(0);
+    safePaint(0);
   }
 
   function boot() {
     seedSheep();
-    if (!layout()) return;
+    if (!layout()) {
+      // A zero-width host (hidden section, not-yet-laid-out grid) would otherwise leave the
+      // canvas blank for good. Retry on the next frames and on the first paint.
+      let tries = 0;
+      const retry = () => {
+        if (layout()) { if (reduced) paintStill(); else start(); return; }
+        tries += 1;
+        if (tries < 30) requestAnimationFrame(retry);
+      };
+      requestAnimationFrame(retry);
+      return;
+    }
     if (reduced) paintStill();
     else start();
+    // fonts arriving late changes nothing for the canvas, but a second paint after load
+    // guarantees the first visible frame is the finished map.
+    addEventListener('load', () => { if (!reduced) paintFrame(0); }, { once: true });
   }
 
   // resize: re-layout the backing store, then repaint (mask resets, which is honest)

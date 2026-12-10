@@ -39,9 +39,9 @@
   --sunken:#ece7db;
   --line:rgba(60,78,54,.16);
   --line-2:rgba(60,78,54,.28);
-  --ink:#2f3a2c;
-  --ink-2:#4a5744;
-  --ink-3:#66735f;
+  --ink:#20281d;      /* 13.2:1 on the paper */
+  --ink-2:#333d2f;    /*  9.9:1 */
+  --ink-3:#4a5545;    /*  6.8:1 — was 4.4:1 and read as "washed out" */
   --accent:#4f9a4a;
   --accent-2:#3f7d3c;
   --accent-ink:#ffffff;
@@ -179,10 +179,14 @@
 :root[data-theme="light"] .empty-state strong{color:#2f3a2c}
 :root[data-theme="light"] .theme-toggle,
 :root[data-theme="light"] .icon-btn{
-  background:rgba(255,253,248,.9);
-  border-color:var(--clay-line);
-  color:#4a5744;
+  background:#fffdf8;
+  border-color:rgba(60,78,54,.28);
+  color:var(--ink);
+  font-weight:500;
 }
+:root[data-theme="light"] .theme-toggle:hover,
+:root[data-theme="light"] .icon-btn:hover{background:#f2efe8;color:var(--ink)}
+:root[data-theme="light"] .theme-toggle-label{color:var(--ink)}
 :root[data-theme="light"] .toast{
   background:#2f3a2c;
   border-color:#2f3a2c;
@@ -292,8 +296,78 @@ body .hero-copy{max-width:none}
 body .hero-art{display:flex;justify-content:flex-end;width:100%}
 body .hero-art .map-stage{width:100%;max-width:440px}
 @media(min-width:1560px){body .hero{grid-template-columns:minmax(0,1fr) 480px}}
+/* the 440px track must collapse before it squeezes the copy (this used to win over the
+   plain .hero media query because of the body prefix) */
+@media(max-width:1000px){
+  body .hero{grid-template-columns:minmax(0,1fr);gap:24px;padding:28px 24px}
+  body .hero-art{justify-content:stretch;max-width:none;width:100%}
+  body .hero-art .map-stage{width:100%;max-width:640px;aspect-ratio:16 / 11}
+}
+@media(max-width:520px){
+  body .hero{padding:22px 18px}
+  body .hero h1{font-size:31px}
+  body .hero p{font-size:15px}
+  /* on a phone the map is the product shot, not a thumbnail. `.hero-art` itself carries a
+     180px cap from an older mobile rule, so lift it here and let the canvas fill the row. */
+  body .hero-art{max-width:none;width:100%;margin-top:4px}
+  body .hero-art .map-stage{max-width:none;width:100%;aspect-ratio:4 / 3}
+}
 @media(max-width:1000px){
   .hero{grid-template-columns:1fr}
   .hero-art{justify-content:flex-start}
   .map-stage{max-width:100%}
 }
+
+/* ------------------------------------------------------------------ legibility pass
+   Everything below exists because the clay palette is low-contrast by nature: thin
+   type on sage paper disappears at a glance. Nothing here changes layout. */
+:root{
+  --caps:0.14em;
+}
+body{ -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+:root[data-theme="light"] .muted,
+:root[data-theme="light"] .side-note,
+:root[data-theme="light"] .stat-caption,
+:root[data-theme="light"] .game-card p,
+:root[data-theme="light"] .panel .sub,
+:root[data-theme="light"] .page-lead,
+:root[data-theme="light"] .section-head p,
+:root[data-theme="light"] .list-copy small,
+:root[data-theme="light"] .game-foot,
+:root[data-theme="light"] .difficulty,
+:root[data-theme="light"] .micro-note,
+:root[data-theme="light"] .brand small,
+:root[data-theme="light"] .search-wrap input::placeholder,
+:root[data-theme="light"] .service-pill,
+:root[data-theme="light"] .footer{color:var(--ink-2)}
+:root[data-theme="light"] .nav-title,
+:root[data-theme="light"] .nav-count,
+:root[data-theme="light"] .stat-top,
+:root[data-theme="light"] .tag,
+:root[data-theme="light"] .game-no{color:var(--ink-3)}
+
+/* titles and body copy get a little more weight so they hold up on the cream canvas */
+:root[data-theme="light"] .hero h1{font-weight:600}
+:root[data-theme="light"] .page-title,
+:root[data-theme="light"] .section-head h2,
+:root[data-theme="light"] .panel h3,
+:root[data-theme="light"] .game-card h3,
+:root[data-theme="light"] .list-copy strong,
+:root[data-theme="light"] .profile-card h3,
+:root[data-theme="light"] .confirm-title{font-weight:600}
+:root[data-theme="light"] .hero p,
+:root[data-theme="light"] .page-lead,
+:root[data-theme="light"] .panel .sub,
+:root[data-theme="light"] .game-card p,
+:root[data-theme="light"] .muted{font-weight:400}
+:root[data-theme="light"] .stat-value{font-weight:700}
+:root[data-theme="light"] .hero p{font-size:15.5px;line-height:1.75}
+:root[data-theme="light"] body{font-size:20px}
+
+/* dark mode: lift the quiet greys as well, the same complaint applies at dusk */
+:root[data-theme="dark"] .stat-caption,
+:root[data-theme="dark"] .game-card p,
+:root[data-theme="dark"] .panel .sub,
+:root[data-theme="dark"] .list-copy small,
+:root[data-theme="dark"] .muted{color:var(--ink-2)}
+:root[data-theme="dark"]{--ink-3:#adb9a4}

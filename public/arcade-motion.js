@@ -229,7 +229,19 @@
     document.querySelectorAll('h1').forEach((h1) => revealWords(h1, 120));
 
     // Reveal on the first page, then again whenever a page is switched on.
-    watch(collect(document));
+    const all = collect(document);
+    watch(all);
+    // Anything already fully in the first viewport is revealed straight away: an observer
+    // callback that never fires (odd embed, scaled iframe, screenshot race) used to leave the
+    // hero at opacity 0 and the map looked blank.
+    for (const el of all) {
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight * 0.9 && r.bottom > 0) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        reveal(el);
+      }
+    }
     document.querySelectorAll('.nav-btn[data-page]').forEach((button) => {
       button.addEventListener('click', () => {
         const page = document.getElementById(`page-${button.dataset.page}`);
