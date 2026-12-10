@@ -177,6 +177,12 @@ the signup probe now fails at the *email* step instead of the profile insert, an
 Lesson for the handover: any migration that changes the vocabulary of a column must also change that
 column's default, or the auth trigger turns it into a 500 at signup.
 
+## Repo state
+
+`main` = **`afe85e2`** — pushed 2026-12-10 after the walkthrough fixes, the mobile overflow fix,
+and the economy rebalance. Five commits on top of `4bbcdde`. The deploy script is the only supported
+way to publish (see the deploy trap below); the token is never stored in `.git/config` or any file.
+
 ## First real-player walkthrough (2026-12-10, owner-approved test account)
 
 A throwaway player account (`player_test2`, role `player`, disposable inbox) was driven through the
