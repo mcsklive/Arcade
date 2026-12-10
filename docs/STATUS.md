@@ -268,6 +268,24 @@ style. Built, applied and tested:
   `{"avatar":"snowflake","frame":"pine"}`, the preview updates on pick, 0 page errors; dark + light at
   1440 and 390 wide all read cleanly with no horizontal overflow.
 
+### Deployed to production (2026-12-10)
+`npx wrangler deploy` succeeded against account `604b3f08e3a921f947bb4ebcd565f851`
+(`Sankroong.emchai+github@gmail.com`), 17 assets uploaded, Version ID
+`3f271558-116a-4420-8ae4-13100692c2d7`.
+
+**Two Worker hostnames serve the same script and both are live:** `arcade.…workers.dev` and
+`christmas-arcade.…workers.dev` (wrangler's default from `name = "christmas-arcade"`). The Supabase
+site URL / redirect allow-list only lists the `arcade.` host, so keep handing out
+`https://arcade.sankroong-emchai-github.workers.dev/`; add the other host to the allow-list only if
+it will be shared.
+
+Production smoke test after the deploy (headless Chromium, signed out):
+- hero map canvas 440×330 desktop / 328×246 mobile, hero `opacity: 1`, no horizontal overflow;
+- profile page renders the sign-in form plus the 356-character consent note;
+- **0 page errors, 0 failed requests** on both viewports;
+- `arcade-auth.js` on both hosts contains the new profile strings and the "board updates after each
+  round" label.
+
 ### Tooling added 2026-12-10
 - `scripts/preflight.mjs` — one-command readiness check: Worker URL serves the app, auth settings
   (email confirmation on, anonymous sign-in off); `--deep` with `SUPABASE_SERVICE_KEY` also checks
