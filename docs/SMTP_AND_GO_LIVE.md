@@ -69,6 +69,35 @@ password. It was still exposed to the assistant session while diagnosing this, s
 App Password after the event is the safe move: Google Account → Security → App passwords → revoke,
 create a new one, paste it into the dashboard.
 
+### A3c. After the host fix — still failing on 2026-12-10 (evidence + what to change)
+
+Owner corrected the host to `smtp.gmail.com` (confirmed by `get_auth_config`), but auth still refuses
+to send. Measured against the live project:
+
+| probe | result |
+|---|---|
+| DNS `smtp.gmail.com` | resolves (173.194.43.108) |
+| `POST /auth/v1/recover` (owner inbox) | `HTTP 500 · error_code unexpected_failure · "Error sending recovery email"`, failing in ~2 s |
+| `POST /auth/v1/signup` (throwaway `@example.com`) | `HTTP 500 · "Error sending confirmation email"` |
+| `POST /auth/v1/token?grant_type=password` (wrong password) | `HTTP 400 invalid_credentials` → the account itself is fine, only mail is broken |
+| port 465 from an external host | connects but no SMTP banner in 4 s (implicit-TLS ports are blocked/timeout in many sandboxes) |
+| port 587 from an external host | `220 smtp.gmail.com ESMTP …` immediately (STARTTLS reachable) |
+
+A ~2 s failure is consistent with opening a TLS connection and being refused, not with a slow
+network. Two settings are the usual culprits for Gmail:
+
+1. **Port / TLS mode.** Supabase sends implicit TLS on **465**. If the project cannot reach 465,
+   switch `smtp_port` to **587** in the dashboard (Gmail supports STARTTLS there) and save.
+2. **The app password behind `smtp_user`.** If 587 still fails, rotate the Gmail App Password
+   (Google Account → Security → App passwords → create new for “Mail”) and paste the 16 characters
+   with **no spaces** into the dashboard. A revoked password produces exactly this generic 500.
+
+If Gmail stays troublesome, move to a transactional provider (Resend/Brevo/Mailgun) and set SPF/DKIM
+for the sending domain — better deliverability than a Gmail account for an event with many sign-ups.
+
+Find the exact reason in **Supabase dashboard → Logs → Auth** and search for the `error_id` returned
+by the failing request; the mail error is logged with the SMTP response.
+
 ### A4. Prove it works (do this, do not assume)
 
 1. Sign up a **fresh, third-party inbox** (Gmail or Outlook, not the owner's address) on
