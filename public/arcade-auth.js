@@ -650,6 +650,13 @@
   async function redeemReward(reward, button, balance) {
     if (!reward?.id) return;
     const nf = new Intl.NumberFormat('th-TH');
+    const price = Number(reward.coin_price || 0);
+    // Refuse before the pop-up: asking "confirm?" for something the ledger already says you cannot
+    // afford made the dialog feel broken (it always ended in a 402 afterwards).
+    if (typeof balance === 'number' && balance < price) {
+      toastLine(`CC ไม่พอ · ต้องใช้ ${nf.format(price)} CC แต่มี ${nf.format(balance)} CC · เล่นเกมหรือทำภารกิจเพิ่มเพื่อสะสม`, 'error');
+      return;
+    }
     const ok = await askRedeem(reward, balance);
     if (!ok) return;
     let current;
@@ -681,8 +688,12 @@
       }
       if (ui.box) ui.box.hidden = true;
       const balanceAfter = Number(payload?.balance ?? NaN);
-      toastLine(`แลกสำเร็จ · ${reward.name_th} เข้ากระเป๋าแล้ว${Number.isFinite(balanceAfter) ? ` · คงเหลือ ${nf.format(balanceAfter)} CC` : ''}`, 'ok');
-      await loadProfile(current);
+      const done = `แลกสำเร็จ · ${reward.name_th} เข้ากระเป๋าแล้ว${Number.isFinite(balanceAfter) ? ` · คงเหลือ ${nf.format(balanceAfter)} CC` : ''}`;
+      toastLine(done, 'ok');
+      const reference = payload?.referenceCode ? ` · รหัสอ้างอิง ${payload.referenceCode}` : '';
+      // loadProfile() re-renders the wallet, the shop row ("แลกแล้ว") and the prize list from the
+      // server; pass the confirmation as its notice so the result stays on screen, not just in a toast.
+      await loadProfile(current, `${done}${reference}`);
     } catch {
       toastLine('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่', 'error');
       if (button) button.disabled = false;

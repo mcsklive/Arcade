@@ -227,6 +227,29 @@ wallet balance from the ledger (4 CC); missions page after the fix; rewards cata
 leaderboard showing `#1 Admin_mcsk 49 · #2 player_test2 (ฉัน) 5` — the live board from the new
 refresh function.
 
+### Redemption proven with real coins (2026-12-10)
+
+Second throwaway player, granted 120 CC through an `admin_adjustment` ledger row (the same path an
+admin top-up takes; nothing was minted by a browser), then the shop was driven in a headless browser:
+
+* **Confirm popup** shows the item, its price, and the balance that will be left
+  (“อวาตาร์ซานต้าทอง · ใช้คะแนน 120 CC · คงเหลือหลังแลก 40 CC”), with cancel as the default focus and
+  Escape closing it.
+* **Confirming** → `arcade-redeem-reward` **201** → wallet drops **160 → 40 CC**, the row turns into
+  “แลกแล้ว” and the prize appears under ของรางวัลในกระเป๋า with reference code **63571B83B5B5**.
+  Second attempt on the same reward is refused by the one-per-account rule.
+* **Two UX gaps found and fixed** while watching it: the popup used to open even when the ledger
+  already said the player could not afford it (it just ended in a 402), and success was only a
+  4.2-second toast. Now the button refuses up front with
+  “CC ไม่พอ · ต้องใช้ 160 CC แต่มี 40 CC · เล่นเกมหรือทำภารกิจเพิ่มเพื่อสะสม”, and a successful
+  redemption stays on screen as
+  “แลกสำเร็จ · … เข้ากระเป๋าแล้ว · คงเหลือ 40 CC · รหัสอ้างอิง …”.
+* Also confirmed the spend row is written as `reward_purchase` with `description_th`
+  “แลกรางวัล … (เข้ากระเป๋าแล้ว)” and `redeem:<idempotency key>`.
+
+Test data removed afterwards (player, credit rows, redemptions). Final state: 2 users, 6 redemptions
+(the six historical/owner rows, including smoke test `591AE9704A3A`), owner net **69 CC**, 19 ledger rows.
+
 ### Launch economy rebalanced (owner decision, 2026-12-10)
 
 Measured before touching anything: cheapest reward 100 CC; a casual first evening paid about
