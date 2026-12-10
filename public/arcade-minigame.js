@@ -184,12 +184,14 @@
     walletBtn.type = 'button';
     walletBtn.className = 'btn btn-primary';
     walletBtn.textContent = 'เปิดกระเป๋าเหรียญ';
-    walletBtn.addEventListener('click', () => document.querySelector('[data-nav="wallet"]')?.click());
+    // Nav buttons are keyed by data-page; data-nav only exists on two of them, so those two
+    // shortcuts used to do nothing at all.
+    walletBtn.addEventListener('click', () => document.querySelector('.nav-btn[data-page="wallet"]')?.click());
     const boardBtn = document.createElement('button');
     boardBtn.type = 'button';
     boardBtn.className = 'btn btn-secondary';
     boardBtn.textContent = 'ดูตารางคะแนน';
-    boardBtn.addEventListener('click', () => document.querySelector('[data-nav="leaderboard"]')?.click());
+    boardBtn.addEventListener('click', () => document.querySelector('.nav-btn[data-page="leaderboard"]')?.click());
     row.append(walletBtn, boardBtn);
     box.append(head, body, row);
   }

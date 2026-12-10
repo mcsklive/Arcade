@@ -208,6 +208,10 @@ that no surface test could have caught:
    `ReferenceError` on the first row and fell into the error state. Replaced with the correct ids
    (`gameId` / `missionId` / `reward_id` / `eventId`).
 
+6. **The two "next step" shortcuts after a round did nothing** — they looked for
+   `[data-nav="wallet"]`, but only two nav buttons carry that attribute; the rest are keyed by
+   `data-page`. Both now target `.nav-btn[data-page="…"]`.
+
 **What the walkthrough proved working:** real signup → confirmation mail → verify → land on the worker
 URL with a session; profile identity card, quick stats (CC, rounds, games, score, rank, achievements),
 icon/frame pickers with locked reasons; games page with 8 cards; `arcade-start-session` (201) and
