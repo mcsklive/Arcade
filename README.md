@@ -19,7 +19,7 @@
 public/                 ไฟล์ที่ Cloudflare Pages เสิร์ฟ
   index.html            หน้าเว็บหลัก (เหมือน arcade.html ทุกไบต์)
   arcade-*.js           auth, เกม 8 เกม, มินิเกม, progress, admin, icon set
-  arcade-motion.js      scroll reveal + hero transform (no library, reduced-motion aware)
+  arcade-motion.js      scroll reveal + hero transform + light/dark theme (no library)
 supabase/
   migrations/           ประวัติ schema + RPC ทั้งหมด (ตรงกับที่ apply บนโปรเจกต์จริง)
   functions/            Edge Functions 5 ตัว

@@ -676,6 +676,127 @@ body::after{
   .hero p{font-size:14px}
   .eyebrow{font-size:10px}
 }
+
+/* ==========================================================================
+   Light mode — the same Nebula shell rendered for daylight.
+   How it works: every surface in the arcade already reads from the tokens
+   below (--page, --card, --line, --ink, --glass ...), so switching the theme is
+   a token swap plus a small set of overrides for the parts that used literal
+   white overlays. The choice is stored in localStorage and the OS preference
+   is respected on first visit.
+   ========================================================================== */
+[data-theme="light"]{
+  color-scheme:light;
+  --page:#f6f5f2;
+  --card:#ffffff;
+  --raised:#ffffff;
+  --sunken:#eceae5;
+  --line:rgba(20,18,16,.10);
+  --line-2:rgba(20,18,16,.18);
+  --ink:#171614;
+  --ink-2:#4e4b46;
+  --ink-3:#7c786f;
+  --accent:#d9631f;
+  --accent-2:#ef8b46;
+  --accent-ink:#ffffff;
+  --ok:#2f9c6b;
+  --warn:#b5821a;
+  --bad:#cf5148;
+  --violet:rgba(109,74,255,.10);
+  --glass:rgba(255,255,255,.72);
+  --glass-2:rgba(255,255,255,.90);
+  --shadow:0 18px 44px rgba(40,32,22,.10);
+}
+
+/* the ambient wash + grain have to flip with the theme */
+[data-theme="light"] body::before{
+  background:
+    radial-gradient(ellipse 70% 45% at 50% -8%,var(--violet),transparent 62%),
+    radial-gradient(ellipse 55% 40% at 88% 22%,rgba(217,99,31,.06),transparent 60%);
+}
+[data-theme="light"] body::after{
+  opacity:.035;
+  background-image:radial-gradient(rgba(20,18,16,.85) .5px,transparent .5px);
+}
+
+/* glass surfaces become "paper" in daylight */
+[data-theme="light"] .topbar,
+[data-theme="light"] .eyebrow{
+  background:var(--glass);
+  box-shadow:0 10px 30px rgba(40,32,22,.06);
+}
+[data-theme="light"] .hero{
+  background:
+    radial-gradient(ellipse 80% 90% at 78% 0%,rgba(109,74,255,.10),transparent 62%),
+    linear-gradient(180deg,#ffffff,rgba(255,255,255,.55));
+  box-shadow:0 20px 50px rgba(40,32,22,.07);
+}
+[data-theme="light"] .hero h1 .line-2{color:rgba(23,22,20,.60)}
+[data-theme="light"] .hero p{color:rgba(23,22,20,.56)}
+[data-theme="light"] .panel,
+[data-theme="light"] .stat,
+[data-theme="light"] .game-card,
+[data-theme="light"] .profile-card,
+[data-theme="light"] .list-row,
+[data-theme="light"] .fortune-card,
+[data-theme="light"] .camera-stage,
+[data-theme="light"] #arcadeAuthPanel .auth-box{
+  background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.72));
+  box-shadow:0 8px 26px rgba(40,32,22,.06);
+}
+[data-theme="light"] .wallet-card{
+  background:
+    radial-gradient(ellipse 70% 120% at 100% 0%,rgba(217,99,31,.12),transparent 60%),
+    linear-gradient(180deg,#ffffff,rgba(255,255,255,.78));
+  box-shadow:0 14px 36px rgba(40,32,22,.08);
+}
+[data-theme="light"] .mission-preview{
+  background:
+    radial-gradient(ellipse 90% 120% at 100% 0%,rgba(217,99,31,.10),transparent 60%),
+    linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.72));
+}
+[data-theme="light"] .game-art{
+  background:radial-gradient(ellipse 70% 80% at 50% 110%,rgba(109,74,255,.10),transparent 62%);
+  color:rgba(23,22,20,.34);
+}
+[data-theme="light"] .hero-art{color:rgba(23,22,20,.16)}
+[data-theme="light"] .camera-stage{background:#0f0f10;color:#f2f1ee}
+[data-theme="light"] .game-token:hover,
+[data-theme="light"] .game-card-flip[data-open="1"]{background:#eceae5}
+[data-theme="light"] .btn-primary{color:#fff}
+[data-theme="light"] ::selection{background:#d9631f44}
+[data-theme="light"] #networkCheckOut{color:#1f3d33}
+
+/* the theme switch itself: a small pill that sits in the top bar */
+.theme-toggle{
+  display:inline-flex;align-items:center;gap:8px;
+  height:34px;padding:0 12px;border-radius:999px;
+  border:1px solid var(--line);background:var(--glass);
+  color:var(--ink-2);font-size:11px;letter-spacing:var(--caps);text-transform:uppercase;
+  cursor:pointer;transition:background var(--t) var(--ease),border-color var(--t) var(--ease),color var(--t) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--line-2);color:var(--ink)}
+.theme-toggle .theme-toggle-ico{display:inline-flex;width:14px;height:14px}
+.theme-toggle svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+[data-theme="light"] .theme-toggle-ico .ico-moon{display:none}
+[data-theme="dark"] .theme-toggle-ico .ico-sun{display:none}
+@media(max-width:760px){.theme-toggle span:not(.theme-toggle-ico){display:none}}
+
+/* icons drawn with currentColor need a lighter stroke on paper */
+[data-theme="light"] .hero-art path,
+[data-theme="light"] .hero-art circle,
+[data-theme="light"] .hero-art line,
+[data-theme="light"] .hero-art polyline,
+[data-theme="light"] .game-art svg path,
+[data-theme="light"] .game-art svg circle,
+[data-theme="light"] .game-art svg line,
+[data-theme="light"] .game-art svg polyline{stroke:currentColor}
+
+/* the top bar in daylight sits on paper, not on glass */
+[data-theme="light"] .topbar{background:rgba(255,255,255,.78);backdrop-filter:blur(16px) saturate(1.1)}
+[data-theme="light"] .nav-btn.active{background:#fff;box-shadow:0 6px 18px rgba(40,32,22,.08)}
+[data-theme="light"] .filter-chip.active{background:#171614;color:#f6f5f2}
+[data-theme="light"] .service-pill i{box-shadow:0 0 0 3px rgba(47,156,107,.16)}
 </style>
 </head>
 <body>
@@ -685,7 +806,7 @@ body::after{
     <a class="brand" href="./arcade.html" aria-label="Christmas Office Arcade หน้าแรก">
       <span class="brand-mark" data-icon="snowflake" data-icon-size="18" aria-hidden="true"></span><span><strong>Christmas Office Arcade</strong><small>ศูนย์เกมและคะแนนของออฟฟิศ</small></span>
     </a>
-    <div class="top-actions"><span class="service-pill" id="connectionState" role="status" aria-live="polite"><i></i> กำลังตรวจสอบการเชื่อมต่อ…</span><button class="icon-btn" id="soundToggle" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button></div>
+    <div class="top-actions"><span class="service-pill" id="connectionState" role="status" aria-live="polite"><i></i> กำลังตรวจสอบการเชื่อมต่อ…</span><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg><svg class="ico-moon" viewBox="0 0 24 24"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg></span><span class="theme-toggle-label">สว่าง</span></button><button class="icon-btn" id="soundToggle" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button></div>
   </header>
   <div class="layout">
     <aside class="sidebar" aria-label="เมนู Arcade">
@@ -815,7 +936,7 @@ body::after{
   const fortunes=['ปีใหม่นี้งานจะไหลลื่น…โดยเฉพาะตอนใกล้วันหยุด','คุณมีเกณฑ์ได้พักสายตาจากจอ แล้วไปพักกินขนมแทน','ของขวัญชิ้นใหญ่ที่สุดอาจเป็นประชุมที่เลิกตรงเวลา','ปีหน้าความคิดสร้างสรรค์พุ่งแรง ระวังไอเดียเยอะกว่าวันทำงาน','โชคดีจะมาในรูปแบบเพื่อนร่วมงานที่ช่วยถือกาแฟ','ภารกิจปีใหม่: ยิ้มให้ตัวเองบ่อย ๆ และอย่าลืมพักบ้าง','ดาวประจำตัวบอกว่า…กล่องขนมในห้องพักอาจมีของเหลือ','คำอวยพรที่จริงใจที่สุดคือ “กลับบ้านได้แล้ว”'];
   let currentFortune='';
   function wrapText(ctx,text,maxWidth){const words=window.Intl?.Segmenter?[...new Intl.Segmenter('th',{granularity:'word'}).segment(text)].map(x=>x.segment):Array.from(text);const lines=[];let line='';for(const word of words){const test=line+word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word.trimStart()}else line=test}if(line)lines.push(line);return lines}
-  async function paintFortune(text){const c=document.getElementById('fortuneCanvas'),ctx=c.getContext('2d');await (document.fonts?.load?.('700 44px "TH Sarabun New"')||Promise.resolve());ctx.fillStyle='#19191b';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='rgba(255,255,255,.14)';ctx.lineWidth=2;ctx.strokeRect(24,24,c.width-48,c.height-48);ctx.textAlign='center';ctx.fillStyle='#c9a961';ctx.font='500 26px "TH Sarabun New",sans-serif';ctx.fillText('CHRISTMAS OFFICE ARCADE',c.width/2,104);ctx.fillStyle='#f2f1ee';ctx.font='500 44px "TH Sarabun New",sans-serif';const lines=wrapText(ctx,text,720);lines.slice(0,3).forEach((line,i)=>ctx.fillText(line,c.width/2,224+i*58));ctx.fillStyle='#7d7b77';ctx.font='400 22px "TH Sarabun New",sans-serif';ctx.fillText('คำอวยพรเพื่อความสนุกเท่านั้น',c.width/2,452);}
+  async function paintFortune(text){const c=document.getElementById('fortuneCanvas'),ctx=c.getContext('2d');await (document.fonts?.load?.('700 44px "TH Sarabun New"')||Promise.resolve());const tone=getComputedStyle(document.documentElement);ctx.fillStyle=tone.getPropertyValue('--card').trim()||'#19191b';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle=tone.getPropertyValue('--line-2').trim()||'rgba(255,255,255,.14)';ctx.lineWidth=2;ctx.strokeRect(24,24,c.width-48,c.height-48);ctx.textAlign='center';ctx.fillStyle=tone.getPropertyValue('--accent').trim()||'#c9a961';ctx.font='500 26px "TH Sarabun New",sans-serif';ctx.fillText('CHRISTMAS OFFICE ARCADE',c.width/2,104);ctx.fillStyle=tone.getPropertyValue('--ink').trim()||'#f2f1ee';ctx.font='500 44px "TH Sarabun New",sans-serif';const lines=wrapText(ctx,text,720);lines.slice(0,3).forEach((line,i)=>ctx.fillText(line,c.width/2,224+i*58));ctx.fillStyle=tone.getPropertyValue('--ink-3').trim()||'#7d7b77';ctx.font='400 22px "TH Sarabun New",sans-serif';ctx.fillText('คำอวยพรเพื่อความสนุกเท่านั้น',c.width/2,452);}
   document.getElementById('fortuneGenerate').addEventListener('click',async()=>{currentFortune=fortunes[Math.floor(Math.random()*fortunes.length)];document.getElementById('fortuneText').textContent=currentFortune;await paintFortune(currentFortune);document.getElementById('fortuneDownload').disabled=false;document.getElementById('fortuneShare').disabled=false;toast('สุ่มคำอวยพรแล้ว — เพื่อความสนุกเท่านั้น')});
   document.getElementById('fortuneDownload').addEventListener('click',()=>{if(!currentFortune)return;document.getElementById('fortuneCanvas').toBlob(blob=>{if(!blob){toast('สร้างภาพไม่สำเร็จ กรุณาลองอีกครั้ง');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='christmas-fortune-2027.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)},'image/png')});
   document.getElementById('fortuneShare').addEventListener('click',async()=>{if(!currentFortune)return;try{if(navigator.share){await navigator.share({title:'Christmas Fortune 2027',text:`${currentFortune} (คำอวยพรเพื่อความสนุกเท่านั้น)`})}else if(navigator.clipboard){await navigator.clipboard.writeText(`${currentFortune} (คำอวยพรเพื่อความสนุกเท่านั้น)`);toast('คัดลอกคำอวยพรแล้ว')}else toast('อุปกรณ์นี้ไม่รองรับการแชร์ — ดาวน์โหลดการ์ดแทนได้')}catch(e){if(e?.name!=='AbortError')toast('แชร์ไม่ได้ในเบราว์เซอร์นี้ — ดาวน์โหลดการ์ดแทนได้')}});
