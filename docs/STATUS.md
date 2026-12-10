@@ -177,6 +177,45 @@ the signup probe now fails at the *email* step instead of the profile insert, an
 Lesson for the handover: any migration that changes the vocabulary of a column must also change that
 column's default, or the auth trigger turns it into a 500 at signup.
 
+## Readability pass (owner request, 2026-12-10)
+
+Measured before touching anything: body text sat at **13–15.5 px**, 78 elements at 13 px and 22
+chips/badges at **9.5 px**, with line-heights around 1.3–1.6. The Thai face has a tall x-height, so
+both size and leading needed a bump.
+
+A single `Readability pass` block now ends the stylesheet. Every rule is prefixed with
+`:root[data-theme]` so it outranks the theme-scoped overrides in `arcade-clay.css`
+(`:root[data-theme="light"] body`, etc.) — a plain `body` rule lost that fight and had no effect on
+the first attempt. No `!important` anywhere.
+
+| | before | after |
+|---|---|---|
+| body | 20 px | **22 px** (21 px under 760 px) |
+| paragraphs / list rows | 13–15.5 px | **17 px**, line-height 1.68 |
+| secondary copy (.sub, .muted) | 13 px | **15.5 px** |
+| headings h2 / h3 / panel h3 | 19 / 15 / 20 px | **26 / 20 / 24 px** |
+| nav + buttons | 14 px | **16 px** |
+| chips / tags | 9.5 px | **13 px** |
+| stat labels, brand, pills | 10.5–11 px | **14–15 px** |
+| smallest text anywhere | 9.5 px | **13 px** (nav counters) |
+
+Three related defects surfaced while verifying the change:
+
+1. **A 1 px black ring around the whole content area** after every page switch — `#main` carries
+   `tabindex="-1"` and gets focused programmatically, and Chromium counts that as `:focus-visible`.
+   The ring is now suppressed for that container and shown only after real keyboard use, via a
+   `data-kbd` flag set on `keydown`/cleared on `pointerdown` (accessible without the visual artifact).
+2. **Page titles sat flush against the content edge** (`margin:0`) — now 10 px below, 2 px inset.
+3. **Contrast failures, measured not guessed:** dark `.filter-chip` painted accent-green text on a
+   near-white fill (**1.6:1**); light-mode white-on-`--accent` was **3.47:1** and `--accent-2`
+   **4.34:1**; light `.text-link` **4.34:1**; dark `.btn-secondary` was transparent-on-card and read
+   faint. Fixed by darkening the light-theme accent tokens (`#4f9a4a → #3c7538`, `#3f7d3c → #2f5e2c`,
+   links `#336b30`) and restyling chips/secondary buttons for both themes. Re-measured: **0 elements
+   under 4.5:1** on home and games, both themes.
+
+Verified after the change: 0 horizontal overflow and 0 clipped text at 1440 px and 390 px, dark and
+light; no page errors; signed-out smoke unchanged (8 cards, 11 play buttons, hero 440x330).
+
 ## Repo state
 
 `main` = **`afe85e2`** — pushed 2026-12-10 after the walkthrough fixes, the mobile overflow fix,

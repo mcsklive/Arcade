@@ -481,9 +481,9 @@ pre{font-size:12px;color:var(--ink-2)}
 @media(max-width:760px){
   .shell{padding:0 16px 40px}
   .topbar{padding:16px 0 12px;gap:12px}
-  .brand strong{font-size:13px;letter-spacing:.04em}
-  .brand small{font-size:11px}
-  .service-pill{font-size:11px}
+  .brand strong{font-size:15px;letter-spacing:.04em}
+  .brand small{font-size:12.5px}
+  .service-pill{font-size:12.5px}
   .layout{display:block;padding-top:20px}
   .sidebar{position:static;margin-bottom:20px}
   .nav-list{display:flex;overflow:auto;gap:4px;padding-bottom:4px}
@@ -854,6 +854,104 @@ body::after{
 [data-theme="light"] .nav-btn.active{background:#fff;box-shadow:0 6px 18px rgba(40,32,22,.08)}
 [data-theme="light"] .filter-chip.active{background:#171614;color:#f6f5f2}
 [data-theme="light"] .service-pill i{box-shadow:0 0 0 3px rgba(31,111,77,.16)}
+
+/* ---- Readability pass (owner request 2026-12-10) --------------------------------
+   Content text was 13-15.5px on desktop and small chips 9.5-11px. This is the LAST block in the
+   document and every rule is prefixed with :root[data-theme] so it also outranks the
+   theme-scoped overrides in arcade-clay.css (:root[data-theme="light"] body etc). No !important.
+   UI chrome grows one step, headings a little; line-height is bumped as well because the Thai
+   face has a tall x-height. */
+:root[data-theme] body{font-size:22px}
+:root[data-theme] p,:root[data-theme] li,:root[data-theme] dd,:root[data-theme] dt,
+:root[data-theme] blockquote,:root[data-theme] label,:root[data-theme] .list-copy{font-size:17px;line-height:1.68}
+:root[data-theme] .sub,:root[data-theme] .muted,:root[data-theme] .empty-state p,
+:root[data-theme] .service-banner,:root[data-theme] .auth-message,:root[data-theme] .pf-meta,
+:root[data-theme] .pf-hint{font-size:15.5px;line-height:1.62}
+:root[data-theme] h2{font-size:26px;line-height:1.3}
+:root[data-theme] h3{font-size:20px;line-height:1.35}
+:root[data-theme] .panel h3{font-size:24px}
+:root[data-theme] .hero h1{font-size:clamp(40px,5vw,64px)}
+:root[data-theme] .hero p{font-size:20px;line-height:1.6}
+:root[data-theme] .nav-btn{font-size:16px}
+:root[data-theme] .btn{font-size:16px}
+:root[data-theme] .game-actions .btn,:root[data-theme] .btn-sm{font-size:15px}
+:root[data-theme] .tag,:root[data-theme] .filter-chip{font-size:13px}
+:root[data-theme] .game-card h3{font-size:20px}
+:root[data-theme] .game-card p{font-size:16px;line-height:1.6}
+:root[data-theme] .game-foot,:root[data-theme] .difficulty,:root[data-theme] .game-no{font-size:14.5px}
+:root[data-theme] .stat-caption{font-size:14.5px}
+:root[data-theme] .stat-value{font-size:36px}
+:root[data-theme] .eyebrow{font-size:14px;letter-spacing:1.2px}
+:root[data-theme] .pf-name{font-size:30px}
+:root[data-theme] .pf-badge{font-size:14px}
+:root[data-theme] .pf-stat dt{font-size:14.5px}
+:root[data-theme] .pf-stat dd{font-size:24px}
+:root[data-theme] .pf-option small{font-size:13px}
+:root[data-theme] .list-row strong{font-size:18px}
+:root[data-theme] .confirm-box p{font-size:17px}
+:root[data-theme] .confirm-title{font-size:24px}
+:root[data-theme] .fortune-card blockquote{font-size:21px;line-height:1.65}
+:root[data-theme] .brand strong{font-size:17px}
+:root[data-theme] .brand small{font-size:14px}
+:root[data-theme] .service-pill{font-size:14px}
+:root[data-theme] .theme-toggle-label{font-size:14px}
+:root[data-theme] .nav-title{font-size:14px;letter-spacing:1px}
+:root[data-theme] .side-note{font-size:15.5px;line-height:1.6}
+:root[data-theme] .footer{font-size:15px}
+:root[data-theme] .skip{font-size:16px}
+:root[data-theme] .stat-top{font-size:15px}
+:root[data-theme] .text-link{font-size:15.5px}
+:root[data-theme] .nav-count{font-size:13px}
+:root[data-theme] .map-caption{font-size:13.5px}
+/* The page container is a skip-link / focus-move target (tabindex="-1"), so Chromium drew its
+   default 1px black outline around the whole content area after every tab switch. Keep the focus
+   move (screen-reader + keyboard value) but only show a ring when the user actually tabbed in. */
+:root[data-theme] #main:focus{outline:none}
+:root[data-kbd="1"][data-theme] #main:focus{outline:3px solid var(--accent);outline-offset:6px;border-radius:14px}
+/* page titles sat flush against the content edge */
+:root[data-theme] .page-title{margin:0 0 10px;padding-inline:2px}
+:root[data-theme] .tag{padding:3px 10px;line-height:1.45}
+:root[data-theme] .filter-chip{padding:7px 14px;line-height:1.3}
+:root[data-theme] .list-row .btn,:root[data-theme] .game-foot .btn{padding:8px 16px}
+:root[data-theme] .btn{padding:11px 20px}
+/* Contrast fixes measured, not guessed (WCAG AA = 4.5:1 for body text):
+   - dark: .filter-chip painted accent-green text (#9ad06f) on a near-white fill -> 1.6:1
+   - light: white on --accent #4f9a4a = 3.47:1 and on --accent-2 #3f7d3c = 4.34:1, both under AA */
+:root[data-theme="light"]{--accent:#3c7538;--accent-2:#2f5e2c}
+:root[data-theme="light"] .text-link{color:#336b30;border-bottom-color:rgba(51,107,48,.55)}
+/* secondary actions were transparent-on-card and read faint against the dark panels */
+:root[data-theme] .btn-secondary{background:rgba(255,255,255,.12);color:var(--ink);border-color:var(--line-2);font-weight:600}
+:root[data-theme="light"] .btn-secondary{background:#fff;color:var(--ink);border-color:var(--line-2)}
+
+:root[data-theme="dark"] .filter-chip{background:rgba(255,255,255,.07);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .filter-chip:hover{background:rgba(255,255,255,.14);color:var(--ink)}
+:root[data-theme="dark"] .filter-chip.active,
+:root[data-theme="dark"] .filter-chip.active:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+
+
+
+
+@media(max-width:760px){
+  :root[data-theme] body{font-size:21px}
+  :root[data-theme] p,:root[data-theme] li,:root[data-theme] label,:root[data-theme] .list-copy{font-size:17px}
+  :root[data-theme] .sub,:root[data-theme] .muted{font-size:16px}
+  :root[data-theme] h2{font-size:23px}
+  :root[data-theme] h3,:root[data-theme] .h3{font-size:19px}
+  :root[data-theme] .panel h3{font-size:21px}
+  :root[data-theme] .hero h1{font-size:32px}
+  :root[data-theme] .hero p{font-size:17.5px}
+  :root[data-theme] .nav-btn{font-size:16px;padding:9px 12px}
+  :root[data-theme] .game-card h3{font-size:18px}
+  :root[data-theme] .game-card p{font-size:15.5px}
+  :root[data-theme] .stat-value{font-size:30px}
+  :root[data-theme] .pf-name{font-size:25px}
+}
+@media(max-width:430px){
+  :root[data-theme] .shell{padding-left:12px;padding-right:12px}
+  :root[data-theme] .hero h1{font-size:29px}
+  :root[data-theme] .nav-btn{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -1031,6 +1129,13 @@ body::after{
   document.getElementById('soundToggle').addEventListener('click',e=>{muted=!muted;e.currentTarget.innerHTML=window.arcadeIcons?window.arcadeIcons.svg(muted?'mute':'volume',16):'';e.currentTarget.setAttribute('aria-pressed',String(!muted));e.currentTarget.setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง');if(!muted){try{const C=window.AudioContext||window.webkitAudioContext;if(C){audio=audio||new C();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=660;g.gain.value=.035;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.07)}}catch{} }toast(muted?'ปิดเสียงแล้ว':'เปิดเสียงแล้ว')});
   const hash=location.hash.slice(1);if(pages.includes(hash))go(hash);
 })();
+</script>
+<script>
+/* Keyboard-visibility flag: page switches move focus to #main programmatically, and Chromium counts
+   that as :focus-visible, which painted a ring around the whole page for mouse users too. The flag
+   lets the stylesheet show the ring only after the user has actually used the keyboard. */
+addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') document.documentElement.dataset.kbd = '1'; }, true);
+addEventListener('pointerdown', () => { delete document.documentElement.dataset.kbd; }, true);
 </script>
 <script src="/arcade-icons.js"></script>
 <script src="/arcade-theme.js" defer></script>

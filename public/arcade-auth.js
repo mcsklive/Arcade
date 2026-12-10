@@ -16,23 +16,23 @@
     #arcadeAuthPanel{margin-top:14px}
     #arcadeAuthPanel .auth-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,24px);box-shadow:none}
     #arcadeAuthPanel .auth-title{margin:0 0 8px;color:var(--ink);font-size:15px;font-weight:500}
-    #arcadeAuthPanel .auth-copy,#arcadeAuthPanel .auth-note{color:var(--ink-2);line-height:1.65;font-size:13px;margin:0 0 16px}
+    #arcadeAuthPanel .auth-copy,#arcadeAuthPanel .auth-note{color:var(--ink-2);line-height:1.65;font-size:15.5px;margin:0 0 16px}
     #arcadeAuthPanel .auth-tabs{display:flex;gap:0;margin:0 0 16px;border-bottom:1px solid rgba(255,255,255,.09)}
     #arcadeAuthPanel .auth-tab{border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-3);border-radius:0;padding:8px 14px;margin-bottom:-1px;cursor:pointer;font:inherit;font-size:13px}
     #arcadeAuthPanel .auth-tab[aria-pressed="true"]{background:none;color:var(--ink);border-color:transparent;border-bottom-color:#c9a961}
-    #arcadeAuthPanel .auth-field{display:grid;gap:6px;margin:16px 0;color:var(--ink-2);font-weight:500;font-size:13px}
+    #arcadeAuthPanel .auth-field{display:grid;gap:6px;margin:16px 0;color:var(--ink-2);font-weight:500;font-size:15.5px}
     #arcadeAuthPanel input{box-sizing:border-box;width:100%;min-height:40px;border:1px solid var(--line-2);border-radius:8px;padding:8px 12px;background:var(--sunken);color:var(--ink);font:inherit;font-size:14px;font-weight:400}
     #arcadeAuthPanel input:focus{outline:none;border-color:#c9a961}
     #arcadeAuthPanel .auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
     #arcadeAuthPanel .auth-actions button{font:inherit;cursor:pointer}
     #arcadeAuthPanel .auth-secondary{border:1px solid var(--line-2);background:transparent;color:var(--ink-2);border-radius:8px;padding:9px 14px}
-    #arcadeAuthPanel .auth-message{min-height:1.6em;margin:12px 0 0;color:var(--ink-2);font-size:13px;line-height:1.55}
+    #arcadeAuthPanel .auth-message{min-height:1.6em;margin:12px 0 0;color:var(--ink-2);font-size:15.5px;line-height:1.58}
     #arcadeAuthPanel .auth-message[data-kind="error"]{color:#e8897f}
     #arcadeAuthPanel .auth-message[data-kind="success"]{color:#6fbf9a}
-    #arcadeAuthPanel .auth-privacy{font-size:12px;color:var(--ink-3);line-height:1.6;margin:12px 0}
+    #arcadeAuthPanel .auth-privacy{font-size:14.5px;color:var(--ink-3);line-height:1.6;margin:12px 0}
     #arcadeAuthPanel .auth-profile{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
     #arcadeAuthPanel .auth-profile h3{margin:0;color:var(--ink);font-size:16px;font-weight:500}
-    #arcadeAuthPanel .auth-profile p{margin:4px 0;color:var(--ink-2);font-size:13px}
+    #arcadeAuthPanel .auth-profile p{margin:4px 0;color:var(--ink-2);font-size:15.5px}
     #arcadeAuthPanel .auth-actions .auth-danger{border-color:rgba(232,137,127,.35);color:#e8897f}
     #arcadeAuthPanel [hidden]{display:none!important}
     /* ---- profile identity (identity card, pickers, quick stats) ---- */
@@ -50,16 +50,16 @@
     #page-profile .pf-portrait[data-frame="gold"]{border-color:#e0c071;background:rgba(224,192,113,.2);box-shadow:0 0 0 3px rgba(224,192,113,.22)}
     #page-profile .pf-portrait[data-empty="true"]{opacity:.55}
     #page-profile .pf-name{margin:0;font-size:18px;font-weight:600;color:var(--ink);line-height:1.3}
-    #page-profile .pf-meta{margin:4px 0 0;font-size:13px;color:var(--ink-2);line-height:1.55}
+    #page-profile .pf-meta{margin:4px 0 0;font-size:15.5px;color:var(--ink-2);line-height:1.58}
     #page-profile .pf-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-    #page-profile .pf-badge{font-size:11px;line-height:1;padding:5px 9px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);background:var(--card)}
+    #page-profile .pf-badge{font-size:13px;line-height:1.25;padding:6px 10px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);background:var(--card)}
     #page-profile .pf-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin:0;padding:0;list-style:none}
     #page-profile .pf-stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
-    #page-profile .pf-stat dt{font-size:11.5px;color:var(--ink-2);margin:0 0 4px}
+    #page-profile .pf-stat dt{font-size:14px;color:var(--ink-2);margin:0 0 5px}
     #page-profile .pf-stat dd{margin:0;font-size:17px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2}
     #page-profile .pf-picker-group{margin:0 0 16px}
-    #page-profile .pf-picker-label{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:0 0 8px;font-size:12.5px;color:var(--ink-2);font-weight:500}
-    #page-profile .pf-picker-label span{font-size:11.5px;color:var(--ink-3);font-weight:400}
+    #page-profile .pf-picker-label{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:0 0 8px;font-size:14.5px;color:var(--ink-2);font-weight:500}
+    #page-profile .pf-picker-label span{font-size:14px;color:var(--ink-3);font-weight:400}
     #page-profile .pf-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
     #page-profile .pf-option{position:relative;display:grid;justify-items:center;gap:4px;padding:9px 4px 7px;border:1px solid var(--line-2);
       border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit;font-size:10.5px;line-height:1.2;text-align:center}
