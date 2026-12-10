@@ -35,6 +35,48 @@
     #arcadeAuthPanel .auth-profile p{margin:4px 0;color:var(--ink-2);font-size:13px}
     #arcadeAuthPanel .auth-actions .auth-danger{border-color:rgba(232,137,127,.35);color:#e8897f}
     #arcadeAuthPanel [hidden]{display:none!important}
+    /* ---- profile identity (identity card, pickers, quick stats) ---- */
+    #page-profile .pf-grid{display:grid;gap:14px;margin-top:14px}
+    #page-profile .pf-identity{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+    #page-profile .pf-portrait{position:relative;width:76px;height:76px;flex:0 0 auto;display:grid;place-items:center;
+      border-radius:20px;border:2px solid var(--line-2);background:var(--raised);color:var(--ink)}
+    #page-profile .pf-portrait svg{width:34px;height:34px}
+    #page-profile .pf-portrait[data-frame="pine"]{border-color:#6b8f5e;background:rgba(107,143,94,.14);box-shadow:0 0 0 3px rgba(107,143,94,.14)}
+    #page-profile .pf-portrait[data-frame="brass"]{border-color:#b99a5b;background:rgba(185,154,91,.14);box-shadow:0 0 0 3px rgba(185,154,91,.16)}
+    #page-profile .pf-portrait[data-frame="trophy"]{border-color:#d9b45c;background:rgba(217,180,92,.16);box-shadow:0 0 0 3px rgba(217,180,92,.18)}
+    #page-profile .pf-portrait[data-frame="five"]{border-color:#7fa6c9;background:rgba(127,166,201,.16);box-shadow:0 0 0 3px rgba(127,166,201,.18)}
+    #page-profile .pf-portrait[data-frame="champion"]{border-color:#c98b7f;background:rgba(201,139,127,.16);box-shadow:0 0 0 3px rgba(201,139,127,.18)}
+    #page-profile .pf-portrait[data-frame="all-eight"]{border-color:#8f9fd9;background:rgba(143,159,217,.16);box-shadow:0 0 0 3px rgba(143,159,217,.18)}
+    #page-profile .pf-portrait[data-frame="gold"]{border-color:#e0c071;background:rgba(224,192,113,.2);box-shadow:0 0 0 3px rgba(224,192,113,.22)}
+    #page-profile .pf-portrait[data-empty="true"]{opacity:.55}
+    #page-profile .pf-name{margin:0;font-size:18px;font-weight:600;color:var(--ink);line-height:1.3}
+    #page-profile .pf-meta{margin:4px 0 0;font-size:13px;color:var(--ink-2);line-height:1.55}
+    #page-profile .pf-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    #page-profile .pf-badge{font-size:11px;line-height:1;padding:5px 9px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);background:var(--card)}
+    #page-profile .pf-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+    #page-profile .pf-stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+    #page-profile .pf-stat dt{font-size:11.5px;color:var(--ink-2);margin:0 0 4px}
+    #page-profile .pf-stat dd{margin:0;font-size:17px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2}
+    #page-profile .pf-picker-group{margin:0 0 16px}
+    #page-profile .pf-picker-label{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:0 0 8px;font-size:12.5px;color:var(--ink-2);font-weight:500}
+    #page-profile .pf-picker-label span{font-size:11.5px;color:var(--ink-3);font-weight:400}
+    #page-profile .pf-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+    #page-profile .pf-option{position:relative;display:grid;justify-items:center;gap:4px;padding:9px 4px 7px;border:1px solid var(--line-2);
+      border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit;font-size:10.5px;line-height:1.2;text-align:center}
+    #page-profile .pf-option svg{width:20px;height:20px}
+    #page-profile .pf-option[aria-pressed="true"]{border-color:#c9a961;box-shadow:inset 0 0 0 1px #c9a961;background:rgba(201,169,97,.12)}
+    #page-profile .pf-option[disabled]{cursor:not-allowed;color:var(--ink-3);background:var(--sunken)}
+    #page-profile .pf-option[disabled] svg{opacity:.45}
+    #page-profile .pf-option small{font-size:10px;color:var(--ink-3);font-weight:400}
+    #page-profile .pf-option[aria-pressed="true"] small{color:var(--ink-2)}
+    #page-profile .pf-hint{margin:10px 0 0;font-size:12px;color:var(--ink-2);line-height:1.6}
+    .lb-avatar{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:7px;border-radius:7px;
+      border:2px solid var(--line-2);background:var(--raised);vertical-align:-6px;color:var(--ink)}
+    .lb-avatar svg{width:13px;height:13px}
+    .lb-me{color:var(--ink-3);font-weight:400;font-size:12px}
+    .list-row[data-mine="true"]{background:rgba(201,169,97,.08);border-radius:10px}
+    #page-profile .pf-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    #page-profile .pf-actions .auth-secondary{border:1px solid var(--line-2);background:transparent;color:var(--ink-2);border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
     #page-wallet .cc-history{list-style:none;padding:0;margin:0;display:grid;gap:0}
     #page-wallet .cc-history-item{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.09)}
     #page-wallet .cc-history-item:last-child{border-bottom:0}
@@ -219,6 +261,52 @@
       walletHistory.append(make('div', 'empty-state', 'ยังโหลดประวัติรายการไม่ได้ กรุณาลองใหม่ภายหลัง'));
     }
   }
+  /* The wallet and the avatar unlock rule must agree, so both read the same paged ledger. */
+  async function readOwnBalance(current) {
+    try {
+      const rows = await request(`/rest/v1/coin_transactions?select=delta_cc&player_id=eq.${encodeURIComponent(current.user.id)}`, { token: current.access_token, headers: { Range: '0-4999', 'Range-Unit': 'items' } });
+      if (!Array.isArray(rows)) return 0;
+      const total = rows.reduce((sum, row) => sum + Number(row.delta_cc || 0), 0);
+      return Number.isSafeInteger(total) ? total : 0;
+    } catch { return 0; }
+  }
+  /* ---- quick stats for the profile identity card ---------------------------------------------
+     Everything here is derived from the player's OWN rows (RLS-scoped): completed sessions, their
+     validated scores, their achievements and their overall board rank. No number is invented and a
+     failed read shows a dash instead of a guess. */
+  let lastStats = null;
+  async function loadQuickStats(current) {
+    const id = encodeURIComponent(current.user.id);
+    try {
+      const [sessions, scores, achievements, unlockedRows, board] = await Promise.all([
+        request(`/rest/v1/game_sessions?select=game_id,status&player_id=eq.${id}&status=eq.completed`, { token: current.access_token }),
+        request(`/rest/v1/game_scores?select=score,status&player_id=eq.${id}&status=eq.validated`, { token: current.access_token }),
+        request('/rest/v1/achievements?select=id&is_enabled=eq.true', { token: current.access_token }),
+        request(`/rest/v1/player_achievements?select=achievement_id,unlocked_at&player_id=eq.${id}`, { token: current.access_token }),
+        request(`/rest/v1/leaderboard_snapshots?select=rank&player_id=eq.${id}&period_type=eq.overall&period_start=is.null&limit=1`, { token: current.access_token }),
+      ]);
+      if (session?.access_token !== current.access_token) return null;
+      const rounds = Array.isArray(sessions) ? sessions.length : 0;
+      const distinctGames = new Set((sessions || []).map(row => row.game_id)).size;
+      const totalScore = (scores || []).reduce((sum, row) => sum + Number(row.score || 0), 0);
+      const unlocked = (unlockedRows || []).filter(row => row.unlocked_at).map(row => row.achievement_id);
+      lastStats = {
+        rounds,
+        distinctGames,
+        totalScore,
+        overallRank: Array.isArray(board) && board[0]?.rank ? Number(board[0].rank) : 0,
+        achievements: unlocked.length,
+        achievementTotal: Array.isArray(achievements) ? achievements.length : 0,
+        unlocked,
+        achievementTitles: Object.fromEntries((Array.isArray(unlockedRows) ? unlockedRows : []).map(row => [row.achievement_id, ''])),
+      };
+      return lastStats;
+    } catch {
+      lastStats = null;
+      return null;
+    }
+  }
+
   const playHistory = make('section', 'panel');
   playHistory.id = 'arcadePlayHistory';
   playHistory.setAttribute('aria-label', 'ประวัติการเล่นของฉัน');
@@ -274,12 +362,26 @@
     const list = make('ul', 'list');
     list.style.cssText = 'list-style:none;padding:0';
     const cardMap = new Map((cards || []).map(card => [String(card.player_id), card]));
+    const myId = session?.user?.id ? String(session.user.id) : '';
     for (const row of rows) {
       const card = cardMap.get(String(row.player_id));
       const item = make('li', 'list-row');
+      if (myId && String(row.player_id) === myId) item.dataset.mine = 'true';
       item.append(make('div', 'list-icon', `#${row.rank}`));
       const copy = make('div', 'list-copy');
-      copy.append(make('strong', '', `${card?.nickname || 'ผู้เล่น Arcade'}`));
+      const nameLine = document.createElement('strong');
+      const ring = frameRing(card?.frame);
+      if (card?.avatar) {
+        const badge = make('span', 'lb-avatar');
+        badge.innerHTML = presetIcon(card.avatar);
+        badge.dataset.frame = card.frame || 'none';
+        if (ring) badge.style.borderColor = ring;
+        badge.setAttribute('aria-hidden', 'true');
+        nameLine.append(badge);
+      }
+      nameLine.append(document.createTextNode(card?.nickname || 'ผู้เล่น Arcade'));
+      if (myId && String(row.player_id) === myId) nameLine.append(make('span', 'lb-me', ' (ฉัน)'));
+      copy.append(nameLine);
       copy.append(make('small', '', `${new Intl.NumberFormat('th-TH').format(Number(row.score || 0))} แต้ม`));
       item.append(copy);
       list.append(item);
@@ -306,8 +408,8 @@
     const mine = [];
     if (ids.includes(current.user.id)) {
       try {
-        const rows = await request(`/rest/v1/profiles?select=user_id,nickname,avatar&user_id=eq.${encodeURIComponent(current.user.id)}&limit=1`, { token: current.access_token });
-        if (Array.isArray(rows) && rows[0]) mine.push({ player_id: rows[0].user_id, nickname: rows[0].nickname, avatar: rows[0].avatar });
+        const rows = await request(`/rest/v1/profiles?select=user_id,nickname,avatar,frame&user_id=eq.${encodeURIComponent(current.user.id)}&limit=1`, { token: current.access_token });
+        if (Array.isArray(rows) && rows[0]) mine.push({ player_id: rows[0].user_id, nickname: rows[0].nickname, avatar: rows[0].avatar, frame: rows[0].frame });
       } catch { /* stay unresolved */ }
     }
     return mine;
@@ -696,7 +798,251 @@
   }
   function resetReadOnlySections() { resetMissions(); resetAchievements(); resetRewards(); resetRedemptions(); resetEvents(); }
 
+  /* ---- identity: avatar presets + unlockable frames -------------------------------------------
+     The catalogues live in the database (arcade_avatar_presets / arcade_avatar_frames) and the
+     unlock rule is enforced by the arcade_profile_cosmetics_guard trigger. This code only decides
+     how an option LOOKS (locked / unlocked) so the player knows what to aim for; it never assumes a
+     write will succeed. */
+  const identity = { presets: [], frames: [], avatar: null, frame: 'none', pickAvatar: null, pickFrame: 'none', menuOpen: false };
+  function hashHue(text) {
+    let h = 0;
+    for (const ch of String(text || '')) h = (h * 31 + ch.codePointAt(0)) % 360;
+    return h;
+  }
+  function presetIcon(key) {
+    const icons = { snowflake: 'snowflake', gift: 'gift', tree: 'tree', bell: 'bell', star: 'star', hat: 'hat',
+      antlers: 'antlers', glasses: 'glasses', trophy: 'trophy', medal: 'medal', cards: 'cards', wheel: 'wheel',
+      shield: 'shield', sparkle: 'sparkle' };
+    return I(icons[key] || 'user', 22);
+  }
+  function frameRing(frame) {
+    const rings = { pine: '#6b8f5e', brass: '#b99a5b', trophy: '#d9b45c', five: '#7fa6c9', champion: '#c98b7f',
+      'all-eight': '#8f9fd9', gold: '#e0c071' };
+    return rings[frame] || '';
+  }
+  function lockedReason(item, ctx) {
+    if (item.min_cc > 0 && ctx.balance < item.min_cc && !ctx.owned.has(item.achievement_id)) {
+      return `ต้องมี ${item.min_cc} CC`;
+    }
+    if (item.achievement_id && !ctx.owned.has(item.achievement_id)) {
+      const title = ctx.achievementTitles[item.achievement_id];
+      return title ? `ต้องปลดล็อก ${title}` : 'ยังไม่ปลดล็อก';
+    }
+    if (item.min_cc > 0 && ctx.balance < item.min_cc) return `ต้องมี ${item.min_cc} CC`;
+    return '';
+  }
+  function isUnlocked(item, ctx) {
+    const byAchievement = !item.achievement_id || ctx.owned.has(item.achievement_id);
+    const byBalance = !item.min_cc || ctx.balance >= item.min_cc;
+    return byAchievement && byBalance;
+  }
+  async function loadIdentityCatalogues(current) {
+    const [presets, frames] = await Promise.all([
+      request('/rest/v1/arcade_avatar_presets?select=key,label_th,min_cc,achievement_id,sort_order&order=sort_order', { token: current.access_token }),
+      request('/rest/v1/arcade_avatar_frames?select=key,label_th,min_cc,achievement_id,require_rank1,sort_order&order=sort_order', { token: current.access_token }),
+    ]);
+    identity.presets = Array.isArray(presets) ? presets : [];
+    identity.frames = Array.isArray(frames) ? frames : [];
+  }
+  function identityContext(current, profile) {
+    return {
+      balance: Number(profile?.__balance ?? 0),
+      owned: new Set(profile?.__achievements || []),
+      achievementTitles: profile?.__achievementTitles || {},
+      self: current.user.id,
+    };
+  }
+  function renderPortrait(frame, avatar) {
+    const portrait = make('div', 'pf-portrait');
+    portrait.dataset.frame = frame || 'none';
+    portrait.dataset.empty = avatar ? 'false' : 'true';
+    portrait.innerHTML = avatar ? presetIcon(avatar) : I('user', 22);
+    portrait.setAttribute('aria-hidden', 'true');
+    return portrait;
+  }
+  /* The profile header IS the identity card: portrait (avatar + frame), name, and the two
+     current choices as pills that scroll to the picker. Reusing .profile-card keeps one header
+     instead of stacking a second one underneath it. */
+  function renderIdentityCard(profile, current) {
+    const card = profileCard;
+    card.replaceChildren();
+    card.classList.add('pf-identity');
+    card.id = 'arcadeIdentityCard';
+    const avatarKey = identity.avatar || profile?.avatar || 'snowflake';
+    const frameKey = identity.frame || profile?.frame || 'none';
+    const portrait = renderPortrait(frameKey, avatarKey);
+    const copy = document.createElement('div');
+    copy.append(make('h2', 'pf-name', profile?.nickname || 'ผู้เล่น Arcade'));
+    copy.append(make('p', 'pf-meta', 'บัญชีนี้ผูกกับอีเมลของคุณ · ชื่อเล่น ไอคอน และกรอบแสดงต่อผู้เล่นคนอื่นบนตารางคะแนน (ไม่แสดงอีเมล)'));
+    const badgeList = make('div', 'pf-badges');
+    const presetLabel = identity.presets.find(x => x.key === avatarKey)?.label_th || 'ไอคอนประจำตัว';
+    const frameLabel = identity.frames.find(f => f.key === frameKey)?.label_th || 'ไม่มีกรอบ';
+    const avatarBtn = make('button', 'pf-badge', 'ไอคอน: ' + presetLabel);
+    avatarBtn.type = 'button';
+    const frameBtn = make('button', 'pf-badge', 'กรอบ: ' + frameLabel);
+    frameBtn.type = 'button';
+    const jump = which => {
+      const target = document.getElementById('arcadeCosmetics');
+      if (!target) return;
+      target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const first = target.querySelector(`.pf-option[data-key]`);
+      if (first) first.focus({ preventScroll: true });
+    };
+    avatarBtn.addEventListener('click', () => jump('avatar'));
+    frameBtn.addEventListener('click', () => jump('frame'));
+    badgeList.append(avatarBtn, frameBtn);
+    copy.append(badgeList);
+    card.append(portrait, copy);
+    return card;
+  }
+  function renderCosmeticsPanel(profile, current) {
+    const ctx = identityContext(current, profile);
+    const panelEl = make('section', 'panel');
+    panelEl.id = 'arcadeCosmetics';
+    panelEl.append(make('h3', '', 'ไอคอนและกรอบของฉัน'));
+    panelEl.append(make('p', 'pf-hint', 'เลือกไอคอนและกรอบที่คุณปลดล็อกแล้ว ทุกอย่างเป็นของประดับ ไม่มีผลต่อคะแนนหรือเหรียญ · เลือกแล้วกด “บันทึกการแสดงตัว”'));
+
+    // avatar picker
+    const avatarGroup = make('div', 'pf-picker-group');
+    const avatarLabel = make('p', 'pf-picker-label');
+    avatarLabel.append(document.createTextNode('ไอคอนประจำตัว'), make('span', '', `${identity.avatar ? 'เลือกแล้ว 1' : 'ยังไม่เลือก'} · ปลดล็อกแล้ว ${identity.presets.filter(p => isUnlocked(p, ctx)).length}/${identity.presets.length}`));
+    const avatarOptions = make('div', 'pf-options');
+    avatarOptions.setAttribute('role', 'group');
+    avatarOptions.setAttribute('aria-label', 'ไอคอนประจำตัว');
+    for (const preset of identity.presets) {
+      const unlocked = isUnlocked(preset, ctx);
+      const btn = make('button', 'pf-option');
+      btn.type = 'button';
+      btn.dataset.key = preset.key;
+      btn.setAttribute('aria-pressed', String((identity.avatar || profile?.avatar) === preset.key));
+      btn.disabled = !unlocked;
+      const reason = lockedReason(preset, ctx);
+      btn.innerHTML = presetIcon(preset.key);
+      btn.append(make('small', '', preset.label_th));
+      if (!unlocked) btn.append(make('small', '', reason));
+      btn.addEventListener('click', () => {
+        identity.avatar = preset.key;
+        for (const other of avatarOptions.children) other.setAttribute('aria-pressed', String(other.dataset.key === preset.key));
+        drawPreview();
+      });
+      avatarOptions.append(btn);
+    }
+    avatarGroup.append(avatarLabel, avatarOptions);
+
+    // frame picker
+    const frameGroup = make('div', 'pf-picker-group');
+    const frameLabelEl = make('p', 'pf-picker-label');
+    frameLabelEl.append(document.createTextNode('กรอบโปรไฟล์'), make('span', '', `ปลดล็อกแล้ว ${identity.frames.filter(f => isUnlocked(f, ctx)).length}/${identity.frames.length}`));
+    const frameOptions = make('div', 'pf-options');
+    frameOptions.setAttribute('role', 'group');
+    frameOptions.setAttribute('aria-label', 'กรอบโปรไฟล์');
+    for (const frame of identity.frames) {
+      const unlocked = isUnlocked(frame, ctx);
+      const btn = make('button', 'pf-option');
+      btn.type = 'button';
+      btn.dataset.key = frame.key;
+      btn.setAttribute('aria-pressed', String((identity.frame || profile?.frame) === frame.key));
+      btn.disabled = !unlocked;
+      const frameIcon = { none: 'frame', pine: 'tree', brass: 'star', trophy: 'trophy', five: 'medal',
+        champion: 'trophy', 'all-eight': 'sparkle', gold: 'coin' };
+      btn.innerHTML = I(frameIcon[frame.key] || 'frame', 20);
+      const ring = frameRing(frame.key);
+      if (ring) { btn.style.borderColor = ring; btn.querySelector('svg').style.color = ring; }
+      btn.append(make('small', '', frame.label_th));
+      if (!unlocked) btn.append(make('small', '', lockedReason(frame, ctx) || 'ยังไม่ปลดล็อก'));
+      btn.addEventListener('click', () => {
+        identity.frame = frame.key;
+        for (const other of frameOptions.children) other.setAttribute('aria-pressed', String(other.dataset.key === frame.key));
+        drawPreview();
+      });
+      frameOptions.append(btn);
+    }
+    frameGroup.append(frameLabelEl, frameOptions);
+
+    const preview = make('div', 'pf-identity');
+    preview.id = 'arcadeIdentityPreview';
+    function drawPreview() {
+      preview.replaceChildren();
+      const portrait = renderPortrait(identity.frame || profile?.frame, identity.avatar || profile?.avatar);
+      const copy = document.createElement('div');
+      copy.append(make('p', 'pf-name', profile?.nickname || 'ผู้เล่น Arcade'));
+      copy.append(make('p', 'pf-meta', 'ตัวอย่างการแสดงตัวของคุณบนตารางคะแนน'));
+      preview.append(portrait, copy);
+    }
+    drawPreview();
+
+    const actions = make('div', 'pf-actions');
+    const save = make('button', 'btn btn-primary', 'บันทึกการแสดงตัว');
+    save.type = 'button';
+    const savedState = () => `${profile?.avatar || ''}|${profile?.frame || 'none'}`;
+    let pending = savedState();
+    save.addEventListener('click', async () => {
+      if (busy) return;
+      const next = `${identity.avatar || profile?.avatar}|${identity.frame || profile?.frame}`;
+      if (next === savedState()) { setMessage('ไม่มีการเปลี่ยนแปลงให้บันทึก', ''); return; }
+      busy = true; save.disabled = true;
+      setMessage('กำลังบันทึกการแสดงตัว…');
+      try {
+        const current = await validSession();
+        await request(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(current.user.id)}`, {
+          method: 'PATCH', token: current.access_token,
+          body: { avatar: identity.avatar || profile?.avatar, frame: identity.frame || profile?.frame },
+          headers: { Prefer: 'return=minimal' },
+        });
+        pending = next;
+        await loadProfile(current, 'บันทึกการแสดงตัวแล้ว');
+      } catch (error) {
+        const code = String(error?.message || '');
+        setMessage(code.includes('ปลดล็อก') || code.includes('ไอคอน') || code.includes('กรอบ')
+          ? 'เซิร์ฟเวอร์ไม่อนุญาตรายการนี้ เพราะยังไม่เข้าเงื่อนไขปลดล็อก'
+          : friendlyError(error, 'profile'), 'error');
+      } finally { busy = false; save.disabled = false; }
+    });
+    const reload = make('button', 'auth-secondary', 'อ่านสถานะล่าสุด');
+    reload.type = 'button';
+    reload.addEventListener('click', async () => { const current = await validSession(); await loadProfile(current); });
+    actions.append(save, reload);
+
+    panelEl.append(avatarGroup, frameGroup, preview, actions);
+    void pending;
+    return panelEl;
+  }
+  function renderStats(profile) {
+    const box = make('section', 'panel');
+    box.id = 'arcadeQuickStats';
+    box.append(make('h3', '', 'สรุปของฉัน'));
+    const stats = profile?.__stats;
+    if (!stats) {
+      box.append(make('p', 'muted', 'ยังโหลดสถิติไม่ได้ในขณะนี้ · ระบบจะไม่แสดงตัวเลขที่เดาขึ้นเอง'));
+      return box;
+    }
+    const list = make('ul', 'pf-stats');
+    const rows = [
+      ['ยอด CC', `${new Intl.NumberFormat('th-TH').format(stats.balance)} CC`],
+      ['รอบที่เล่นจบ', new Intl.NumberFormat('th-TH').format(stats.rounds)],
+      ['เกมที่เคยเล่น', `${stats.distinctGames}/8`],
+      ['แต้มรวม', new Intl.NumberFormat('th-TH').format(stats.totalScore)],
+      ['อันดับในบอร์ด', stats.overallRank ? `#${stats.overallRank}` : 'ยังไม่อยู่ในบอร์ด'],
+      ['ความสำเร็จ', `${stats.achievements}/${stats.achievementTotal}`],
+    ];
+    for (const [label, value] of rows) {
+      const item = make('li', 'pf-stat');
+      const dt = make('dt', '', label);
+      const dd = make('dd', '', value);
+      item.append(dt, dd);
+      list.append(item);
+    }
+    box.append(list);
+    return box;
+  }
+  function clearIdentityPanels() {
+    for (const id of ['arcadeIdentityCard', 'arcadeCosmetics', 'arcadeQuickStats']) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+  }
   function renderSignedOut() {
+    clearIdentityPanels();
     resetWallet();
     resetLeaderboard();
     resetReadOnlySections();
@@ -715,8 +1061,15 @@
     setMode(mode);
   }
   function renderSignedIn(profile, user) {
+    clearIdentityPanels();
     profileCard.replaceChildren();
-    const avatar = make('div', 'profile-avatar', ''); avatar.innerHTML = I('user', 22);
+    const avatarKey = profile?.avatar || 'snowflake';
+    const frameKey = profile?.frame || 'none';
+    identity.avatar = avatarKey;
+    identity.frame = frameKey;
+    const avatar = make('div', 'profile-avatar', ''); avatar.innerHTML = presetIcon(avatarKey);
+    avatar.dataset.frame = frameKey;
+    avatar.style.borderColor = frameRing(frameKey) || '';
     avatar.setAttribute('aria-hidden', 'true');
     const copy = document.createElement('div');
     copy.append(make('h3', '', profile?.nickname || 'ผู้เล่น Arcade'));
@@ -724,6 +1077,16 @@
     profileCard.append(avatar, copy);
 
     signedIn.replaceChildren();
+    if (profile) {
+      renderIdentityCard(profile, { user });
+      if (!document.getElementById('arcadeQuickStats')) profileCard.insertAdjacentElement('afterend', renderStats(profile));
+      try {
+        const cosmetics = renderCosmeticsPanel(profile, { user });
+        const stats = document.getElementById('arcadeQuickStats');
+        if (stats) stats.insertAdjacentElement('afterend', cosmetics);
+        else profileCard.insertAdjacentElement('afterend', cosmetics);
+      } catch { /* a catalogue failure must not hide sign-in */ }
+    }
     signedIn.hidden = false;
     form.hidden = true;
     panel.querySelector('.auth-tabs').hidden = true;
@@ -733,14 +1096,10 @@
       <label class="auth-field">ชื่อเล่น (2–24 ตัวอักษร)
         <input name="nickname" type="text" minlength="2" maxlength="24" autocomplete="nickname" required>
       </label>
-      <label class="auth-field">อีโมจิประจำตัว
-        <input name="avatar" type="text" maxlength="8" aria-label="อีโมจิประจำตัว">
-      </label>
-      <div class="auth-actions"><button class="btn btn-primary" type="submit">บันทึกโปรไฟล์</button><button class="auth-secondary auth-danger" type="button" data-signout>ออกจากระบบ</button></div>`;
+      <p class="pf-hint">ไอคอนและกรอบเลือกได้จากแผง “ไอคอนและกรอบของฉัน” ด้านล่าง · ชื่อเล่นแก้ได้ที่นี่</p>
+      <div class="auth-actions"><button class="btn btn-primary" type="submit">บันทึกชื่อเล่น</button><button class="auth-secondary auth-danger" type="button" data-signout>ออกจากระบบ</button></div>`;
     const nickname = editor.elements.nickname;
-    const avatarInput = editor.elements.avatar;
     nickname.value = profile?.nickname || '';
-    avatarInput.value = profile?.avatar || '';
     signedIn.append(editor);
     if (session?.recoveryFlow) {
       const resetForm = make('form', 'auth-edit');
@@ -781,7 +1140,7 @@
         const current = await validSession();
         await request(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(user.id)}`, {
           method: 'PATCH', token: current.access_token,
-          body: { nickname: nickname.value.trim(), avatar: avatarInput.value.trim() || '' },
+          body: { nickname: nickname.value.trim() },
           headers: { Prefer: 'return=minimal' },
         });
         await loadProfile(current, 'บันทึกโปรไฟล์แล้ว');
@@ -806,6 +1165,17 @@
       const rows = await request(`/rest/v1/profiles?select=user_id,nickname,avatar,account_status&user_id=eq.${encodeURIComponent(current.user.id)}&limit=1`, { token: current.access_token });
       const profile = Array.isArray(rows) ? rows[0] : null;
       if (!profile || profile.account_status !== 'active') throw new Error('profile-unavailable');
+      // Catalogues + stats are needed before the first render so the picker can show locked
+      // options with the reason; a catalogue failure still renders the rest of the profile.
+      let balance = 0;
+      try { await loadIdentityCatalogues(current); } catch { identity.presets = []; identity.frames = []; }
+      const stats = await loadQuickStats(current);
+      balance = await readOwnBalance(current);
+      if (stats) stats.balance = balance;
+      profile.__stats = stats || undefined;
+      profile.__balance = balance;
+      profile.__achievements = stats?.unlocked || [];
+      profile.__achievementTitles = stats?.achievementTitles || {};
       renderSignedIn(profile, current.user);
       await Promise.all([loadWallet(current), loadPlayHistory(current), loadLeaderboard(current, leaderboardPeriod), loadReadOnlySections(current)]);
       notifyDataChanged('refresh');

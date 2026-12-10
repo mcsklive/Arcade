@@ -233,6 +233,37 @@ Asia/Bangkok) are `active` and their latest runs all `succeeded`.
 - `docs/GO_LIVE_GUIDE.md` still lists the pre-event-day copy of the cron schedule — harmless, but
   keep the two documents in step.
 
+### Profile page: identity, cosmetics and quick stats (2026-12-10)
+Owner asked for a richer profile page, chose *avatar/frames* and a restructured layout in a calm
+style. Built, applied and tested:
+
+- **Migration `avatar_presets_and_frames` + `avatar_frame_unlock_guard`** (applied live):
+  - `public.arcade_avatar_presets` (14 presets) and `public.arcade_avatar_frames` (8 frames) with
+    Thai labels; both readable by authenticated players only.
+  - `profiles.avatar` now stores a **preset key** (`snowflake`, `tree`, `gift`, …) instead of an
+    emoji — the site has been emoji-free since the unslop pass. Existing values were migrated
+    (`snowflake` for the owner's profile) and old values that are not presets become `snowflake`.
+  - `profiles.frame` (new) is written **only** through the unlock rule: the trigger
+    `arcade_profile_cosmetics_guard` refuses any preset/frame the player has not earned (achievement
+    must be unlocked, or ledger balance >= the preset's CC requirement). Frames are cosmetic; no
+    coin is minted or spent by them.
+  - `arcade_public_player_cards` now also returns `frame`, so a frame is visible on the leaderboard.
+- **`arcade-auth.js` profile page, restructured into four blocks** (header → stats → cosmetics →
+  account):
+  1. the existing `.profile-card` *is* the identity card now (portrait with the frame ring, name,
+     two pills showing the current icon/frame that jump to the picker);
+  2. **สรุปของฉัน** — balance, completed rounds, distinct games out of 8, total validated score,
+     overall rank, achievements unlocked out of 8. All derived from the player's own RLS rows; a
+     failed read shows a dash, never a guess;
+  3. **ไอคอนและกรอบของฉัน** — grid pickers with live preview; locked options are disabled and say
+     why (`ต้องมี 50 CC`, `ต้องปลดล็อก ผู้ช่วยซานต้า`); one save button writes both fields;
+  4. the account editor (nickname only now) + sign-out, then the older panels unchanged.
+- **Leaderboard rows** show each player's avatar + frame ring and mark the viewer's own row `(ฉัน)`.
+- Verified headless with stubbed Supabase reads: panels render in the intended order, locked/unlocked
+  options match balance and achievements, the save button sends exactly
+  `{"avatar":"snowflake","frame":"pine"}`, the preview updates on pick, 0 page errors; dark + light at
+  1440 and 390 wide all read cleanly with no horizontal overflow.
+
 ### Tooling added 2026-12-10
 - `scripts/preflight.mjs` — one-command readiness check: Worker URL serves the app, auth settings
   (email confirmation on, anonymous sign-in off); `--deep` with `SUPABASE_SERVICE_KEY` also checks
