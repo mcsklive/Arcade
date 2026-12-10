@@ -127,26 +127,31 @@ Deno.serve(async (req: Request) => {
     const body = await parseJson(req);
     if (typeof body.rewardId !== "string" || !UUID.test(body.rewardId)) throw new HttpError(400, "รหัสรางวัลไม่ถูกต้อง");
     const key = idempotencyKey(req, body);
-    // Redemption is atomic server-side: balance, stock, and reward availability are re-checked
-    // inside the RPC. `pending` is a request status, never a confirmed reward.
+    // Redemption is atomic server-side: balance, stock, availability and the one-per-reward rule are
+    // re-checked inside the RPC. There is no approval queue any more — confirming the pop-up is the
+    // decision, so the RPC returns status 'approved' and the reward is already in the wallet.
     const { data, error } = await admin.rpc("arcade_redeem_reward", { p_player_id: user.id, p_reward_id: body.rewardId, p_idempotency_key: key });
     if (error) {
       console.error("arcade_redeem_reward RPC failed", error.code, error.message);
       // Distinguish the honest failure reasons instead of a blanket 409.
       const message = String(error.message ?? "");
       if (message.includes("Insufficient Christmas Coins")) throw new HttpError(402, "CC ไม่พอสำหรับรางวัลนี้");
+      if (message.includes("already redeemed")) throw new HttpError(409, "บัญชีนี้แลกรางวัลนี้ไปแล้ว · แลกได้เพียงครั้งเดียวต่อบัญชี");
       if (message.includes("out of stock")) throw new HttpError(409, "รางวัลนี้หมดสต็อกแล้ว");
       if (message.includes("unavailable")) throw new HttpError(409, "รางวัลนี้ยังไม่เปิดให้แลก");
       if (message.includes("not eligible")) throw new HttpError(403, "บัญชีนี้ยังแลกรางวัลไม่ได้");
+      if (message.includes("Idempotency key conflict")) throw new HttpError(409, "คำขอนี้ถูกใช้กับรางวัลอื่นแล้ว");
       throw new HttpError(409, "แลกรางวัลไม่สำเร็จ กรุณาลองใหม่");
     }
     const payload = (data ?? {}) as Record<string, unknown>;
     return responseJson(req, {
       redemptionId: payload.redemption_id,
       referenceCode: payload.reference_code,
-      status: payload.status ?? "pending",
+      status: payload.status ?? "approved",
       coinCost: payload.coin_cost,
       balance: payload.balance,
+      rewardName: payload.reward_name ?? null,
+      replayed: payload.replayed === true,
     }, 201);
   } catch (error) { return errorResponse(req, error); }
 });

@@ -677,6 +677,38 @@ body::after{
   .eyebrow{font-size:10px}
 }
 
+/* redeem confirmation dialog (replaces the staff approval queue) */
+.confirm-backdrop{
+  position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;
+  background:rgba(8,8,9,.62);backdrop-filter:blur(6px);
+  animation:confirm-in 180ms var(--ease);
+}
+.confirm-backdrop[hidden]{display:none}
+.confirm-box{
+  width:min(460px,100%);background:var(--card);border:1px solid var(--line-2);
+  border-radius:var(--r-panel);padding:22px;box-shadow:0 30px 70px rgba(0,0,0,.42);
+  animation:confirm-rise 220ms var(--ease);
+}
+@keyframes confirm-in{from{opacity:0}to{opacity:1}}
+@keyframes confirm-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.confirm-title{margin:0 0 6px;font-size:19px;font-weight:500;color:var(--ink)}
+.confirm-reward{margin:0 0 16px;font-size:15px;color:var(--ink-2)}
+.confirm-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.confirm-facts dt{font-size:10.5px;letter-spacing:var(--caps);text-transform:uppercase;color:var(--ink-3)}
+.confirm-facts dd{margin:2px 0 0;font-size:20px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.confirm-body{margin:0;font-size:13px;line-height:1.65;color:var(--ink-2)}
+.confirm-note{margin:10px 0 0;font-size:13px;color:var(--bad)}
+.confirm-note[hidden]{display:none}
+.confirm-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.confirm-actions .btn{min-width:110px}
+.list-row[data-redeemed="1"]{opacity:.72}
+.list-row[data-redeemed="1"] .btn{pointer-events:none}
+@media(max-width:430px){
+  .confirm-facts{grid-template-columns:1fr}
+  .confirm-actions{flex-direction:column-reverse}
+  .confirm-actions .btn{width:100%}
+}
+
 /* ==========================================================================
    Light mode — the same Nebula shell rendered for daylight.
    How it works: every surface in the arcade already reads from the tokens
@@ -772,6 +804,11 @@ body::after{
 [data-theme="light"] ::selection{background:#a8500f2e}
 [data-theme="light"] #networkCheckOut{color:var(--ink-2)}
 
+[data-theme="light"] .confirm-backdrop{background:rgba(30,26,20,.34)}
+[data-theme="light"] .confirm-box{background:#fff;border-color:var(--line-2);box-shadow:0 24px 60px rgba(40,32,22,.18)}
+[data-theme="light"] .confirm-title{color:var(--ink)}
+[data-theme="light"] .confirm-reward,[data-theme="light"] .confirm-body{color:var(--ink-2)}
+[data-theme="light"] .confirm-note{color:var(--bad)}
 /* the theme switch itself: a small pill that sits in the top bar */
 .theme-toggle{
   display:inline-flex;align-items:center;gap:8px;
@@ -836,7 +873,6 @@ body::after{
         <button class="nav-btn" data-page="achievements"><span class="nav-ico" data-icon="medal"></span>ความสำเร็จ<span class="nav-count" hidden>0</span></button>
         <button class="nav-btn" data-page="leaderboard"><span class="nav-ico" data-icon="trophy"></span>ตารางคะแนน</button>
         <button class="nav-btn" data-page="profile"><span class="nav-ico" data-icon="user"></span>โปรไฟล์ของฉัน</button>
-        <button class="nav-btn" data-page="staff" id="staffNav" hidden><span class="nav-ico" data-icon="shield"></span>คิวอนุมัติรางวัล</button>
         <button class="nav-btn" data-page="extras"><span class="nav-ico" data-icon="snowflake"></span>คริสต์มาสพิเศษ</button>
       </nav>
       <div class="side-note">บัญชี คะแนน เหรียญ และอันดับจะแสดงเมื่อเชื่อมต่อฐานข้อมูลของ Arcade</div>
@@ -888,7 +924,7 @@ body::after{
 
       <section class="page" id="page-wallet" aria-labelledby="wallet-title"><h1 class="page-title" id="wallet-title">กระเป๋า Christmas Coins</h1><p class="page-lead">CC เป็นเหรียญเสมือน ไม่มีมูลค่าเป็นเงินจริงและแลกเป็นเงินสดไม่ได้</p><div class="wallet-card"><div><div class="wallet-label">ยอดคงเหลือ</div><div class="wallet-balance">— CC</div><div class="muted">เข้าสู่ระบบเพื่อดูยอดที่ยืนยันแล้ว</div></div><div class="coin" aria-hidden="true" data-icon="coin" data-icon-size="24"></div></div><div class="section-head"><div><h2>ประวัติรายการ</h2><p>ทุกครั้งที่เหรียญเข้า–ออกจะถูกบันทึกไว้</p></div></div><div class="panel"><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>เข้าสู่ระบบเพื่อดูประวัติเหรียญของคุณ</p></div></div></section>
 
-      <section class="page" id="page-rewards" aria-labelledby="rewards-title"><h1 class="page-title" id="rewards-title">รางวัลของฉัน</h1><p class="page-lead">แลกรางวัลด้วย Christmas Coins · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริงและแลกเป็นเงินสดไม่ได้</p><div class="service-banner"><div><strong>ทุกคำขอแลกรอเจ้าหน้าที่อนุมัติ</strong>ระบบตัด CC ตอนกดแลกและคืนให้อัตโนมัติถ้าไม่อนุมัติ สถานะ “รออนุมัติ” ยังไม่ใช่รางวัลที่ได้รับ</div></div><div class="two-col"><div class="panel" id="rewardCatalogPanel"><h3>ร้านรางวัล</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>เข้าสู่ระบบเพื่อดูรางวัลที่เปิดให้แลก</p></div></div><div class="panel" id="redemptionHistoryPanel"><h3>ประวัติการแลก</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>คำขอที่คุณแลกจะแสดงที่นี่พร้อมสถานะจากเซิร์ฟเวอร์</p></div></div></div></section>
+      <section class="page" id="page-rewards" aria-labelledby="rewards-title"><h1 class="page-title" id="rewards-title">รางวัลของฉัน</h1><p class="page-lead">แลกรางวัลด้วย Christmas Coins · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริงและแลกเป็นเงินสดไม่ได้</p><div class="service-banner"><div><strong>แลกแล้วได้ทันที · 1 รางวัลแลกได้ 1 ครั้งต่อบัญชี</strong>กด “แลกเลย” แล้วยืนยันในหน้าต่างยืนยัน ระบบจะตัด CC และใส่รางวัลเข้ากระเป๋าของคุณทันที ไม่มีขั้นตอนรอเจ้าหน้าที่อนุมัติ · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง</div></div><div class="two-col"><div class="panel" id="rewardCatalogPanel"><h3>ร้านรางวัล</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>เข้าสู่ระบบเพื่อดูรางวัลที่เปิดให้แลก</p></div></div><div class="panel" id="redemptionHistoryPanel"><h3>ประวัติการแลก</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>คำขอที่คุณแลกจะแสดงที่นี่พร้อมสถานะจากเซิร์ฟเวอร์</p></div></div></div></section>
 
       <section class="page" id="page-achievements" aria-labelledby="achievements-title"><h1 class="page-title" id="achievements-title">ความสำเร็จ</h1><p class="page-lead">รายการอ่านจากฐานข้อมูลเซิร์ฟเวอร์ · สถานะปลดล็อกแสดงจากบัญชีของผู้เล่นที่เข้าสู่ระบบเท่านั้น</p><div class="list" id="achievementList"></div></section>
 
@@ -896,11 +932,6 @@ body::after{
 
       <section class="page" id="page-profile" aria-labelledby="profile-title"><h1 class="page-title" id="profile-title">โปรไฟล์ของฉัน</h1><p class="page-lead">บัญชี Arcade ผูกกับอีเมลของคุณ บัญชีเดียวใช้ได้ทุกอุปกรณ์</p><div class="profile-card"><div class="profile-avatar" data-icon="user"></div><div><h3>ยังไม่ได้เข้าสู่ระบบ</h3><p>ชื่อเล่น สถิติ และประวัติการเล่นจะแสดงหลังเข้าสู่ระบบ</p></div></div></section>
 
-      <section class="page" id="page-staff" aria-labelledby="staff-title">
-        <h1 class="page-title" id="staff-title">คิวอนุมัติรางวัล</h1>
-        <p class="page-lead">เฉพาะบัญชีที่ได้รับสิทธิ์เจ้าหน้าที่ · ทุกการตัดสินใจถูกบันทึกใน audit log</p>
-        <div class="panel" id="staffQueuePanel"><h3>คำขอที่รออนุมัติ</h3><p class="sub">กำลังโหลด…</p></div>
-      </section>
       <section class="page" id="page-extras" aria-labelledby="extras-title">
         <h1 class="page-title" id="extras-title">คริสต์มาสพิเศษ</h1><p class="page-lead">ประสบการณ์ที่เล่นได้โดยไม่ส่งข้อมูลออกจากอุปกรณ์นี้</p>
         <div class="extras-grid">
@@ -914,6 +945,22 @@ body::after{
 
       <footer class="footer"><span>Christmas Office Arcade 2026</span><span>CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงิน · เวลาอ้างอิง Asia/Bangkok</span></footer>
     </main>
+  </div>
+</div>
+<div class="confirm-backdrop" id="redeemConfirm" hidden>
+  <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="redeemConfirmTitle" aria-describedby="redeemConfirmBody">
+    <h2 class="confirm-title" id="redeemConfirmTitle">ยืนยันการแลกรางวัล</h2>
+    <p class="confirm-reward" id="redeemConfirmReward"></p>
+    <dl class="confirm-facts">
+      <div><dt>ใช้คะแนน</dt><dd id="redeemConfirmCost">—</dd></div>
+      <div><dt>คงเหลือหลังแลก</dt><dd id="redeemConfirmBalance">—</dd></div>
+    </dl>
+    <p class="confirm-body" id="redeemConfirmBody">เมื่อยืนยัน ระบบจะตัด CC ทันทีและใส่รางวัลเข้ากระเป๋าของคุณ ไม่มีขั้นตอนรออนุมัติ · รางวัลนี้แลกได้เพียง 1 ครั้งต่อบัญชี · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง</p>
+    <p class="confirm-note" id="redeemConfirmNote" hidden></p>
+    <div class="confirm-actions">
+      <button type="button" class="btn btn-secondary" id="redeemConfirmCancel">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="redeemConfirmOk">ยืนยันการแลก</button>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -981,6 +1028,5 @@ body::after{
 <script src="/arcade-minigame.js" defer></script>
 <script src="/arcade-progress.js" defer></script>
 <script src="/arcade-games.js" defer></script>
-<script src="/arcade-admin.js" defer></script>
 </body>
 </html>

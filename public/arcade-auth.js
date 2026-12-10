@@ -239,6 +239,7 @@
       list.style.cssText = 'list-style:none;padding:0';
       for (const row of rows) {
         const item = make('li', 'list-row');
+        item.dataset.rewardId = reward.id;
         const copy = make('div', 'list-copy');
         copy.append(make('strong', '', `รหัสเกม: ${row.game_id}`));
         const date = new Date(row.started_at);
@@ -397,6 +398,7 @@
       for (const m of missions) {
         const row = progressByMission.get(m.id);
         const item = make('li', 'list-row');
+        item.dataset.rewardId = reward.id;
         const copy = make('div', 'list-copy');
         copy.append(make('strong', '', m.title_th), rr(`${m.description_th || 'ไม่มีคำอธิบาย'} · รางวัล ${new Intl.NumberFormat('th-TH').format(m.reward_cc)} CC${m.is_daily ? ' · รายวัน (รีเซ็ตตามเวลาไทย)' : ''}`));
         item.append(copy);
@@ -458,9 +460,10 @@
   }
   function resetAchievements() { if (achievementList) achievementList.replaceChildren(signInPrompt('ความสำเร็จและความคืบหน้าของคุณอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบเท่านั้น')); }
 
-  /* Redeem flow (phase 9). The browser only asks; the server re-checks balance, stock and the
-     reward window atomically, debits CC immediately and records a PENDING request. Pending is not
-     a confirmed reward, and staff can still reject it (which refunds the coins). */
+  /* Redeem flow (2026-12-10). Confirming the dialog is the whole decision: the server debits CC and
+     writes the redemption row already approved, so the reward is in the wallet straight away. There is
+     no approval queue and nothing for staff to confirm. One redemption per reward per account,
+     enforced by the database; this module only mirrors that state in the UI. */
   function toastLine(text, kind) {
     const el = document.getElementById('toast');
     if (!el) return;
@@ -470,18 +473,88 @@
     clearTimeout(toastLine.t);
     toastLine.t = setTimeout(() => el.classList.remove('show'), 4200);
   }
-  async function redeemReward(reward, button) {
+
+  const confirmEls = {};
+  let confirmResolve = null;
+  function confirmDialog() {
+    if (confirmEls.box) return confirmEls;
+    confirmEls.box = document.getElementById('redeemConfirm');
+    if (!confirmEls.box) return confirmEls;
+    confirmEls.reward = document.getElementById('redeemConfirmReward');
+    confirmEls.cost = document.getElementById('redeemConfirmCost');
+    confirmEls.balance = document.getElementById('redeemConfirmBalance');
+    confirmEls.note = document.getElementById('redeemConfirmNote');
+    confirmEls.ok = document.getElementById('redeemConfirmOk');
+    confirmEls.cancel = document.getElementById('redeemConfirmCancel');
+    const close = (answer) => {
+      if (!confirmResolve) return;
+      const resolve = confirmResolve;
+      confirmResolve = null;
+      confirmEls.box.hidden = true;
+      document.removeEventListener('keydown', onKey);
+      resolve(answer);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); close(false); }
+      if (event.key === 'Tab') {
+        const focusables = [confirmEls.cancel, confirmEls.ok];
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    };
+    confirmEls.ok.addEventListener('click', () => close(true));
+    confirmEls.cancel.addEventListener('click', () => close(false));
+    confirmEls.box.addEventListener('click', (event) => { if (event.target === confirmEls.box) close(false); });
+    confirmEls.onKey = onKey;
+    return confirmEls;
+  }
+  function askRedeem(reward, balance) {
+    const ui = confirmDialog();
+    const nf = new Intl.NumberFormat('th-TH');
+    const price = Number(reward.coin_price || 0);
+    if (!ui.box) return Promise.resolve(false);
+    ui.reward.textContent = reward.name_th || 'รางวัล';
+    ui.cost.textContent = `${nf.format(price)} CC`;
+    ui.balance.textContent = typeof balance === 'number' ? `${nf.format(Math.max(0, balance - price))} CC` : '—';
+    ui.note.hidden = true;
+    ui.note.textContent = '';
+    ui.ok.disabled = false;
+    ui.ok.textContent = 'ยืนยันการแลก';
+    ui.box.hidden = false;
+    document.addEventListener('keydown', ui.onKey);
+    ui.ok.focus();
+    return new Promise((resolve) => { confirmResolve = resolve; });
+  }
+  function markRedeemed(list, rows, rewards) {
+    if (!list || !Array.isArray(rows) || !rows.length) return;
+    const taken = new Map();
+    for (const row of rows) if (row.status !== 'cancelled') taken.set(row.reward_id, row);
+    for (const item of list.querySelectorAll('li[data-reward-id]')) {
+      const row = taken.get(item.dataset.rewardId);
+      if (!row) continue;
+      item.dataset.redeemed = '1';
+      const button = item.querySelector('button');
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'แลกแล้ว';
+        button.setAttribute('aria-label', 'รางวัลนี้แลกแล้ว · แลกได้ครั้งเดียวต่อบัญชี');
+      }
+      const badge = item.querySelector('.locked');
+      if (badge) badge.textContent = 'แลกแล้ว · เข้ากระเป๋า';
+    }
+  }
+  async function redeemReward(reward, button, balance) {
     if (!reward?.id) return;
-    const price = new Intl.NumberFormat('th-TH').format(Number(reward.coin_price || 0));
-    const question = `แลกรางวัล “${reward.name_th}” ใช้ ${price} CC?
-
-ระบบจะตัด CC ทันที และคำขอจะอยู่ในสถานะ “รอเจ้าหน้าที่อนุมัติ” ซึ่งยังไม่ใช่รางวัลที่ยืนยันแล้ว
-
-CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง`;
-    if (!window.confirm(question)) return;
+    const nf = new Intl.NumberFormat('th-TH');
+    const ok = await askRedeem(reward, balance);
+    if (!ok) return;
     let current;
     try { current = await validSession(); } catch { toastLine('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'error'); return; }
     if (button) button.disabled = true;
+    const ui = confirmDialog();
+    if (ui.ok) { ui.ok.disabled = true; ui.ok.textContent = 'กำลังแลก…'; }
     try {
       const response = await fetch(`${cfg.supabaseUrl}/functions/v1/arcade-redeem-reward`, {
         method: 'POST',
@@ -498,28 +571,42 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
         toastLine(payload?.error || `แลกรางวัลไม่สำเร็จ (HTTP ${response.status})`, 'error');
+        if (ui.note) { ui.note.textContent = payload?.error || 'แลกรางวัลไม่สำเร็จ'; ui.note.hidden = false; }
         if (button) button.disabled = false;
+        if (ui.box) ui.box.hidden = false;
+        if (ui.ok) { ui.ok.disabled = false; ui.ok.textContent = 'ยืนยันการแลก'; }
         return;
       }
-      toastLine(`ส่งคำขอแลกแล้ว · ${payload?.referenceCode || ''} · สถานะ: รออนุมัติ (ยังไม่ใช่รางวัลที่ยืนยัน)`, 'ok');
+      if (ui.box) ui.box.hidden = true;
+      const balanceAfter = Number(payload?.balance ?? NaN);
+      toastLine(`แลกสำเร็จ · ${reward.name_th} เข้ากระเป๋าแล้ว${Number.isFinite(balanceAfter) ? ` · คงเหลือ ${nf.format(balanceAfter)} CC` : ''}`, 'ok');
       await loadProfile(current);
     } catch {
       toastLine('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่', 'error');
       if (button) button.disabled = false;
+      if (ui.box) ui.box.hidden = true;
     }
   }
   async function loadRewards(current) {
     if (!rewardCatalogPanel) return;
     if (!current?.access_token || !current.user?.id) { rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), signInPrompt('รายการรางวัลจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · CC และยอดเหรียญจะแสดงหลังเข้าสู่ระบบ')); return; }
     try {
-      const rewards = await request(`/rest/v1/rewards?select=id,name_th,description_th,category,coin_price,stock_remaining,available_from,available_until&is_enabled=eq.true&order=coin_price.asc&limit=50`, { token: current.access_token });
+      // One round trip for the catalogue, one for the player's own redemptions (so a used reward can
+      // say so) and one for the ledger (the dialog shows what the balance becomes).
+      const [rewards, mine, ledger] = await Promise.all([
+        request(`/rest/v1/rewards?select=id,name_th,description_th,category,coin_price,stock_remaining,available_from,available_until&is_enabled=eq.true&order=coin_price.asc&limit=50`, { token: current.access_token }),
+        request(`/rest/v1/reward_redemptions?select=reward_id,status,requested_at&player_id=eq.${encodeURIComponent(current.user.id)}&limit=100`, { token: current.access_token }).catch(() => []),
+        request(`/rest/v1/coin_transactions?select=delta_cc&player_id=eq.${encodeURIComponent(current.user.id)}&limit=1000`, { token: current.access_token }).catch(() => []),
+      ]);
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(rewards)) throw new Error('rewards-response');
+      const myBalance = Array.isArray(ledger) ? ledger.reduce((sum, row) => sum + Number(row.delta_cc || 0), 0) : null;
       if (!rewards.length) { rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), emptyState('gift', 'ยังไม่มีรายการรางวัลที่ผู้ดูแลตั้งค่า', 'เมื่อผู้ดูแลเพิ่มรางวัลและเปิดใช้งาน รายการจริงจะแสดงที่นี่พร้อมปุ่มแลก')); return; }
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       const now = Date.now();
       for (const reward of rewards) {
         const item = make('li', 'list-row');
+        item.dataset.rewardId = reward.id;
         const copy = make('div', 'list-copy');
         const stock = reward.stock_remaining == null ? 'ไม่ประกาศจำนวน' : (reward.stock_remaining === 0 ? 'หมดชั่วคราว' : `เหลือ ${reward.stock_remaining} ชิ้น`);
         copy.append(make('strong', '', reward.name_th), rr(`${reward.description_th || 'ไม่มีคำอธิบาย'} · ${new Intl.NumberFormat('th-TH').format(reward.coin_price)} CC · ${stock}`));
@@ -536,21 +623,22 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
         action.type = 'button';
         action.style.cssText = 'padding:6px 14px;font-size:15px;white-space:nowrap';
         action.disabled = Boolean(notStarted || expired || outOfStock);
-        action.addEventListener('click', () => redeemReward(reward, action));
+        action.addEventListener('click', () => redeemReward(reward, action, myBalance));
         item.append(action);
         list.append(item);
       }
-      rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), list, make('p', 'muted', 'ราคาและสต็อกมาจากฐานข้อมูลจริง · เมื่อกดแลก เซิร์ฟเวอร์จะตรวจยอด CC และสต็อกแบบ atomic แล้วตัดเหรียญทันที โดยคำขอจะอยู่สถานะ “รอเจ้าหน้าที่อนุมัติ” · CC ไม่มีมูลค่าเป็นเงินจริง'));
+      markRedeemed(list, mine, rewards);
+      rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), list, make('p', 'muted', 'ราคาและสต็อกมาจากฐานข้อมูลจริง · ยืนยันในหน้าต่างยืนยันแล้วระบบจะตัด CC และใส่รางวัลเข้ากระเป๋าทันที ไม่ต้องรออนุมัติ · แต่ละรางวัลแลกได้ 1 ครั้งต่อบัญชี · CC ไม่มีมูลค่าเป็นเงินจริง'));
     } catch {
       if (session?.access_token === current.access_token) rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), emptyState('alert', 'โหลดร้านรางวัลไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงราคาหรือสต็อกสมมติแทน'));
     }
   }
   function resetRewards() { if (rewardCatalogPanel) rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), signInPrompt('รายการรางวัลจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · CC และยอดเหรียญจะแสดงหลังเข้าสู่ระบบ')); }
 
-  const REDEMPTION_LABELS = { pending: 'รอดำเนินการ', approved: 'อนุมัติแล้ว · รอเตรียมของ', ready_for_collection: 'พร้อมให้รับแล้ว', collected: 'รับแล้ว', rejected: 'ถูกปฏิเสธ', cancelled: 'ยกเลิกแล้ว' };
+  const REDEMPTION_LABELS = { pending: 'รอดำเนินการ (คำขอเก่า)', approved: 'แลกสำเร็จ · เข้ากระเป๋าแล้ว', ready_for_collection: 'พร้อมให้รับของแล้ว', collected: 'รับของแล้ว', rejected: 'ถูกยกเลิกและคืน CC', cancelled: 'ยกเลิกและคืน CC' };
   async function loadRedemptions(current) {
     if (!redemptionHistoryPanel) return;
-    if (!current?.access_token || !current.user?.id) { redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), signInPrompt('สถานะคำขอแลกของคุณซิงก์จากฐานข้อมูลหลังเข้าสู่ระบบ')); return; }
+    if (!current?.access_token || !current.user?.id) { redemptionHistoryPanel.replaceChildren(make('h3', '', 'ของรางวัลในกระเป๋า'), signInPrompt('รายการรางวัลที่คุณแลกจะแสดงหลังเข้าสู่ระบบ')); return; }
     try {
       let rows;
       try {
@@ -560,22 +648,23 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
       }
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(rows)) throw new Error('redemptions-response');
-      if (!rows.length) { redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), emptyState('receipt', 'ยังไม่มีประวัติการแลกจากเซิร์ฟเวอร์', 'เมื่อคุณแลกรางวัลในอนาคต สถานะคำขอจะซิงก์จากฐานข้อมูลมาที่นี่')); return; }
+      if (!rows.length) { redemptionHistoryPanel.replaceChildren(make('h3', '', 'ของรางวัลในกระเป๋า'), emptyState('receipt', 'ยังไม่มีรางวัลในกระเป๋า', 'เมื่อคุณกดแลกและยืนยัน รางวัลจะเข้ามาที่นี่ทันที')); return; }
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       for (const row of rows) {
         const rewardName = row.rewards?.name_th || 'รางวัล';
         const item = make('li', 'list-row');
+        item.dataset.rewardId = reward.id;
         const copy = make('div', 'list-copy');
         copy.append(make('strong', '', `${rewardName} · ${row.reference_code}`), rr(`ขอบริการเมื่อ ${bangkokDate(row.requested_at)} · ค่าใช้จ่าย ${new Intl.NumberFormat('th-TH').format(row.coin_cost)} CC`));
         item.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
         list.append(item);
       }
-      redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), list, make('p', 'muted', 'สถานะมาจากเซิร์ฟเวอร์ · “รออนุมัติ” ยังไม่ใช่รางวัลที่ยืนยันแล้ว · ถ้าเจ้าหน้าที่ไม่อนุมัติ ระบบจะคืน CC ให้อัตโนมัติ'));
+      redemptionHistoryPanel.replaceChildren(make('h3', '', 'ของรางวัลในกระเป๋า'), list, make('p', 'muted', 'ทุกแถวคือรายการที่แลกสำเร็จแล้วและตัด CC ตามจริงจากเซิร์ฟเวอร์ · ไม่มีสถานะรออนุมัติ · CC ไม่มีมูลค่าเป็นเงินจริง'));
     } catch {
-      if (session?.access_token === current.access_token) redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), emptyState('alert', 'โหลดประวัติการแลกไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงข้อมูลสมมติแทน'));
+      if (session?.access_token === current.access_token) redemptionHistoryPanel.replaceChildren(make('h3', '', 'ของรางวัลในกระเป๋า'), emptyState('alert', 'โหลดรายการรางวัลไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงข้อมูลสมมติแทน'));
     }
   }
-  function resetRedemptions() { if (redemptionHistoryPanel) redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), signInPrompt('สถานะคำขอแลกของคุณซิงก์จากฐานข้อมูลหลังเข้าสู่ระบบ')); }
+  function resetRedemptions() { if (redemptionHistoryPanel) redemptionHistoryPanel.replaceChildren(make('h3', '', 'ของรางวัลในกระเป๋า'), signInPrompt('รายการรางวัลที่คุณแลกจะแสดงหลังเข้าสู่ระบบ')); }
 
   const EVENT_LABELS = { scheduled: 'เร็ว ๆ นี้', active: 'กำลังจัด · เข้าร่วมผ่านศูนย์เกม', completed: 'จบแล้ว' };
   async function loadEvents(current) {
@@ -589,6 +678,7 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       for (const ev of events) {
         const item = make('li', 'list-row');
+        item.dataset.rewardId = reward.id;
         const copy = make('div', 'list-copy');
         copy.append(make('strong', '', ev.title_th), rr(`${ev.description_th || 'ไม่มีคำอธิบาย'} · ${bangkokDate(ev.starts_at)} – ${bangkokDate(ev.ends_at)}`));
         item.append(copy, statusBadge(EVENT_LABELS[ev.status] || ev.status));
