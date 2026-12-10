@@ -217,6 +217,26 @@ wallet balance from the ledger (4 CC); missions page after the fix; rewards cata
 leaderboard showing `#1 Admin_mcsk 49 · #2 player_test2 (ฉัน) 5` — the live board from the new
 refresh function.
 
+### The deploy trap found while shipping those fixes
+
+Two things made a "successful" deploy silently land on the wrong thing:
+
+* **Two Workers share one site.** `christmas-arcade` and `arcade` both serve assets, and the
+  hostname we tell people to use (`arcade.sankroong-emchai-github.workers.dev`) belongs to the
+  `arcade` Worker. Deploying only `christmas-arcade` updated the other hostname and nothing else;
+  `/arcade-*` on the canonical host kept falling through to `index.html` (HTTP 200 with
+  `content-type: text/html` for a `.js` request).
+* **The edge cached the old JS** with `max-age=0, must-revalidate` but answered `no-cache` requests
+  from cache anyway. Asset filenames never change, so a stale entry survived every redeploy.
+  The zone is not on this account, so there is no purge API available.
+
+`scripts/deploy.mjs` now handles both: it stages `public/` outside the repo, stamps
+`?v=<sha256-8>` onto every one of the 13 `arcade-*.js|css` references in `arcade.html` and
+`index.html`, and deploys the staged copy to **both** Workers with a token that is only ever passed
+as an environment variable. Verified after the last run: every stamped asset on the canonical host
+returns `200` with the right `content-type`, `arcade-auth.js?v=…` contains the walkthrough fixes, and
+a signed-in Playwright pass shows missions, wallet, achievements, rewards and the leaderboard render.
+
 Test data was removed afterwards: the player account (cascade deletes its profile, sessions, scores,
 achievements and progress) and the 4 coin rows it produced. The owner's own ledger and the six
 historical smoke-test redemptions were not touched.
