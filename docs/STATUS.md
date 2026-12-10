@@ -163,17 +163,86 @@ Owner authorised continuing, so reward redemption is now wired — with the hone
 
 **Phase 4 status:** accepted — read-only bindings complete and confirmed against one real email-confirmed account; no writes, no coin earning, no redemption from the frontend.
 
-## Remaining work and limitations
+## Remaining work and limitations (rewritten 2026-12-10 — the previous section was stale)
 
-- One real account exists and email confirmation succeeded; no custom SMTP host is configured, so delivery to third-party inboxes and password recovery over real email remain untested.
-- Real-user authentication, profile edits, read-only wallet, play history, missions, achievements, rewards catalog, redemption history, leaderboard sign-in flows, and sign-out/sign-in persistence were confirmed working with a real email-confirmed account via the owner's 10-step checklist (2026-12-09). Multi-identity RLS remains unverified (single real account so far), as do email delivery to third-party inboxes, concurrent redemption behavior, and the full authenticated game/session flow.
-- Game/session and reward Edge Functions are deployed but the frontend does not call them yet. Games still link to the original game center. The wallet, play-history, missions, achievements, rewards, redemption-history, events, and leaderboard bindings are read-only and were confirmed with one real account; seeded tables (`games`/`missions`/`rewards`/`achievements`) render only to signed-in users, while `leaderboard_snapshots` remains empty.
-- Remaining tables are still empty: `game_sessions`, `game_scores`, `coin_transactions`, `mission_progress`, `player_achievements`, `reward_redemptions`, `leaderboard_snapshots`, `arcade_events`. (`profiles` now holds the single real account created by the Auth trigger.) Seeding the rest would fabricate player activity and is intentionally out of scope.
-- The overall leaderboard filter intentionally reads `period_type=overall` ordered by rank; if a snapshot writer ever emits multiple concurrent overall sets, rows could mix. Revisit when the snapshot generator exists.
-- Launch content is seeded, but no game-specific score validator, admin Edge Function, or admin account exists. Generic scores remain flagged and earn no coins, and `completion_coin_reward` stays 0.
-- Owner decision (2026-12-09): keep the built-in Supabase mailer (no custom SMTP) and share the app via the temporary Arena preview for now. Consequence: email sending is capped at ~2 messages/hour and confirmation goes through the built-in sender; open signup means every redirect origin must be pre-registered.
-- The preview origin is temporary: the sandbox id changes when the preview restarts, and `arcade-auth.js` sends `redirect_to=${location.origin}${location.pathname}` on signup and password recovery. When the sandbox id changes (or a production domain is chosen), add the new origin to the Auth redirect allow-list and the Edge Function CORS allow-list; otherwise the confirmation/recovery link falls back to `site_url` (`http://localhost:3000/arcade.html`) and fails on the public preview. Current allow-list: `http://localhost:3000/arcade.html`, `https://3000-ilnv8g8mfvkzn836ho0h2.e2b.app/arcade.html` (sandbox `ilnv8g8mfvkzn836ho0h2`).
-- Password policy mismatch risk: Auth requires only 6 characters, the frontend enforces 8 on signup. Keep them aligned if the policy is ever tightened.
-- Google Drive migration copies remain byte-unverified because SQL extraction is unsupported.
+Superseded claims, do not repeat them: tables are no longer empty, the frontend *does* call the
+Edge Functions, per-game score ceilings *do* exist, an admin account *does* exist, and the preview
+origin problem is gone (the app is served from the permanent Worker URL).
+
+**Live state 2026-12-10:** profiles 1 (owner, role `admin`) · game_sessions 5 · game_scores 3 ·
+coin_transactions 19 · reward_redemptions 6 (2 approved, 4 rejected smoke rows) ·
+leaderboard_snapshots 5 · arcade_events 0 · missions 3 · achievements 8 · mission_progress 6 ·
+player_achievements 8. `pg_cron` jobs 1–3 (leaderboard 03:10, sessions 03:20, redemptions 03:30
+Asia/Bangkok) are `active` and their latest runs all `succeeded`.
+
+### Blockers before real players and staff (P1)
+1. **Custom SMTP is not configured** (`rate_limit_email_sent = 2`/h, `mailer_autoconfirm = false`).
+   Sign-up confirmations and password resets will stall as soon as more than two people sign up in
+   an hour, and no delivery to a third-party inbox has ever been tested. Owner has approved this;
+   credentials go in the Supabase dashboard / secrets only. Then test one real confirmation and one
+   real reset on the Worker domain.
+2. **Password policy alignment** — resolved in the frontend on 2026-12-10, and it was never a real
+   mismatch in the form: `arcade-auth.js` sets the input's `minLength` per mode (8 on signup, 6 on
+   sign-in) and additionally blocks a signup under 8 with a Thai message, so short legacy passwords
+   can still sign in. Verified in the browser: signup mode → `minLength = 8` and the consent note is
+   shown; sign-in mode → 6. Remaining: set *Minimum password length* to 8 in the dashboard
+   (Authentication → Providers → Email) so the server matches, then re-test one signup + one reset.
+3. **No real non-admin player has walked the flow.** The only profile is the owner's `admin`
+   account, so signup → confirm → profile → play → score → coins → redeem has never run with player
+   RLS. Needs one ordinary test account (and a check that it cannot see other players' rows).
+4. **No end date.** All 8 games are `is_enabled`, `available_until = null`, and the 150/200/250 CC
+   rewards are open. Set the event cutoff (games `available_until`, reward windows) before announcing.
+5. **Privacy / PDPA line** — the signup panel now states what is stored, that the nickname is shown
+   on the board (never the email), and how to request deletion. Owner still needs to decide whether
+   that wording is enough for the school/office audience.
+
+### Soon after launch (P2)
+6. **Leaderboard freshness** — DONE 2026-12-10 (migration `live_leaderboard_refresh`, applied to the
+   live project as `live_leaderboard_refresh` + `live_leaderboard_refresh_wiring`):
+   `arcade_refresh_player_board(uuid)` now runs inside `arcade_submit_validated_score`, so the
+   overall / today / this-week / per-game boards are current right after a round instead of waiting
+   for the 03:10 sweep. Verified in a rolled-back transaction (submitted a 420-point round at 08:0x
+   Bangkok: `single_game/gift-catcher` became 420, `daily` and `weekly` 469, `overall` 469, and the
+   earlier 429 + 40 totals folded in correctly); nothing was committed.
+7. **`arcade_events` is empty** but the profile page queries it. Decision 2026-12-10: **leave it
+   empty and keep the block**. `loadEvents()` already renders a truthful empty state
+   (“ยังไม่มีอีเวนต์ที่ผู้ดูแลตั้งค่า”), and the table has twelve columns (eligibility, scoring_rules,
+   reward_rules) with no code that reads them — inventing an event would put a fake schedule in
+   front of players. If a real event is added later, give it `starts_at`/`ends_at` around the actual
+   date so it renders as scheduled/active instead of stale.
+8. **No usage telemetry** — resolved without new infrastructure: every round already writes
+   `game_sessions` (started/completed/expired) and every accepted round writes `game_scores`, and
+   every coin/redemption is in an immutable ledger. `scripts/analytics.sql` turns that into the
+   post-event report (rounds and completion % per game, daily/hourly heat, CC minted vs spent,
+   redemptions and the hand-over list, mission/achievement completion). All queries were run
+   against the live project on 2026-12-10 and return data.
+9. **`infra-landing` contact form** — fixed 2026-12-10. It no longer fakes a send: with
+   `NEXT_PUBLIC_CONTACT_ENDPOINT` set it JSON-POSTs to that endpoint and reports real success/failure;
+   with `NEXT_PUBLIC_CONTACT_EMAIL` set (and no endpoint) it opens the visitor's mail client with the
+   message pre-filled; with neither it says plainly that the form is not connected instead of
+   claiming “Request noted”. Copy on the page now admits which mode it is in. Remaining: set one of
+   the two variables in `infra-landing/.env.example` for the real deployment.
+10. **PAT used for deploys still needs revoking.**
+
+### Later / housekeeping (P3)
+- Small-phone + touch playtesting for the eight game canvases; keyboard-only pass on the arcade.
+- Rehearse with ~5 real accounts (owner currently holds 39 CC over 19 ledger rows).
+- Back up / PITR and export the coin ledger before the arcade is archived.
+- Run `scripts/close_arcade.sql` on the closing day (sets `available_until` on games and rewards so
+  no new round or redemption can start; nothing is deleted).
+- `docs/GO_LIVE_GUIDE.md` still lists the pre-event-day copy of the cron schedule — harmless, but
+  keep the two documents in step.
+
+### Tooling added 2026-12-10
+- `scripts/preflight.mjs` — one-command readiness check: Worker URL serves the app, auth settings
+  (email confirmation on, anonymous sign-in off); `--deep` with `SUPABASE_SERVICE_KEY` also checks
+  games, rewards, board and ledger. Read-only.
+- `scripts/preflight.sql` — the same checks inside the database (content windows, board integrity,
+  ledger immutability, cron health, live-board wiring). 14/16 passed on the first run; the two
+  failures were “no non-admin player yet” (expected, see P1-3) and “board wiring missing”, which the
+  `live_leaderboard_refresh` migration then fixed.
+- `scripts/analytics.sql` — post-event reporting queries.
+- `scripts/close_arcade.sql` — the closing-day switch.
+- `docs/SMTP_AND_GO_LIVE.md` — manual SMTP runbook (dashboard-only steps) + what to re-test.
 
 For exact live checks and file hashes, see `arcade-foundation/DEPLOYMENT_STATUS.md`.

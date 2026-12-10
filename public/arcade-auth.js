@@ -66,9 +66,9 @@
           <input id="arcadeAuthEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required>
         </label>
         <label class="auth-field">รหัสผ่าน
-          <input id="arcadeAuthPassword" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="72" required>
+          <input id="arcadeAuthPassword" name="password" type="password" autocomplete="current-password" maxlength="72" required>
         </label>
-        <p class="auth-privacy" id="arcadeSignupNote" hidden>เมื่อสร้างบัญชี ระบบจะส่งอีเมลยืนยันก่อนใช้งาน ชื่อเล่นที่ตั้งในโปรไฟล์อาจปรากฏต่อผู้เล่นอื่น ส่วน Christmas Coins เป็นเหรียญเสมือนไม่มีมูลค่าเป็นเงินจริง</p>
+        <p class="auth-privacy" id="arcadeSignupNote" hidden>เมื่อสร้างบัญชี ระบบจะส่งอีเมลยืนยันก่อนใช้งาน รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร · เราเก็บเฉพาะอีเมล ชื่อเล่น และประวัติการเล่น/แลกรางวัลเพื่อให้บริการนี้ ชื่อเล่นของคุณจะแสดงบนตารางคะแนนต่อผู้เล่นที่เข้าสู่ระบบด้วยกัน (ไม่แสดงอีเมล) และคุณแก้ไขชื่อเล่นได้ตลอด · Christmas Coins เป็นเหรียญเสมือนไม่มีมูลค่าเป็นเงินจริง · ต้องการลบข้อมูลให้ติดต่อผู้ดูแลงาน</p>
         <div class="auth-actions">
           <button class="btn btn-primary" id="arcadeAuthSubmit" type="submit">เข้าสู่ระบบ</button>
           <button class="auth-secondary" id="arcadeForgotPassword" type="button">ลืมรหัสผ่าน</button>
@@ -334,7 +334,7 @@
       } catch { cards = await fallbackCards(ids, current); }
       if (session?.access_token !== current.access_token) return;
       const rawStart = rows[0]?.__periodStart || rows[0]?.period_start;
-      const periodLabel = rawStart ? `รอบ: ${new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }).format(new Date(rawStart))} (เวลาไทย) · อ่านอย่างเดียว` : 'รอบสะสม · อ่านอย่างเดียว';
+      const periodLabel = rawStart ? `รอบ: ${new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }).format(new Date(rawStart))} (เวลาไทย) · อัปเดตทันทีหลังจบรอบ · อ่านอย่างเดียว` : 'รอบสะสม · อัปเดตทันทีหลังจบรอบ · อ่านอย่างเดียว';
       renderLeaderboardRows(rows, Array.isArray(cards) ? cards : [], periodLabel);
     } catch {
       if (session?.access_token === current.access_token) leaderboardMessage('โหลดตารางคะแนนไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ หน้านี้จะไม่แสดงตัวเลขหรืออันดับที่เดาจากฝั่งเบราว์เซอร์');
@@ -891,7 +891,8 @@
     if (!form.reportValidity()) return;
     const email = emailInput.value.trim();
     const password = passwordInput.value;
-    if (mode === 'signup' && password.length < 8) { setMessage('รหัสผ่านควรมีอย่างน้อย 8 ตัวอักษร', 'error'); return; }
+    if (mode === 'signup' && password.length < 8) { setMessage('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร', 'error'); return; }
+    if (mode === 'signin' && password.length < 1) { setMessage('กรุณากรอกรหัสผ่าน', 'error'); return; }
     busy = true;
     submitButton.disabled = true;
     forgotButton.disabled = true;
