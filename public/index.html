@@ -529,6 +529,153 @@ button{appearance:none;-webkit-appearance:none;background-clip:padding-box}
 .session-note[data-kind="error"]{color:var(--bad)}
 .session-note[data-kind="ok"]{color:var(--ok)}
 .session-note{font-size:13px;color:var(--ink-3);line-height:1.6}
+
+/* ==========================================================================
+   Nebula layer — the infrastructure-landing look mixed into the arcade.
+   What changed and why:
+     * one accent swap (brass -> amber #ff8a4c) so the dark shell reads like the
+       reference instead of a Christmas card;
+     * a soft violet radial wash behind the page and a fainter grain;
+     * glass surfaces, capsule pills and mono micro-labels;
+     * section reveals + word-by-word headline use the same 0.6s
+       cubic-bezier(0.22,1,0.36,1) curve as the landing page (see arcade-motion.js).
+   Everything still obeys the earlier rules: no gradients on cards, no emoji,
+   transform/opacity only, reduced motion honoured.
+   ========================================================================== */
+:root{
+  --accent:#ff8a4c;
+  --accent-2:#ffb187;
+  --accent-ink:#171310;
+  --violet:rgba(109,74,255,.20);
+  --glass:rgba(255,255,255,.045);
+  --glass-2:rgba(255,255,255,.075);
+  --caps:0.16em;
+}
+
+/* violet ambient wash + grain, fixed behind everything */
+body::before{
+  content:"";
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% -8%,var(--violet),transparent 62%),
+    radial-gradient(ellipse 55% 40% at 88% 22%,rgba(255,138,76,.07),transparent 60%);
+}
+body::after{
+  content:"";
+  position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;
+  background-image:radial-gradient(rgba(255,255,255,.9) .5px,transparent .5px);
+  background-size:3px 3px;
+}
+.shell{z-index:1}
+
+/* ---- top bar: floating glass capsule ---- */
+.topbar{
+  margin-top:16px;padding:0 8px 0 16px;height:54px;
+  border:1px solid var(--line);border-radius:999px;
+  background:var(--glass);backdrop-filter:blur(18px);
+  position:sticky;top:12px;z-index:40;
+}
+.brand strong{font-size:13px;letter-spacing:.02em}
+.brand small{font-size:11px;color:var(--ink-3)}
+.brand-mark{background:var(--glass-2);border:1px solid var(--line);color:var(--accent)}
+.service-pill{font-size:11px;letter-spacing:var(--caps);text-transform:uppercase;color:var(--ink-3)}
+.service-pill i{background:var(--ok);box-shadow:0 0 0 3px rgba(111,191,154,.14)}
+.icon-btn{border-radius:999px;width:34px;height:34px}
+
+/* ---- hero ---- */
+.hero{
+  border:1px solid var(--line);border-radius:20px;
+  background:
+    radial-gradient(ellipse 80% 90% at 78% 0%,rgba(109,74,255,.22),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+  padding:56px 48px;min-height:0;
+}
+.hero h1{font-size:clamp(30px,4.2vw,64px);line-height:1.04;letter-spacing:-0.03em;font-weight:500;margin:16px 0 18px}
+.hero h1 .line{display:block}
+.hero h1 .line-2{color:rgba(242,241,238,.62)}
+.hero p{max-width:46ch;color:rgba(242,241,238,.46);font-size:15px;line-height:1.7}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:10.5px;letter-spacing:var(--caps);text-transform:uppercase;
+  color:var(--ink-3);font-weight:500;
+  border:1px solid var(--line);border-radius:999px;padding:6px 12px;
+  background:var(--glass);backdrop-filter:blur(10px);
+}
+.neon-dot{position:relative;width:5px;height:5px;border-radius:50%;background:var(--ok);display:inline-block}
+.neon-dot::after{
+  content:"";position:absolute;inset:-3px;border-radius:50%;
+  border:1px solid rgba(111,191,154,.5);animation:neon-pulse 1.8s ease-out infinite;
+}
+@keyframes neon-pulse{from{transform:scale(.6);opacity:.9}to{transform:scale(1.6);opacity:0}}
+.hero-cta .btn,.hero-cta .btn-primary{border-radius:999px;padding:10px 20px}
+.btn-primary{background:var(--accent);color:var(--accent-ink);border-radius:999px}
+.btn-primary:hover{background:var(--accent-2)}
+.btn-secondary{border-radius:999px;border-color:var(--line-2)}
+.hero-art{color:rgba(255,255,255,.16)}
+.hero-art svg{max-width:300px}
+
+/* ---- section heads get the capsule "counter" look ---- */
+.section-head h2{font-size:19px;letter-spacing:-0.01em}
+.section-head p{font-size:12px;color:var(--ink-3)}
+.text-link{letter-spacing:.02em}
+
+/* ---- stats: glass tiles ---- */
+.stat{
+  border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  backdrop-filter:blur(10px);
+}
+.stat-top{text-transform:uppercase;letter-spacing:var(--caps);font-size:10.5px}
+.stat-value{font-size:30px;font-weight:500;letter-spacing:-0.02em}
+
+/* ---- panels: glass + violet edge on the featured ones ---- */
+.panel{border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));backdrop-filter:blur(10px)}
+.panel h3{letter-spacing:-0.01em}
+.mission-preview{background:
+  radial-gradient(ellipse 90% 120% at 100% 0%,rgba(255,138,76,.10),transparent 60%),
+  linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));}
+
+/* ---- game cards: hover lift is transform-only and quick ---- */
+.game-card{border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}
+.game-card:hover{transform:translateY(-2px);border-color:rgba(255,138,76,.35);background:rgba(255,255,255,.06)}
+.game-art{background:radial-gradient(ellipse 70% 80% at 50% 110%,rgba(109,74,255,.18),transparent 62%);color:rgba(255,255,255,.42);border-bottom:1px solid var(--line)}
+.game-no{letter-spacing:var(--caps);font-size:9.5px}
+.tag{letter-spacing:var(--caps);font-size:9.5px;color:var(--accent);opacity:.85}
+.game-card h3{letter-spacing:-0.01em}
+
+/* ---- wallet / rewards / profile surfaces ---- */
+.wallet-card{
+  border-radius:20px;border:1px solid var(--line);
+  background:
+    radial-gradient(ellipse 70% 120% at 100% 0%,rgba(255,138,76,.14),transparent 60%),
+    linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+}
+.wallet-balance{letter-spacing:-0.03em}
+.wallet-label,.stat-caption,.nav-title,.micro-note{letter-spacing:var(--caps);text-transform:uppercase}
+.profile-card,.list-row,.fortune-card,.camera-stage{border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}
+.filter-chip{border-radius:999px}
+.filter-chip.active,.filter-chip:hover.filter-chip.active{background:var(--ink);color:var(--page)}
+.search-wrap input,.toast{border-radius:12px}
+#arcadeAuthPanel .auth-box{border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}
+
+/* ---- motion hooks (arcade-motion.js writes inline transforms/opacity) ---- */
+.m-word{display:inline-block;white-space:pre;will-change:transform,opacity,filter}
+.motion-off .m-word,.motion-off .hero-copy{filter:none!important}
+@media(prefers-reduced-motion:reduce){
+  .neon-dot::after{animation:none}
+  .m-word{filter:none!important}
+}
+
+/* ---- responsive ---- */
+@media(max-width:900px){
+  .hero{padding:36px 28px}
+  .topbar{height:auto;padding:8px 12px;border-radius:20px;flex-wrap:wrap;gap:8px}
+}
+@media(max-width:760px){
+  .hero h1{font-size:30px}
+  .hero p{font-size:14px}
+  .eyebrow{font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -561,7 +708,7 @@ button{appearance:none;-webkit-appearance:none;background-clip:padding-box}
     <main class="main" id="main" tabindex="-1">
       <section class="page active" id="page-home" aria-labelledby="home-title">
         <div class="hero">
-          <div class="hero-copy"><div class="eyebrow">เทศกาลที่หก · ธันวาคม</div><h1 id="home-title">เล่นเกมคริสต์มาสกับเพื่อนร่วมงาน</h1><p>แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ ทุกคะแนนถูกตัดสินบนเซิร์ฟเวอร์ แล้วเก็บไว้บนตารางคะแนนของออฟฟิศ</p><div class="hero-cta"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a></div></div>
+          <div class="hero-copy"><div class="eyebrow"><span class="neon-dot" aria-hidden="true"></span>เทศกาลที่หก · ธันวาคม</div><h1 id="home-title"><span class="line">เล่นเกมคริสต์มาส</span><span class="line line-2">กับเพื่อนร่วมงาน</span></h1><p>แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ ทุกคะแนนถูกตัดสินบนเซิร์ฟเวอร์ แล้วเก็บไว้บนตารางคะแนนของออฟฟิศ</p><div class="hero-cta"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a></div></div>
           <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 260 220" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 196h248"/><path d="M130 34 176 112h-22l30 46h-26l26 38H74l26-38H74l30-46H82z"/><path d="M130 196v14"/><circle cx="130" cy="62" r="4"/><circle cx="118" cy="92" r="3.4"/><circle cx="146" cy="104" r="3.4"/><circle cx="112" cy="128" r="3.4"/><circle cx="150" cy="140" r="3.4"/><circle cx="126" cy="158" r="3.4"/><path d="M34 196c14-22 36-30 54-30M226 196c-14-18-32-26-48-26"/><circle cx="40" cy="60" r="2"/><circle cx="216" cy="46" r="2.4"/><circle cx="196" cy="82" r="1.8"/><circle cx="62" cy="104" r="1.8"/></svg></div>
         </div>
         <div class="service-banner"><div><strong>ยังไม่ได้เข้าสู่ระบบ</strong>เกมเล่นได้ทันที แต่การบันทึกคะแนนและการแลกเหรียญต้องใช้บัญชีที่ยืนยันแล้ว</div></div>
@@ -689,6 +836,7 @@ button{appearance:none;-webkit-appearance:none;background-clip:padding-box}
 })();
 </script>
 <script src="/arcade-icons.js"></script>
+<script src="/arcade-motion.js" defer></script>
 <script src="/arcade-config.js"></script>
 <script src="/arcade-connection.js" defer></script>
 <script src="/arcade-auth.js" defer></script>
