@@ -18,7 +18,7 @@
 ```
 public/                 ไฟล์ที่ Cloudflare Pages เสิร์ฟ
   index.html            หน้าเว็บหลัก (เหมือน arcade.html ทุกไบต์)
-  arcade-*.js           auth, เกม 8 เกม, มินิเกม, progress, admin
+  arcade-*.js           auth, เกม 8 เกม, มินิเกม, progress, admin, icon set
 supabase/
   migrations/           ประวัติ schema + RPC ทั้งหมด (ตรงกับที่ apply บนโปรเจกต์จริง)
   functions/            Edge Functions 5 ตัว
@@ -26,7 +26,7 @@ docs/
   GO_LIVE_GUIDE.md      กติกา CC / ภารกิจ / ความสำเร็จ / งานเจ้าหน้าที่ / เช็กลิสต์ก่อนเปิด
   DEPLOYMENT_NOTES.md   สถาปัตยกรรม + สิ่งที่ต้องทำเมื่อเปลี่ยนโดเมน
   STATUS.md             บันทึกสถานะการพัฒนาและการตัดสินใจ
-_headers                CSP + security headers
+public/_headers         CSP + security headers (Cloudflare อ่านเฉพาะไฟล์ใน assets directory)
 _redirects              SPA fallback
 wrangler.toml           ทางเลือก deploy ด้วย CLI
 ```

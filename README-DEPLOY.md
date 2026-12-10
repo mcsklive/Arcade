@@ -20,8 +20,10 @@ deploy/
 │   ├── arcade-minigame.js  มินิเกมทดสอบเส้นทางคะแนน
 │   ├── arcade-progress.js  ขอรีเฟรชภารกิจ/ความสำเร็จจากเซิร์ฟเวอร์
 │   ├── arcade-admin.js     คิวอนุมัติรางวัล (สำหรับเจ้าหน้าที่)
+│   ├── arcade-icons.js     ไอคอนเส้น inline (ไม่มี CDN)
+│   ├── _headers            security headers + CSP (ต้องอยู่ใน public/)
 │   └── robots.txt
-├── _headers                security headers (CSP อนุญาตเฉพาะ Supabase ของโปรเจกต์)
+
 ├── _redirects              SPA fallback
 ├── wrangler.toml           ทางเลือก: deploy ด้วย CLI
 └── package.json            สคริปต์ dev/deploy

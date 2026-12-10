@@ -50,5 +50,5 @@
 ## ข้อควรระวัง
 
 - อย่าใส่ service role key ลงไฟล์ใน `public/` เด็ดขาด
-- `_headers` มี CSP ที่อนุญาตเฉพาะ `https://vnjkultjmauforpfhjrl.supabase.co` — ถ้าย้ายโปรเจกต์ Supabase ต้องแก้ทั้ง CSP และ `arcade-config.js`
+- `public/_headers` มี CSP ที่อนุญาตเฉพาะ `https://vnjkultjmauforpfhjrl.supabase.co` (ต้องอยู่ใน `public/` จึงจะมีผลกับ Workers static assets) — ถ้าย้ายโปรเจกต์ Supabase ต้องแก้ทั้ง CSP และ `arcade-config.js`
 - เมลยืนยันใช้ mailer ของ Supabase (~2 ฉบับ/ชม.) ถ้าจะเปิดให้สมัครพร้อมกันเยอะ ต้องตั้ง SMTP ก่อน
