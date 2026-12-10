@@ -98,6 +98,35 @@ for the sending domain — better deliverability than a Gmail account for an eve
 Find the exact reason in **Supabase dashboard → Logs → Auth** and search for the `error_id` returned
 by the failing request; the mail error is logged with the SMTP response.
 
+### A3d. 2026-12-10, after switching to port 587 — still 500, credential unchanged
+
+`get_auth_config` now reports `smtp_port = 587` (host `smtp.gmail.com`), and the live probes still fail:
+
+| probe | result |
+|---|---|
+| `POST /auth/v1/recover` | `500 unexpected_failure` in 2.5 s |
+| `POST /auth/v1/signup` | `500 "Error sending confirmation email"` in 2.7 s |
+
+**The decisive detail:** the stored `smtp_pass` blob is byte-identical to the value read before the
+change (`4962c1f0…f607`), so only the port was edited — the App Password was NOT replaced. A wrong or
+revoked app password produces exactly this generic 500 on both 465 and 587.
+
+**Do this next, in order:**
+
+1. Google Account (sankroong.emchai@gmail.com) → Security → **2-Step Verification must be ON**.
+2. Security → **App passwords** → delete the old one, create a new one for “Mail”.
+3. Paste the 16 characters into Supabase → Authentication → SMTP settings → *Password* (**no spaces**),
+   click Save. The stored blob must change — if it looks the same afterwards, the save did not take.
+4. Re-run the two probes; both must return `200`.
+
+If Gmail still refuses, move to a transactional provider (Resend/Brevo/Mailgun) whose SMTP password is
+an API key — Gmail is the least reliable option for event-day volume anyway.
+
+**Fallback while mail is broken (owner decision, not applied):** `mailer_autoconfirm = true` lets
+people sign up and play immediately without the confirmation mail, but then (a) unverified addresses
+can register and (b) password recovery stays broken, so a player who forgets a password is locked out
+until staff reset it. Only consider this for a one-day event with staff on hand.
+
 ### A4. Prove it works (do this, do not assume)
 
 1. Sign up a **fresh, third-party inbox** (Gmail or Outlook, not the owner's address) on

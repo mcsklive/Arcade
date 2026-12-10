@@ -190,15 +190,15 @@ player_achievements 8. `pg_cron` jobs 1–3 (leaderboard 03:10, sessions 03:20, 
 Asia/Bangkok) are `active` and their latest runs all `succeeded`.
 
 ### Blockers before real players and staff (P1)
-1. **Custom SMTP still cannot send** (re-checked 2026-12-10 after the owner fixed the host typo):
-   `smtp_host` is now `smtp.gmail.com`, `smtp_port 465`, user/admin email set, sender name
-   `Christmas Arcade`, `smtp_max_frequency 60`, `rate_limit_email_sent 50`, `password_min_length 8`,
-   `mailer_autoconfirm false` — all correct. But live probes still fail:
-   `/auth/v1/recover` → `500 unexpected_failure "Error sending recovery email"` in ~2 s, and
-   `/auth/v1/signup` → `500 "Error sending confirmation email"`; password sign-in returns a normal
-   `400 invalid_credentials`, so only mail is broken. Next steps (dashboard): try `smtp_port 587`,
-   then rotate the Gmail App Password (16 chars, no spaces); read the exact SMTP error in
-   **Logs → Auth** by the failing `error_id`. See `docs/SMTP_AND_GO_LIVE.md` §A3c.
+1. **Custom SMTP still cannot send — the app password was never replaced** (2026-12-10, third check):
+   host `smtp.gmail.com`, port now **587**, user/admin email set, sender `Christmas Arcade`,
+   `smtp_max_frequency 60`, `rate_limit_email_sent 50`, `password_min_length 8`,
+   `mailer_autoconfirm false`. Live probes still return `500 unexpected_failure` in ~2.5 s for both
+   `/auth/v1/recover` and `/auth/v1/signup`. The stored `smtp_pass` blob is **byte-identical** to the
+   earlier read, so only the port changed — the Gmail App Password was not rotated. Rotate it (2FA on →
+   App passwords → new, 16 chars, no spaces) and re-probe; see `docs/SMTP_AND_GO_LIVE.md` §A3d for the
+   ordered steps and for the `mailer_autoconfirm` fallback (owner decision, not applied).
+
 2. **Password policy alignment** — ✅ LIVE: `password_min_length = 8` now matches the frontend
    (verified 2026-12-10). The note below is kept for the history., and it was never a real
    mismatch in the form: `arcade-auth.js` sets the input's `minLength` per mode (8 on signup, 6 on
