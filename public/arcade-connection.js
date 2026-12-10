@@ -3,7 +3,8 @@
   const status = document.getElementById('connectionState');
   if (!status || !cfg?.supabaseUrl || !cfg?.publishableKey) return;
   const update = (text, mode) => {
-    status.innerHTML = `<i></i> ${text}`;
+    status.innerHTML = '<i></i><span></span>';
+    status.lastChild.textContent = text;
     status.dataset.state = mode;
   };
   const headers = { apikey: cfg.publishableKey, Authorization: `Bearer ${cfg.publishableKey}`, Accept: 'application/json' };
@@ -16,15 +17,15 @@
       let payload = {};
       try { payload = await response.json(); } catch {}
       if (response.status === 404 && payload.code === 'PGRST205') {
-        update('Supabase ออนไลน์ · ยังไม่ได้ติดตั้งตาราง Arcade', 'schema-missing');
+        update('ฐานข้อมูลออนไลน์ · ยังไม่ได้ติดตั้งตาราง', 'schema-missing');
       } else if (response.ok) {
-        update('Supabase ออนไลน์ · ตารางโปรไฟล์พร้อม', 'api-ready');
+        update('ฐานข้อมูลออนไลน์', 'api-ready');
       } else if (response.status === 401 || response.status === 403) {
-        update('Supabase ออนไลน์ · ต้องเข้าสู่ระบบเพื่อตรวจข้อมูล', 'auth-required');
+        update('ฐานข้อมูลออนไลน์ · ต้องเข้าสู่ระบบ', 'auth-required');
       } else {
-        update('Supabase ตอบกลับ แต่ตรวจสถานะ Arcade ไม่สำเร็จ', 'api-warning');
+        update('ฐานข้อมูลตอบกลับ แต่ตรวจสถานะไม่ได้', 'api-warning');
       }
     })
-    .catch(() => update('เชื่อมต่อ Supabase ไม่ได้ในขณะนี้', 'offline'))
+    .catch(() => update('เชื่อมต่อฐานข้อมูลไม่ได้', 'offline'))
     .finally(() => clearTimeout(timer));
 })();

@@ -4,7 +4,6 @@
 # `wrangler deploy` then fails with "Missing entry-point to Worker script or to assets directory".
 name = "christmas-arcade"
 compatibility_date = "2026-12-09"
-
 [assets]
 directory = "./public"
 # Unknown paths fall back to index.html, which is what this single-page app needs.
