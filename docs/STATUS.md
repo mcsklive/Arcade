@@ -177,6 +177,50 @@ the signup probe now fails at the *email* step instead of the profile insert, an
 Lesson for the handover: any migration that changes the vocabulary of a column must also change that
 column's default, or the auth trigger turns it into a 500 at signup.
 
+## First real-player walkthrough (2026-12-10, owner-approved test account)
+
+A throwaway player account (`player_test2`, role `player`, disposable inbox) was driven through the
+live site with a headless browser, then deleted. Four defects were found; three were code/RBAC bugs
+that no surface test could have caught:
+
+1. **Signup was still broken** — `profiles.avatar` kept `default '🎅'`, which no longer exists in
+   `arcade_avatar_presets`. Every signup died on `profiles_avatar_preset_fk` and the auth trigger
+   turned it into a 500. Fixed earlier the same day (`fix_profiles_avatar_default`).
+2. **Avatar/frame catalogues were unreadable** — the new tables had RLS policies but no
+   `GRANT SELECT`, so the picker rendered 0 options (and a silent `catch` hid it). Fixed with
+   `grant_avatar_catalogue_select`.
+3. **Players could not save their profile at all** — `authenticated` had `SELECT` on `profiles` but
+   **no `UPDATE`**, so every save (nickname, avatar, frame) returned 403
+   `permission denied for table profiles`. Fixed with a column-level grant:
+   `grant update (nickname, avatar, frame) on public.profiles to authenticated`
+   (`grant_profiles_update_authenticated`). Column-level on purpose: role/account_status stay
+   unwritable, and the sensitive-field trigger still refuses them.
+4. **The frame unlock rule was a no-op** — `arcade_guard_profile_cosmetics` checked
+   `current_user in ('postgres','service_role')` to detect the server, but inside a SECURITY DEFINER
+   function `current_user` is the owner (postgres), so the guard returned early for everyone. A
+   player with 0 CC could set the 100-CC and 250-CC frames. Fixed
+   (`fix_cosmetics_guard_caller_detection`) by reading the caller from
+   `request.jwt.claims->>'role'` and `session_user`; verified both ways:
+   locked frame / locked avatar → 400 `ยังไม่ปลดล็อก…`, free frame / earned frame → 200,
+   unknown key → FK error, `{"role":"admin"}` → 403.
+5. **Missions, events, play history and the redemption list showed “โหลดไม่ได้”** — each loop body
+   contained `item.dataset.rewardId = reward.id`, a leftover from the rewards catalogue, so they threw
+   `ReferenceError` on the first row and fell into the error state. Replaced with the correct ids
+   (`gameId` / `missionId` / `reward_id` / `eventId`).
+
+**What the walkthrough proved working:** real signup → confirmation mail → verify → land on the worker
+URL with a session; profile identity card, quick stats (CC, rounds, games, score, rank, achievements),
+icon/frame pickers with locked reasons; games page with 8 cards; `arcade-start-session` (201) and
+`arcade-submit-score` (202); achievements paying out (first-game +10 CC, leaderboard-entry +10 CC);
+wallet balance from the ledger (4 CC); missions page after the fix; rewards catalogue with working
+“แลกเลย” buttons; **402 “CC ไม่พอ”** when redeeming with too little balance, with no row written;
+leaderboard showing `#1 Admin_mcsk 49 · #2 player_test2 (ฉัน) 5` — the live board from the new
+refresh function.
+
+Test data was removed afterwards: the player account (cascade deletes its profile, sessions, scores,
+achievements and progress) and the 4 coin rows it produced. The owner's own ledger and the six
+historical smoke-test redemptions were not touched.
+
 ## Remaining work and limitations (rewritten 2026-12-10 — the previous section was stale)
 
 Superseded claims, do not repeat them: tables are no longer empty, the frontend *does* call the
@@ -319,6 +363,8 @@ Production smoke test after the deploy (headless Chromium, signed out):
   `live_leaderboard_refresh` migration then fixed.
 - `scripts/analytics.sql` — post-event reporting queries.
 - `scripts/close_arcade.sql` — the closing-day switch.
+- `supabase/migrations/20261210160000_avatar_presets_and_frames.sql` — profile identity schema
+  (needs the follow-up grants recorded above to work; both are applied live).
 - `docs/SMTP_AND_GO_LIVE.md` — manual SMTP runbook (dashboard-only steps) + what to re-test.
 
 For exact live checks and file hashes, see `arcade-foundation/DEPLOYMENT_STATUS.md`.

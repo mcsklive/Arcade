@@ -327,7 +327,7 @@
       list.style.cssText = 'list-style:none;padding:0';
       for (const row of rows) {
         const item = make('li', 'list-row');
-        item.dataset.rewardId = reward.id;
+        item.dataset.gameId = row.game_id;
         const copy = make('div', 'list-copy');
         copy.append(make('strong', '', `รหัสเกม: ${row.game_id}`));
         const date = new Date(row.started_at);
@@ -500,7 +500,7 @@
       for (const m of missions) {
         const row = progressByMission.get(m.id);
         const item = make('li', 'list-row');
-        item.dataset.rewardId = reward.id;
+        item.dataset.missionId = m.id;
         const copy = make('div', 'list-copy');
         copy.append(make('strong', '', m.title_th), rr(`${m.description_th || 'ไม่มีคำอธิบาย'} · รางวัล ${new Intl.NumberFormat('th-TH').format(m.reward_cc)} CC${m.is_daily ? ' · รายวัน (รีเซ็ตตามเวลาไทย)' : ''}`));
         item.append(copy);
@@ -755,7 +755,7 @@
       for (const row of rows) {
         const rewardName = row.rewards?.name_th || 'รางวัล';
         const item = make('li', 'list-row');
-        item.dataset.rewardId = reward.id;
+        item.dataset.rewardId = row.reward_id;
         const copy = make('div', 'list-copy');
         copy.append(make('strong', '', `${rewardName} · ${row.reference_code}`), rr(`ขอบริการเมื่อ ${bangkokDate(row.requested_at)} · ค่าใช้จ่าย ${new Intl.NumberFormat('th-TH').format(row.coin_cost)} CC`));
         item.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
@@ -780,7 +780,7 @@
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       for (const ev of events) {
         const item = make('li', 'list-row');
-        item.dataset.rewardId = reward.id;
+        item.dataset.eventId = ev.id;
         const copy = make('div', 'list-copy');
         copy.append(make('strong', '', ev.title_th), rr(`${ev.description_th || 'ไม่มีคำอธิบาย'} · ${bangkokDate(ev.starts_at)} – ${bangkokDate(ev.ends_at)}`));
         item.append(copy, statusBadge(EVENT_LABELS[ev.status] || ev.status));
@@ -868,8 +868,9 @@
     card.replaceChildren();
     card.classList.add('pf-identity');
     card.id = 'arcadeIdentityCard';
-    const avatarKey = identity.avatar || profile?.avatar || 'snowflake';
-    const frameKey = identity.frame || profile?.frame || 'none';
+    // The identity card always shows what the SERVER has, not a pending pick from the picker.
+    const avatarKey = profile?.avatar || 'snowflake';
+    const frameKey = profile?.frame || 'none';
     const portrait = renderPortrait(frameKey, avatarKey);
     const copy = document.createElement('div');
     copy.append(make('h2', 'pf-name', profile?.nickname || 'ผู้เล่น Arcade'));
