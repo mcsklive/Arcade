@@ -127,6 +127,17 @@ people sign up and play immediately without the confirmation mail, but then (a) 
 can register and (b) password recovery stays broken, so a player who forgets a password is locked out
 until staff reset it. Only consider this for a one-day event with staff on hand.
 
+### A3e. RESOLVED 2026-12-10 — SMTP verified with a real inbox
+
+After the App Password was rotated, both flows were proven end-to-end with a disposable third-party
+inbox: signup → confirmation mail (~3 s) → verify → redirect to
+`https://arcade.sankroong-emchai-github.workers.dev/#access_token=…` → password sign-in OK; and
+`/auth/v1/recover` → “Reset your password” mail → link lands on the worker URL with a token. Probe
+accounts were deleted afterwards.
+
+Still worth doing once by hand from a phone, because a human will do it that way: sign up with a real
+Gmail/Outlook address, open the mail on the phone, confirm, sign in, then use “ลืมรหัสผ่าน”.
+
 ### A4. Prove it works (do this, do not assume)
 
 1. Sign up a **fresh, third-party inbox** (Gmail or Outlook, not the owner's address) on

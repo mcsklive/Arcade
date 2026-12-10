@@ -190,14 +190,22 @@ player_achievements 8. `pg_cron` jobs 1–3 (leaderboard 03:10, sessions 03:20, 
 Asia/Bangkok) are `active` and their latest runs all `succeeded`.
 
 ### Blockers before real players and staff (P1)
-1. **Custom SMTP still cannot send — the app password was never replaced** (2026-12-10, third check):
-   host `smtp.gmail.com`, port now **587**, user/admin email set, sender `Christmas Arcade`,
-   `smtp_max_frequency 60`, `rate_limit_email_sent 50`, `password_min_length 8`,
-   `mailer_autoconfirm false`. Live probes still return `500 unexpected_failure` in ~2.5 s for both
-   `/auth/v1/recover` and `/auth/v1/signup`. The stored `smtp_pass` blob is **byte-identical** to the
-   earlier read, so only the port changed — the Gmail App Password was not rotated. Rotate it (2FA on →
-   App passwords → new, 16 chars, no spaces) and re-probe; see `docs/SMTP_AND_GO_LIVE.md` §A3d for the
-   ordered steps and for the `mailer_autoconfirm` fallback (owner decision, not applied).
+1. **Custom SMTP — FIXED and proven end-to-end (2026-12-10)** 🎉
+   Config: host `smtp.gmail.com`, port `587`, user/admin `sankroong.emchai@gmail.com`, sender name
+   `Christmas Arcade`, `smtp_max_frequency 60`, `rate_limit_email_sent 50`, `password_min_length 8`,
+   `mailer_autoconfirm false`. Root cause of the earlier 500s: the host typo (`mtp.gmail.com`) and then
+   a stale Gmail App Password — after the password was rotated every probe returns 200.
+   Verified against a **real third-party inbox** (disposable mail.tm address), not just an HTTP code:
+   - `/auth/v1/signup` → 200, confirmation mail arrived in ~3 s with subject “Confirm your email
+     address”;
+   - the confirmation link redirected to
+     `https://arcade.sankroong-emchai-github.workers.dev/#access_token=…` (the worker URL, i.e. the
+     player lands back inside the arcade, not on localhost);
+   - password sign-in succeeded after confirming (`access_token` returned);
+   - `/auth/v1/recover` → 200 and the “Reset your password” mail arrived, its link also redirecting to
+     the worker URL with a token.
+   All probe accounts were deleted afterwards — the project is back to one user
+   (`sankroong.emchai@gmail.com`) and one profile.
 
 2. **Password policy alignment** — ✅ LIVE: `password_min_length = 8` now matches the frontend
    (verified 2026-12-10). The note below is kept for the history., and it was never a real
