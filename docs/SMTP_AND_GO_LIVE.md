@@ -46,6 +46,29 @@ Supabase dashboard → project `vnjkultjmauforpfhjrl` → **Authentication → E
 - Optional but recommended for a Thai audience: translate the two templates' subject/body, keep the
   variables exactly as they are.
 
+### A3b. STATE FOUND ON 2026-12-10 — one typo is breaking every email
+
+`get_auth_config` shows custom SMTP is already switched on, but with a broken host:
+
+| setting | live value | verdict |
+|---|---|---|
+| `smtp_host` | **`mtp.gmail.com`** | ❌ broken — the `s` is missing. DNS lookup fails (`Name or service not known`), so Supabase cannot open an SMTP connection and every confirmation / recovery mail errors out. |
+| `smtp_port` | `465` | ✅ correct for implicit TLS |
+| `smtp_user` / `smtp_admin_email` | `sankroong.emchai@gmail.com` | ✅ set |
+| `smtp_sender_name` | `Christmas Arcade` | ✅ set |
+| `smtp_max_frequency` | `60` | ✅ |
+| `rate_limit_email_sent` | `50` | ✅ raised from 2 |
+| `password_min_length` | `8` | ✅ now matches the frontend |
+| `mailer_autoconfirm` | `false` | ✅ confirmation still required |
+
+**Fix (dashboard only — the connector cannot write SMTP settings):** Authentication → SMTP settings →
+change Host to `smtp.gmail.com` → Save → then do §A4 with a real third-party inbox.
+
+Note: `get_auth_config` returns `smtp_pass` as a stored (encrypted/hashed) value, not the plain app
+password. It was still exposed to the assistant session while diagnosing this, so rotating the Gmail
+App Password after the event is the safe move: Google Account → Security → App passwords → revoke,
+create a new one, paste it into the dashboard.
+
 ### A4. Prove it works (do this, do not assume)
 
 1. Sign up a **fresh, third-party inbox** (Gmail or Outlook, not the owner's address) on

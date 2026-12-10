@@ -176,12 +176,16 @@ player_achievements 8. `pg_cron` jobs 1–3 (leaderboard 03:10, sessions 03:20, 
 Asia/Bangkok) are `active` and their latest runs all `succeeded`.
 
 ### Blockers before real players and staff (P1)
-1. **Custom SMTP is not configured** (`rate_limit_email_sent = 2`/h, `mailer_autoconfirm = false`).
-   Sign-up confirmations and password resets will stall as soon as more than two people sign up in
-   an hour, and no delivery to a third-party inbox has ever been tested. Owner has approved this;
-   credentials go in the Supabase dashboard / secrets only. Then test one real confirmation and one
-   real reset on the Worker domain.
-2. **Password policy alignment** — resolved in the frontend on 2026-12-10, and it was never a real
+1. **Custom SMTP is configured but BROKEN — one missing letter** (checked 2026-12-10 via
+   `get_auth_config`): `smtp_host = "mtp.gmail.com"` instead of `smtp.gmail.com`, so DNS fails and
+   every confirmation / password-reset mail errors out. Everything else on the mail path is now
+   correct: `smtp_port 465`, `smtp_user`/`smtp_admin_email` set, sender name `Christmas Arcade`,
+   `smtp_max_frequency 60`, `rate_limit_email_sent 50` (was 2), `password_min_length 8` (was 6),
+   `mailer_autoconfirm false`. Fix the host in the dashboard (Authentication → SMTP settings), then
+   test one real confirmation + one real reset from a third-party inbox (docs/SMTP_AND_GO_LIVE.md §A4).
+   The Gmail App Password should be rotated after the event.
+2. **Password policy alignment** — ✅ LIVE: `password_min_length = 8` now matches the frontend
+   (verified 2026-12-10). The note below is kept for the history., and it was never a real
    mismatch in the form: `arcade-auth.js` sets the input's `minLength` per mode (8 on signup, 6 on
    sign-in) and additionally blocks a signup under 8 with a Thai message, so short legacy passwords
    can still sign in. Verified in the browser: signup mode → `minLength = 8` and the consent note is
