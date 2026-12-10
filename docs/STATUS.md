@@ -221,6 +221,22 @@ wallet balance from the ledger (4 CC); missions page after the fix; rewards cata
 leaderboard showing `#1 Admin_mcsk 49 · #2 player_test2 (ฉัน) 5` — the live board from the new
 refresh function.
 
+### Launch economy rebalanced (owner decision, 2026-12-10)
+
+Measured before touching anything: cheapest reward 100 CC; a casual first evening paid about
+105 CC (daily missions 50 + first-session achievements 45 + three or four finished games at
+3–8 CC). So most players could afford exactly one item, and a part-time player none.
+
+Approved fix — both sides move a little (`20261210170000_rebalance_launch_economy.sql`, applied live):
+rewards **100/150/200/250 → 80/120/160/200**, missions **10/25/15 → 15/30/20**, achievements
+**+20–33 %** (first-game 15, five-plays 30, memory 30, gift-hunter 60, quiz 60, all-eight 90,
+leaderboard/verified 120). Game completion rewards (3–8 CC) were left alone — they are minted
+server-side only. Existing balances, ledger rows and redemptions were not modified (owner still
+holds 69 CC; the six historical redemptions are intact).
+
+New first evening: 65 missions + 30 achievements + ~20 games ≈ **115 CC**, enough for the cheapest
+reward with change left over, and 2–3 evenings for the top item.
+
 ### The deploy trap found while shipping those fixes
 
 Two things made a "successful" deploy silently land on the wrong thing:
