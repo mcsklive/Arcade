@@ -47,9 +47,9 @@
   --sunken:#0f0f10;
   --line:rgba(255,255,255,.09);
   --line-2:rgba(255,255,255,.16);
-  --ink:#f2f1ee;
-  --ink-2:#a9a7a2;
-  --ink-3:#7d7b77;
+  --ink:#f7f6f3;
+  --ink-2:#bcb9b3;
+  --ink-3:#9a968f;
   --accent:#c9a961;
   --accent-2:#d9bd80;
   --ok:#6fbf9a;
@@ -687,21 +687,26 @@ body::after{
    ========================================================================== */
 [data-theme="light"]{
   color-scheme:light;
+  /* Text colours are picked for contrast, not for mood: every one of them clears
+     4.5:1 on both --page and --card (WCAG AA for body text).
+       --ink 16.6:1 | --ink-2 10.1:1 | --ink-3 6.7:1 | --accent 5.0:1
+     Both ambers were darkened for the same reason: #d9631f was 3.35:1 and
+     #ef8b46 2.4:1 on paper, which is why light mode read as washed out. */
   --page:#f6f5f2;
   --card:#ffffff;
   --raised:#ffffff;
   --sunken:#eceae5;
-  --line:rgba(20,18,16,.10);
-  --line-2:rgba(20,18,16,.18);
+  --line:rgba(20,18,16,.13);
+  --line-2:rgba(20,18,16,.22);
   --ink:#171614;
-  --ink-2:#4e4b46;
-  --ink-3:#7c786f;
-  --accent:#d9631f;
-  --accent-2:#ef8b46;
+  --ink-2:#3f3c37;
+  --ink-3:#5a564f;
+  --accent:#a8500f;
+  --accent-2:#8a3f08;
   --accent-ink:#ffffff;
-  --ok:#2f9c6b;
-  --warn:#b5821a;
-  --bad:#cf5148;
+  --ok:#1f6f4d;
+  --warn:#8a5a06;
+  --bad:#b23a30;
   --violet:rgba(109,74,255,.10);
   --glass:rgba(255,255,255,.72);
   --glass-2:rgba(255,255,255,.90);
@@ -731,8 +736,8 @@ body::after{
     linear-gradient(180deg,#ffffff,rgba(255,255,255,.55));
   box-shadow:0 20px 50px rgba(40,32,22,.07);
 }
-[data-theme="light"] .hero h1 .line-2{color:rgba(23,22,20,.60)}
-[data-theme="light"] .hero p{color:rgba(23,22,20,.56)}
+[data-theme="light"] .hero h1 .line-2{color:var(--ink-2)}
+[data-theme="light"] .hero p{color:var(--ink-2)}
 [data-theme="light"] .panel,
 [data-theme="light"] .stat,
 [data-theme="light"] .game-card,
@@ -757,15 +762,15 @@ body::after{
 }
 [data-theme="light"] .game-art{
   background:radial-gradient(ellipse 70% 80% at 50% 110%,rgba(109,74,255,.10),transparent 62%);
-  color:rgba(23,22,20,.34);
+  color:var(--ink-3);
 }
 [data-theme="light"] .hero-art{color:rgba(23,22,20,.16)}
 [data-theme="light"] .camera-stage{background:#0f0f10;color:#f2f1ee}
 [data-theme="light"] .game-token:hover,
 [data-theme="light"] .game-card-flip[data-open="1"]{background:#eceae5}
 [data-theme="light"] .btn-primary{color:#fff}
-[data-theme="light"] ::selection{background:#d9631f44}
-[data-theme="light"] #networkCheckOut{color:#1f3d33}
+[data-theme="light"] ::selection{background:#a8500f2e}
+[data-theme="light"] #networkCheckOut{color:var(--ink-2)}
 
 /* the theme switch itself: a small pill that sits in the top bar */
 .theme-toggle{
@@ -792,11 +797,22 @@ body::after{
 [data-theme="light"] .game-art svg line,
 [data-theme="light"] .game-art svg polyline{stroke:currentColor}
 
+/* panels whose CSS is injected by arcade-auth.js / arcade-minigame.js now read
+   from the same tokens, so light mode only has to correct the few translucent
+   whites those files still draw by hand */
+[data-theme="light"] #arcadeAuthPanel input{background:var(--sunken);border-color:var(--line-2);color:var(--ink)}
+[data-theme="light"] #arcadeAuthPanel input::placeholder{color:var(--ink-3)}
+[data-theme="light"] #arcadeAuthPanel .auth-secondary{border-color:var(--line-2)}
+[data-theme="light"] #arcadeAuthPanel .auth-tab[aria-pressed="true"]{border-bottom-color:var(--accent)}
+[data-theme="light"] #arcadeAuthPanel .auth-message[data-kind="error"]{color:var(--bad)}
+[data-theme="light"] #arcadeAuthPanel .auth-message[data-kind="success"]{color:var(--ok)}
+[data-theme="light"] #miniGameStage .mini-target{background:var(--card);border-color:var(--line-2)}
+[data-theme="light"] #miniGameStage .mini-target:hover{background:var(--sunken);border-color:var(--accent)}
 /* the top bar in daylight sits on paper, not on glass */
 [data-theme="light"] .topbar{background:rgba(255,255,255,.78);backdrop-filter:blur(16px) saturate(1.1)}
 [data-theme="light"] .nav-btn.active{background:#fff;box-shadow:0 6px 18px rgba(40,32,22,.08)}
 [data-theme="light"] .filter-chip.active{background:#171614;color:#f6f5f2}
-[data-theme="light"] .service-pill i{box-shadow:0 0 0 3px rgba(47,156,107,.16)}
+[data-theme="light"] .service-pill i{box-shadow:0 0 0 3px rgba(31,111,77,.16)}
 </style>
 </head>
 <body>

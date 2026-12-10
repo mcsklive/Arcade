@@ -25,12 +25,12 @@
 
   const style = document.createElement('style');
   style.textContent = `
-    #miniGameStage{position:relative;height:220px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:#0f0f10;overflow:hidden}
+    #miniGameStage{position:relative;height:220px;border-radius:12px;border:1px solid var(--line);background:var(--sunken);overflow:hidden}
     #miniGameStage .mini-target{position:absolute;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
-      background:#232325;border:1px solid rgba(255,255,255,.16);color:#f2f1ee;font-size:0;cursor:pointer;user-select:none;
+      background:var(--raised);border:1px solid var(--line-2);color:var(--ink);font-size:0;cursor:pointer;user-select:none;
       transition:background-color 140ms cubic-bezier(.22,1,.36,1),border-color 140ms cubic-bezier(.22,1,.36,1)}
     #miniGameStage .mini-target:hover{background:#2c2c2f;border-color:#c9a961}
-    #miniGameStage .mini-hud{position:absolute;top:10px;left:12px;color:#a9a7a2;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+    #miniGameStage .mini-hud{position:absolute;top:10px;left:12px;color:var(--ink-2);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
   `;
   document.head.append(style);
 

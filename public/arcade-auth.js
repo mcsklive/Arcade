@@ -14,34 +14,34 @@
   const css = document.createElement('style');
   css.textContent = `
     #arcadeAuthPanel{margin-top:14px}
-    #arcadeAuthPanel .auth-box{background:#19191b;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:clamp(16px,3vw,24px);box-shadow:none}
-    #arcadeAuthPanel .auth-title{margin:0 0 8px;color:#f2f1ee;font-size:15px;font-weight:500}
-    #arcadeAuthPanel .auth-copy,#arcadeAuthPanel .auth-note{color:#a9a7a2;line-height:1.65;font-size:13px;margin:0 0 16px}
+    #arcadeAuthPanel .auth-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,24px);box-shadow:none}
+    #arcadeAuthPanel .auth-title{margin:0 0 8px;color:var(--ink);font-size:15px;font-weight:500}
+    #arcadeAuthPanel .auth-copy,#arcadeAuthPanel .auth-note{color:var(--ink-2);line-height:1.65;font-size:13px;margin:0 0 16px}
     #arcadeAuthPanel .auth-tabs{display:flex;gap:0;margin:0 0 16px;border-bottom:1px solid rgba(255,255,255,.09)}
-    #arcadeAuthPanel .auth-tab{border:0;border-bottom:2px solid transparent;background:none;color:#7d7b77;border-radius:0;padding:8px 14px;margin-bottom:-1px;cursor:pointer;font:inherit;font-size:13px}
-    #arcadeAuthPanel .auth-tab[aria-pressed="true"]{background:none;color:#f2f1ee;border-color:transparent;border-bottom-color:#c9a961}
-    #arcadeAuthPanel .auth-field{display:grid;gap:6px;margin:16px 0;color:#a9a7a2;font-weight:500;font-size:13px}
-    #arcadeAuthPanel input{box-sizing:border-box;width:100%;min-height:40px;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:8px 12px;background:#0f0f10;color:#f2f1ee;font:inherit;font-size:14px;font-weight:400}
+    #arcadeAuthPanel .auth-tab{border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-3);border-radius:0;padding:8px 14px;margin-bottom:-1px;cursor:pointer;font:inherit;font-size:13px}
+    #arcadeAuthPanel .auth-tab[aria-pressed="true"]{background:none;color:var(--ink);border-color:transparent;border-bottom-color:#c9a961}
+    #arcadeAuthPanel .auth-field{display:grid;gap:6px;margin:16px 0;color:var(--ink-2);font-weight:500;font-size:13px}
+    #arcadeAuthPanel input{box-sizing:border-box;width:100%;min-height:40px;border:1px solid var(--line-2);border-radius:8px;padding:8px 12px;background:var(--sunken);color:var(--ink);font:inherit;font-size:14px;font-weight:400}
     #arcadeAuthPanel input:focus{outline:none;border-color:#c9a961}
     #arcadeAuthPanel .auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
     #arcadeAuthPanel .auth-actions button{font:inherit;cursor:pointer}
-    #arcadeAuthPanel .auth-secondary{border:1px solid rgba(255,255,255,.16);background:transparent;color:#a9a7a2;border-radius:8px;padding:9px 14px}
-    #arcadeAuthPanel .auth-message{min-height:1.6em;margin:12px 0 0;color:#a9a7a2;font-size:13px;line-height:1.55}
+    #arcadeAuthPanel .auth-secondary{border:1px solid var(--line-2);background:transparent;color:var(--ink-2);border-radius:8px;padding:9px 14px}
+    #arcadeAuthPanel .auth-message{min-height:1.6em;margin:12px 0 0;color:var(--ink-2);font-size:13px;line-height:1.55}
     #arcadeAuthPanel .auth-message[data-kind="error"]{color:#e8897f}
     #arcadeAuthPanel .auth-message[data-kind="success"]{color:#6fbf9a}
-    #arcadeAuthPanel .auth-privacy{font-size:12px;color:#7d7b77;line-height:1.6;margin:12px 0}
+    #arcadeAuthPanel .auth-privacy{font-size:12px;color:var(--ink-3);line-height:1.6;margin:12px 0}
     #arcadeAuthPanel .auth-profile{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
-    #arcadeAuthPanel .auth-profile h3{margin:0;color:#f2f1ee;font-size:16px;font-weight:500}
-    #arcadeAuthPanel .auth-profile p{margin:4px 0;color:#a9a7a2;font-size:13px}
+    #arcadeAuthPanel .auth-profile h3{margin:0;color:var(--ink);font-size:16px;font-weight:500}
+    #arcadeAuthPanel .auth-profile p{margin:4px 0;color:var(--ink-2);font-size:13px}
     #arcadeAuthPanel .auth-actions .auth-danger{border-color:rgba(232,137,127,.35);color:#e8897f}
     #arcadeAuthPanel [hidden]{display:none!important}
     #page-wallet .cc-history{list-style:none;padding:0;margin:0;display:grid;gap:0}
     #page-wallet .cc-history-item{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.09)}
     #page-wallet .cc-history-item:last-child{border-bottom:0}
-    #page-wallet .cc-history-item p{margin:2px 0 0;color:#7d7b77;font-size:13px}
+    #page-wallet .cc-history-item p{margin:2px 0 0;color:var(--ink-3);font-size:13px}
     #page-wallet .cc-positive{color:#6fbf9a;font-weight:500;font-variant-numeric:tabular-nums}
     #page-wallet .cc-negative{color:#e8897f;font-weight:500;font-variant-numeric:tabular-nums}
-    .nav-count{margin-left:auto;min-width:16px;padding:0;border-radius:0;background:none;color:#7d7b77;font-size:12px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+    .nav-count{margin-left:auto;min-width:16px;padding:0;border-radius:0;background:none;color:var(--ink-3);font-size:12px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
     .nav-count[hidden]{display:none}
   `;
   document.head.append(css);
