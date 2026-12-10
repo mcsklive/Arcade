@@ -25,12 +25,12 @@
 
   const style = document.createElement('style');
   style.textContent = `
-    #miniGameStage{position:relative;height:220px;border-radius:16px;border:1px dashed #ffffff33;background:#0f2a22;overflow:hidden}
+    #miniGameStage{position:relative;height:220px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:#0f0f10;overflow:hidden}
     #miniGameStage .mini-target{position:absolute;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
-      background:radial-gradient(circle at 35% 30%,#ffe6a5,#d6902c);color:#3a2a0d;font-size:30px;cursor:pointer;user-select:none;
-      box-shadow:0 6px 18px #0006;transition:transform .08s}
-    #miniGameStage .mini-target:active{transform:scale(.92)}
-    #miniGameStage .mini-hud{position:absolute;top:8px;left:12px;color:#ffe6a5;font-weight:700;font-size:14px}
+      background:#232325;border:1px solid rgba(255,255,255,.16);color:#f2f1ee;font-size:0;cursor:pointer;user-select:none;
+      transition:background-color 140ms cubic-bezier(.22,1,.36,1),border-color 140ms cubic-bezier(.22,1,.36,1)}
+    #miniGameStage .mini-target:hover{background:#2c2c2f;border-color:#c9a961}
+    #miniGameStage .mini-hud{position:absolute;top:10px;left:12px;color:#a9a7a2;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
   `;
   document.head.append(style);
 
@@ -113,7 +113,7 @@
     const target = document.createElement('button');
     target.type = 'button';
     target.className = 'mini-target';
-    target.textContent = '🎁';
+    target.innerHTML = window.arcadeIcons ? window.arcadeIcons.svg('gift', 24) : '';
     target.setAttribute('aria-label', 'กดที่ของขวัญ');
     target.disabled = true;
     stage.append(hud, target);

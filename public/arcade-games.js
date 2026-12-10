@@ -17,14 +17,14 @@
   const STORE = 'christmasArcadeAuth.v1';
 
   const CATALOGUE = [
-    { id: 'gift-catcher', title: 'ซานต้าจับของขวัญ', emoji: '🎅', brief: 'เก็บของขวัญที่ร่วงลงมาให้ได้มากที่สุด', seconds: 20 },
-    { id: 'whack-elf', title: 'ทุบเอลฟ์ซุกซน', emoji: '🧝', brief: 'แตะเอลฟ์ที่โผล่ขึ้นมาให้ไว', seconds: 20 },
-    { id: 'memory-match', title: 'จับคู่การ์ดคริสต์มาส', emoji: '🃏', brief: 'เปิดการ์ดจับคู่ให้ครบทุกคู่', seconds: 30 },
-    { id: 'snowball-fight', title: 'สงครามปาหิมะ', emoji: '☃️', brief: 'ยิงลูกบอลหิมะใส่เป้าหมายที่เคลื่อนที่', seconds: 20 },
-    { id: 'decorate-tree', title: 'ตกแต่งต้นคริสต์มาส', emoji: '🎄', brief: 'วางของแต่งให้ถูกช่อง', seconds: 25 },
-    { id: 'lucky-wheel', title: 'วงล้อนำโชคซานต้า', emoji: '🎡', brief: 'หมุนวงล้อแล้วเลือกช่องที่ให้คะแนน', seconds: 30 },
-    { id: 'xmas-quiz', title: 'ตอบคำถามคริสต์มาส', emoji: '❄️', brief: 'ตอบคำถาม 10 ข้อ', seconds: 40 },
-    { id: 'reindeer-race', title: 'แข่งกวางเรนเดียร์', emoji: '🦌', brief: 'ออกตัวและเก็บแต้มตลอดเส้นทาง', seconds: 25 },
+    { id: 'gift-catcher', title: 'ซานต้าจับของขวัญ', icon: 'gift', brief: 'เก็บของขวัญที่ร่วงลงมาให้ได้มากที่สุด', seconds: 20 },
+    { id: 'whack-elf', title: 'ทุบเอลฟ์ซุกซน', icon: 'hat', brief: 'แตะเอลฟ์ที่โผล่ขึ้นมาให้ไว', seconds: 20 },
+    { id: 'memory-match', title: 'จับคู่การ์ดคริสต์มาส', icon: 'cards', brief: 'เปิดการ์ดจับคู่ให้ครบทุกคู่', seconds: 30 },
+    { id: 'snowball-fight', title: 'สงครามปาหิมะ', icon: 'snowflake', brief: 'ยิงลูกบอลหิมะใส่เป้าหมายที่เคลื่อนที่', seconds: 20 },
+    { id: 'decorate-tree', title: 'ตกแต่งต้นคริสต์มาส', icon: 'tree', brief: 'วางของแต่งให้ถูกช่อง', seconds: 25 },
+    { id: 'lucky-wheel', title: 'วงล้อนำโชคซานต้า', icon: 'wheel', brief: 'หมุนวงล้อแล้วเลือกช่องที่ให้คะแนน', seconds: 30 },
+    { id: 'xmas-quiz', title: 'ตอบคำถามคริสต์มาส', icon: 'help', brief: 'ตอบคำถาม 10 ข้อ', seconds: 40 },
+    { id: 'reindeer-race', title: 'แข่งกวางเรนเดียร์', icon: 'flag', brief: 'ออกตัวและเก็บแต้มตลอดเส้นทาง', seconds: 25 },
   ];
 
   const QUIZ = [
@@ -61,6 +61,7 @@
   }
 
   function setHud(text) { if (hudEl) hudEl.textContent = text; }
+  function icon(name, size) { return window.arcadeIcons ? window.arcadeIcons.svg(name, size) : ''; }
 
   function session() {
     const live = window.arcadeAuth?.getSession?.();
@@ -76,7 +77,7 @@
     score = 0;
     sessionId = null;
     running = false;
-    if (titleEl) titleEl.textContent = `${catalogueEntry.emoji} ${catalogueEntry.title}`;
+    if (titleEl) titleEl.textContent = catalogueEntry.title;
     setHud('พร้อมเล่น · ' + catalogueEntry.brief);
     note('กด “เริ่มเล่น” เพื่อเปิดเซสชันกับเซิร์ฟเวอร์ แล้วเล่นจริง ' + catalogueEntry.seconds + ' วินาที');
     stage.replaceChildren();
@@ -124,10 +125,11 @@
           const gift = document.createElement('button');
           gift.type = 'button';
           gift.className = 'game-token';
-          gift.textContent = Math.random() < 0.25 ? '❄️' : '🎁';
+          gift.dataset.bad = Math.random() < 0.25 ? '1' : '0';
+          gift.innerHTML = icon(gift.dataset.bad === '1' ? 'snowflake' : 'gift', 24);
           gift.style.left = `${Math.random() * 86}%`;
           gift.style.top = '-40px';
-          const bad = gift.textContent === '❄️';
+          const bad = gift.dataset.bad === '1';
           field.append(gift);
           const item = { el: gift, y: -40, speed: 160 + Math.random() * 120, bad, done: false };
           gift.addEventListener('click', () => {
@@ -159,7 +161,7 @@
       const mole = document.createElement('button');
       mole.type = 'button';
       mole.className = 'game-token';
-      mole.textContent = '🧝';
+      mole.innerHTML = icon('hat', 24);
       field.append(mole);
       const move = () => {
         mole.style.left = `${Math.random() * 84}%`;
@@ -181,20 +183,21 @@
       const grid = document.createElement('div');
       grid.className = 'game-grid-cards';
       stage.append(grid);
-      const faces = ['🎄', '🎁', '⛄', '🔔', '🕯️', '🍪'];
+      const faces = ['tree', 'gift', 'star', 'bell', 'sun', 'coin'];
       const deck = [...faces, ...faces].sort(() => Math.random() - 0.5);
       let first = null, lock = false, pairs = 0;
       const cards = deck.map((face) => {
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'game-card-flip';
-        card.textContent = '🎴';
+        card.innerHTML = icon('chevron', 18);
         card.addEventListener('click', () => {
           if (!running || lock || card.dataset.open === '1') return;
           card.dataset.open = '1';
-          card.textContent = face;
+          card.dataset.face = face;
+          card.innerHTML = icon(face, 24);
           if (!first) { first = card; return; }
-          if (first.textContent === card.textContent) {
+          if (first.dataset.face === card.dataset.face) {
             pairs += 1;
             score = pairs * 10;
             setHud(`คู่ที่จับได้ ${pairs}/6 · คะแนน ${score}`);
@@ -205,8 +208,8 @@
             const a = first, b = card;
             first = null;
             setTimeout(() => {
-              a.dataset.open = '0'; a.textContent = '🎴';
-              b.dataset.open = '0'; b.textContent = '🎴';
+              a.dataset.open = '0'; a.dataset.face = ''; a.innerHTML = icon('chevron', 18);
+              b.dataset.open = '0'; b.dataset.face = ''; b.innerHTML = icon('chevron', 18);
               lock = false;
             }, 620);
           }
@@ -224,7 +227,7 @@
       const target = document.createElement('button');
       target.type = 'button';
       target.className = 'game-token';
-      target.textContent = '☃️';
+      target.innerHTML = icon('snowflake', 24);
       field.append(target);
       stage.append(field);
       let vx = 1.6, vy = 1.2, x = 40, y = 30;
@@ -259,12 +262,12 @@
         const slot = document.createElement('button');
         slot.type = 'button';
         slot.className = 'game-slot';
-        slot.textContent = i === 4 ? '🎄' : '·';
+        slot.innerHTML = i === 4 ? icon('tree', 22) : '·';
         slot.dataset.filled = i === 4 ? '1' : '0';
         slot.addEventListener('click', () => {
           if (!running || slot.dataset.filled === '1') return;
           slot.dataset.filled = '1';
-          slot.textContent = ['🎁', '⭐', '🔔', '🕯️'][Math.floor(Math.random() * 4)];
+          slot.innerHTML = icon(['gift', 'star', 'bell', 'sun'][Math.floor(Math.random() * 4)], 22);
           score += 5;
           setHud(`คะแนน ${score}`);
           if (slots.every(s => s.dataset.filled === '1')) finishRound();
@@ -281,7 +284,7 @@
       wrap.className = 'game-wheel';
       const wheel = document.createElement('div');
       wheel.className = 'game-wheel-disc';
-      wheel.textContent = '🎡';
+      wheel.innerHTML = icon('wheel', 48);
       const spin = document.createElement('button');
       spin.type = 'button';
       spin.className = 'btn btn-primary';
@@ -355,7 +358,7 @@
       lane.className = 'game-lane';
       const runner = document.createElement('div');
       runner.className = 'game-runner';
-      runner.textContent = '🦌';
+      runner.innerHTML = icon('flag', 30);
       lane.append(runner);
       const jump = document.createElement('button');
       jump.type = 'button';

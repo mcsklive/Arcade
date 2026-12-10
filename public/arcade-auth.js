@@ -14,34 +14,34 @@
   const css = document.createElement('style');
   css.textContent = `
     #arcadeAuthPanel{margin-top:14px}
-    #arcadeAuthPanel .auth-box{background:rgba(255,255,255,.96);border:1px solid rgba(24,55,43,.12);border-radius:18px;padding:clamp(16px,3vw,24px);box-shadow:0 12px 32px rgba(28,48,38,.08)}
-    #arcadeAuthPanel .auth-title{margin:0 0 6px;color:#254536;font-size:1.35rem}
-    #arcadeAuthPanel .auth-copy,#arcadeAuthPanel .auth-note{color:#64736b;line-height:1.5;margin:0 0 16px}
-    #arcadeAuthPanel .auth-tabs{display:flex;gap:8px;margin:14px 0}
-    #arcadeAuthPanel .auth-tab{border:1px solid #d4ded7;background:#fff;color:#254536;border-radius:999px;padding:8px 16px;cursor:pointer;font:inherit}
-    #arcadeAuthPanel .auth-tab[aria-pressed="true"]{background:#254536;color:#fff;border-color:#254536}
-    #arcadeAuthPanel .auth-field{display:grid;gap:6px;margin:12px 0;color:#304b3e;font-weight:700}
-    #arcadeAuthPanel input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid #bccbc1;border-radius:10px;padding:9px 12px;background:#fff;color:#17241d;font:inherit}
-    #arcadeAuthPanel input:focus{outline:3px solid rgba(38,110,78,.2);border-color:#28744f}
+    #arcadeAuthPanel .auth-box{background:#19191b;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:clamp(16px,3vw,24px);box-shadow:none}
+    #arcadeAuthPanel .auth-title{margin:0 0 8px;color:#f2f1ee;font-size:15px;font-weight:500}
+    #arcadeAuthPanel .auth-copy,#arcadeAuthPanel .auth-note{color:#a9a7a2;line-height:1.65;font-size:13px;margin:0 0 16px}
+    #arcadeAuthPanel .auth-tabs{display:flex;gap:0;margin:0 0 16px;border-bottom:1px solid rgba(255,255,255,.09)}
+    #arcadeAuthPanel .auth-tab{border:0;border-bottom:2px solid transparent;background:none;color:#7d7b77;border-radius:0;padding:8px 14px;margin-bottom:-1px;cursor:pointer;font:inherit;font-size:13px}
+    #arcadeAuthPanel .auth-tab[aria-pressed="true"]{background:none;color:#f2f1ee;border-color:transparent;border-bottom-color:#c9a961}
+    #arcadeAuthPanel .auth-field{display:grid;gap:6px;margin:16px 0;color:#a9a7a2;font-weight:500;font-size:13px}
+    #arcadeAuthPanel input{box-sizing:border-box;width:100%;min-height:40px;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:8px 12px;background:#0f0f10;color:#f2f1ee;font:inherit;font-size:14px;font-weight:400}
+    #arcadeAuthPanel input:focus{outline:none;border-color:#c9a961}
     #arcadeAuthPanel .auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
     #arcadeAuthPanel .auth-actions button{font:inherit;cursor:pointer}
-    #arcadeAuthPanel .auth-secondary{border:1px solid #cbd7cf;background:#fff;color:#254536;border-radius:10px;padding:9px 14px}
-    #arcadeAuthPanel .auth-message{min-height:1.5em;margin:12px 0 0;color:#254536;line-height:1.45}
-    #arcadeAuthPanel .auth-message[data-kind="error"]{color:#a12e36}
-    #arcadeAuthPanel .auth-message[data-kind="success"]{color:#17623d}
-    #arcadeAuthPanel .auth-privacy{font-size:.95em;color:#64736b;line-height:1.5;margin:12px 0}
+    #arcadeAuthPanel .auth-secondary{border:1px solid rgba(255,255,255,.16);background:transparent;color:#a9a7a2;border-radius:8px;padding:9px 14px}
+    #arcadeAuthPanel .auth-message{min-height:1.6em;margin:12px 0 0;color:#a9a7a2;font-size:13px;line-height:1.55}
+    #arcadeAuthPanel .auth-message[data-kind="error"]{color:#e8897f}
+    #arcadeAuthPanel .auth-message[data-kind="success"]{color:#6fbf9a}
+    #arcadeAuthPanel .auth-privacy{font-size:12px;color:#7d7b77;line-height:1.6;margin:12px 0}
     #arcadeAuthPanel .auth-profile{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
-    #arcadeAuthPanel .auth-profile h3{margin:0;color:#254536}
-    #arcadeAuthPanel .auth-profile p{margin:5px 0;color:#64736b}
-    #arcadeAuthPanel .auth-actions .auth-danger{border-color:#e4c9c9;color:#8b272d}
+    #arcadeAuthPanel .auth-profile h3{margin:0;color:#f2f1ee;font-size:16px;font-weight:500}
+    #arcadeAuthPanel .auth-profile p{margin:4px 0;color:#a9a7a2;font-size:13px}
+    #arcadeAuthPanel .auth-actions .auth-danger{border-color:rgba(232,137,127,.35);color:#e8897f}
     #arcadeAuthPanel [hidden]{display:none!important}
-    #page-wallet .cc-history{list-style:none;padding:0;margin:0;display:grid;gap:10px}
-    #page-wallet .cc-history-item{display:flex;justify-content:space-between;gap:14px;padding:12px;border-bottom:1px solid rgba(24,55,43,.1)}
+    #page-wallet .cc-history{list-style:none;padding:0;margin:0;display:grid;gap:0}
+    #page-wallet .cc-history-item{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.09)}
     #page-wallet .cc-history-item:last-child{border-bottom:0}
-    #page-wallet .cc-history-item p{margin:3px 0;color:#64736b}
-    #page-wallet .cc-positive{color:#17623d;font-weight:700}
-    #page-wallet .cc-negative{color:#a12e36;font-weight:700}
-    .nav-count{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:999px;background:#f0c76b;color:#2b2519;font-size:13px;font-weight:800;text-align:center}
+    #page-wallet .cc-history-item p{margin:2px 0 0;color:#7d7b77;font-size:13px}
+    #page-wallet .cc-positive{color:#6fbf9a;font-weight:500;font-variant-numeric:tabular-nums}
+    #page-wallet .cc-negative{color:#e8897f;font-weight:500;font-variant-numeric:tabular-nums}
+    .nav-count{margin-left:auto;min-width:16px;padding:0;border-radius:0;background:none;color:#7d7b77;font-size:12px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
     .nav-count[hidden]{display:none}
   `;
   document.head.append(css);
@@ -55,7 +55,7 @@
   panel.id = 'arcadeAuthPanel';
   panel.innerHTML = `
     <div class="auth-box">
-      <h2 class="auth-title">🔐 บัญชี Arcade</h2>
+      <h2 class="auth-title">บัญชี Arcade</h2>
       <p class="auth-copy">เข้าสู่ระบบเพื่อใช้โปรไฟล์ออนไลน์ของคุณ อีเมลใช้สำหรับยืนยันและเข้าสู่ระบบเท่านั้น ชื่อเล่นอาจแสดงบนตารางคะแนน</p>
       <div class="auth-tabs" role="group" aria-label="เลือกการใช้งานบัญชี">
         <button class="auth-tab" type="button" data-mode="signin" aria-pressed="true">เข้าสู่ระบบ</button>
@@ -157,6 +157,7 @@
     forgotButton.hidden = mode === 'signup';
     setMessage('');
   }
+  function I(name, size) { return window.arcadeIcons ? window.arcadeIcons.svg(name, size) : ''; }
   function make(tag, className, text) {
     const el = document.createElement(tag);
     if (className) el.className = className;
@@ -189,10 +190,10 @@
       walletBalance.textContent = `${new Intl.NumberFormat('th-TH').format(balance)} CC`;
       walletNote.textContent = 'ยอดคำนวณจากบัญชีแยกประเภทของคุณ · CC ไม่มีมูลค่าเป็นเงินจริง';
       walletHistory.replaceChildren();
-      walletHistory.append(make('h3', '', '📒 ประวัติรายการ'));
+      walletHistory.append(make('h3', '', 'ประวัติรายการ'));
       if (!transactions.length) {
         const empty = make('div', 'empty-state');
-        empty.append(make('div', 'empty-ico', '🪙'));
+        empty.append(make('div', 'empty-ico', I('coin')));
         empty.append(make('strong', '', 'ยังไม่มีรายการ Christmas Coins'));
         empty.append(make('p', '', 'ยอดคงเหลือจากรายการที่บันทึกไว้คือ 0 CC'));
         walletHistory.append(empty);
@@ -224,7 +225,7 @@
   playHistory.setAttribute('aria-live', 'polite');
   page.append(playHistory);
   function historyMessage(message) {
-    playHistory.replaceChildren(make('h3', '', '🕹️ ประวัติการเล่นของฉัน'), make('p', 'muted', message));
+    playHistory.replaceChildren(make('h3', '', 'ประวัติการเล่นของฉัน'), make('p', 'muted', message));
   }
   async function loadPlayHistory(current) {
     historyMessage('กำลังโหลดประวัติจากเซิร์ฟเวอร์…');
@@ -260,7 +261,7 @@
   function leaderboardMessage(title, detail) {
     if (!leaderboardPanel) return;
     const empty = make('div', 'empty-state');
-    empty.append(make('div', 'empty-ico', '🏆'));
+    empty.append(make('div', 'empty-ico', I('trophy')));
     empty.append(make('strong', '', title));
     empty.append(make('p', '', detail));
     leaderboardPanel.replaceChildren(empty);
@@ -277,7 +278,7 @@
       const item = make('li', 'list-row');
       item.append(make('div', 'list-icon', `#${row.rank}`));
       const copy = make('div', 'list-copy');
-      copy.append(make('strong', '', `${card?.avatar || '🎮'} ${card?.nickname || 'ผู้เล่น Arcade'}`));
+      copy.append(make('strong', '', `${card?.nickname || 'ผู้เล่น Arcade'}`));
       copy.append(make('small', '', `${new Intl.NumberFormat('th-TH').format(Number(row.score || 0))} แต้ม`));
       item.append(copy);
       list.append(item);
@@ -353,7 +354,7 @@
   const serverEventsList = document.getElementById('serverEventsList');
   const bangkokDate = iso => new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }).format(new Date(iso));
   const emptyState = (icon, title, detail) => { const wrap = make('div', 'empty-state'); wrap.append(make('div', 'empty-ico', icon), make('strong', '', title), make('p', '', detail)); return wrap; };
-  const signInPrompt = message => emptyState('🔐', 'ต้องเข้าสู่ระบบก่อน', message);
+  const signInPrompt = message => emptyState('user', 'ต้องเข้าสู่ระบบก่อน', message);
   const statusBadge = (text) => make('span', 'locked', text);
   const rr = (detail) => { const s = make('small', '', detail); return s; };
 
@@ -389,9 +390,9 @@
       if (!Array.isArray(missions)) throw new Error('missions-response');
       const progressByMission = new Map();
       if (Array.isArray(progressRows)) for (const row of progressRows) { if (!progressByMission.has(row.mission_id)) progressByMission.set(row.mission_id, row); }
-      if (!missions.length) { missionsPanel.replaceChildren(emptyState('🧭', 'ยังไม่มีภารกิจที่ผู้ดูแลตั้งค่า', 'ภารกิจจริงจะแสดงที่นี่เมื่อเปิดใช้งาน · หน้านี้จะไม่สร้างภารกิจหรือมอบเหรียญเอง')); return; }
+      if (!missions.length) { missionsPanel.replaceChildren(emptyState('compass', 'ยังไม่มีภารกิจที่ผู้ดูแลตั้งค่า', 'ภารกิจจริงจะแสดงที่นี่เมื่อเปิดใช้งาน · หน้านี้จะไม่สร้างภารกิจหรือมอบเหรียญเอง')); return; }
       const wrap = document.createElement('div');
-      wrap.append(make('h3', '', '🎯 ภารกิจจากเซิร์ฟเวอร์'));
+      wrap.append(make('h3', '', 'ภารกิจจากเซิร์ฟเวอร์'));
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       for (const m of missions) {
         const row = progressByMission.get(m.id);
@@ -415,7 +416,7 @@
       wrap.append(list, make('p', 'muted', 'ความคืบหน้าคำนวณจากรอบที่ผ่านการตรวจสอบแล้วบนเซิร์ฟเวอร์ · รางวัลถูกโอนเข้า CC อัตโนมัติเมื่อสำเร็จ ไม่มีปุ่มรับรางวัลและกดรับซ้ำไม่ได้'));
       missionsPanel.replaceChildren(wrap);
     } catch {
-      if (session?.access_token === current.access_token) missionsPanel.replaceChildren(emptyState('⚠️', 'โหลดภารกิจไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่ได้หมายความว่าไม่มีภารกิจ และไม่แสดงข้อมูลสมมติแทน'));
+      if (session?.access_token === current.access_token) missionsPanel.replaceChildren(emptyState('alert', 'โหลดภารกิจไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่ได้หมายความว่าไม่มีภารกิจ และไม่แสดงข้อมูลสมมติแทน'));
     }
   }
   function resetMissions() { if (missionsPanel) missionsPanel.replaceChildren(signInPrompt('ภารกิจและความคืบหน้าของคุณอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบเท่านั้น')); }
@@ -431,12 +432,12 @@
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(achievements)) throw new Error('achievements-response');
       const mineMap = new Map(); if (Array.isArray(mine)) for (const row of mine) mineMap.set(row.achievement_id, row);
-      if (!achievements.length) { achievementList.replaceChildren(emptyState('🏅', 'ยังไม่มีความสำเร็จที่ผู้ดูแลตั้งค่า', 'รายการจริงจะแสดงที่นี่เมื่อเปิดใช้งาน · หน้านี้จะไม่แสดงเป้าหมายจำลองเป็นของคุณ')); return; }
+      if (!achievements.length) { achievementList.replaceChildren(emptyState('medal', 'ยังไม่มีความสำเร็จที่ผู้ดูแลตั้งค่า', 'รายการจริงจะแสดงที่นี่เมื่อเปิดใช้งาน · หน้านี้จะไม่แสดงเป้าหมายจำลองเป็นของคุณ')); return; }
       const nodes = [];
       for (const a of achievements) {
         const own = mineMap.get(a.id);
         const article = make('article', 'list-row');
-        article.append(make('span', 'list-icon', a.icon || '🏅'));
+        const iconSpan = make('span', 'list-icon'); iconSpan.innerHTML = I('medal', 18); article.append(iconSpan);
         const copy = make('div', 'list-copy');
         copy.append(make('strong', '', a.title_th), rr(`${a.description_th || ''}${a.reward_cc ? ` · รางวัล ${a.reward_cc} CC` : ''}`));
         article.append(copy);
@@ -452,7 +453,7 @@
       setNavCount('achievements', achievements.filter(a => Boolean(mineMap.get(a.id)?.unlocked_at)).length);
       achievementList.replaceChildren(...nodes);
     } catch {
-      if (session?.access_token === current.access_token) achievementList.replaceChildren(emptyState('⚠️', 'โหลดความสำเร็จไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงข้อมูลสมมติแทน'));
+      if (session?.access_token === current.access_token) achievementList.replaceChildren(emptyState('alert', 'โหลดความสำเร็จไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงข้อมูลสมมติแทน'));
     }
   }
   function resetAchievements() { if (achievementList) achievementList.replaceChildren(signInPrompt('ความสำเร็จและความคืบหน้าของคุณอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบเท่านั้น')); }
@@ -509,12 +510,12 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
   }
   async function loadRewards(current) {
     if (!rewardCatalogPanel) return;
-    if (!current?.access_token || !current.user?.id) { rewardCatalogPanel.replaceChildren(make('h3', '', '🛍️ ร้านรางวัล'), signInPrompt('รายการรางวัลจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · CC และยอดเหรียญจะแสดงหลังเข้าสู่ระบบ')); return; }
+    if (!current?.access_token || !current.user?.id) { rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), signInPrompt('รายการรางวัลจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · CC และยอดเหรียญจะแสดงหลังเข้าสู่ระบบ')); return; }
     try {
       const rewards = await request(`/rest/v1/rewards?select=id,name_th,description_th,category,coin_price,stock_remaining,available_from,available_until&is_enabled=eq.true&order=coin_price.asc&limit=50`, { token: current.access_token });
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(rewards)) throw new Error('rewards-response');
-      if (!rewards.length) { rewardCatalogPanel.replaceChildren(make('h3', '', '🛍️ ร้านรางวัล'), emptyState('🎁', 'ยังไม่มีรายการรางวัลที่ผู้ดูแลตั้งค่า', 'เมื่อผู้ดูแลเพิ่มรางวัลและเปิดใช้งาน รายการจริงจะแสดงที่นี่พร้อมปุ่มแลก')); return; }
+      if (!rewards.length) { rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), emptyState('gift', 'ยังไม่มีรายการรางวัลที่ผู้ดูแลตั้งค่า', 'เมื่อผู้ดูแลเพิ่มรางวัลและเปิดใช้งาน รายการจริงจะแสดงที่นี่พร้อมปุ่มแลก')); return; }
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       const now = Date.now();
       for (const reward of rewards) {
@@ -539,17 +540,17 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
         item.append(action);
         list.append(item);
       }
-      rewardCatalogPanel.replaceChildren(make('h3', '', '🛍️ ร้านรางวัล'), list, make('p', 'muted', 'ราคาและสต็อกมาจากฐานข้อมูลจริง · เมื่อกดแลก เซิร์ฟเวอร์จะตรวจยอด CC และสต็อกแบบ atomic แล้วตัดเหรียญทันที โดยคำขอจะอยู่สถานะ “รอเจ้าหน้าที่อนุมัติ” · CC ไม่มีมูลค่าเป็นเงินจริง'));
+      rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), list, make('p', 'muted', 'ราคาและสต็อกมาจากฐานข้อมูลจริง · เมื่อกดแลก เซิร์ฟเวอร์จะตรวจยอด CC และสต็อกแบบ atomic แล้วตัดเหรียญทันที โดยคำขอจะอยู่สถานะ “รอเจ้าหน้าที่อนุมัติ” · CC ไม่มีมูลค่าเป็นเงินจริง'));
     } catch {
-      if (session?.access_token === current.access_token) rewardCatalogPanel.replaceChildren(make('h3', '', '🛍️ ร้านรางวัล'), emptyState('⚠️', 'โหลดร้านรางวัลไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงราคาหรือสต็อกสมมติแทน'));
+      if (session?.access_token === current.access_token) rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), emptyState('alert', 'โหลดร้านรางวัลไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงราคาหรือสต็อกสมมติแทน'));
     }
   }
-  function resetRewards() { if (rewardCatalogPanel) rewardCatalogPanel.replaceChildren(make('h3', '', '🛍️ ร้านรางวัล'), signInPrompt('รายการรางวัลจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · CC และยอดเหรียญจะแสดงหลังเข้าสู่ระบบ')); }
+  function resetRewards() { if (rewardCatalogPanel) rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), signInPrompt('รายการรางวัลจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · CC และยอดเหรียญจะแสดงหลังเข้าสู่ระบบ')); }
 
   const REDEMPTION_LABELS = { pending: 'รอดำเนินการ', approved: 'อนุมัติแล้ว · รอเตรียมของ', ready_for_collection: 'พร้อมให้รับแล้ว', collected: 'รับแล้ว', rejected: 'ถูกปฏิเสธ', cancelled: 'ยกเลิกแล้ว' };
   async function loadRedemptions(current) {
     if (!redemptionHistoryPanel) return;
-    if (!current?.access_token || !current.user?.id) { redemptionHistoryPanel.replaceChildren(make('h3', '', '📦 ประวัติการแลก'), signInPrompt('สถานะคำขอแลกของคุณซิงก์จากฐานข้อมูลหลังเข้าสู่ระบบ')); return; }
+    if (!current?.access_token || !current.user?.id) { redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), signInPrompt('สถานะคำขอแลกของคุณซิงก์จากฐานข้อมูลหลังเข้าสู่ระบบ')); return; }
     try {
       let rows;
       try {
@@ -559,7 +560,7 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
       }
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(rows)) throw new Error('redemptions-response');
-      if (!rows.length) { redemptionHistoryPanel.replaceChildren(make('h3', '', '📦 ประวัติการแลก'), emptyState('🧾', 'ยังไม่มีประวัติการแลกจากเซิร์ฟเวอร์', 'เมื่อคุณแลกรางวัลในอนาคต สถานะคำขอจะซิงก์จากฐานข้อมูลมาที่นี่')); return; }
+      if (!rows.length) { redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), emptyState('receipt', 'ยังไม่มีประวัติการแลกจากเซิร์ฟเวอร์', 'เมื่อคุณแลกรางวัลในอนาคต สถานะคำขอจะซิงก์จากฐานข้อมูลมาที่นี่')); return; }
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       for (const row of rows) {
         const rewardName = row.rewards?.name_th || 'รางวัล';
@@ -569,12 +570,12 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
         item.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
         list.append(item);
       }
-      redemptionHistoryPanel.replaceChildren(make('h3', '', '📦 ประวัติการแลก'), list, make('p', 'muted', 'สถานะมาจากเซิร์ฟเวอร์ · “รออนุมัติ” ยังไม่ใช่รางวัลที่ยืนยันแล้ว · ถ้าเจ้าหน้าที่ไม่อนุมัติ ระบบจะคืน CC ให้อัตโนมัติ'));
+      redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), list, make('p', 'muted', 'สถานะมาจากเซิร์ฟเวอร์ · “รออนุมัติ” ยังไม่ใช่รางวัลที่ยืนยันแล้ว · ถ้าเจ้าหน้าที่ไม่อนุมัติ ระบบจะคืน CC ให้อัตโนมัติ'));
     } catch {
-      if (session?.access_token === current.access_token) redemptionHistoryPanel.replaceChildren(make('h3', '', '📦 ประวัติการแลก'), emptyState('⚠️', 'โหลดประวัติการแลกไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงข้อมูลสมมติแทน'));
+      if (session?.access_token === current.access_token) redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), emptyState('alert', 'โหลดประวัติการแลกไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงข้อมูลสมมติแทน'));
     }
   }
-  function resetRedemptions() { if (redemptionHistoryPanel) redemptionHistoryPanel.replaceChildren(make('h3', '', '📦 ประวัติการแลก'), signInPrompt('สถานะคำขอแลกของคุณซิงก์จากฐานข้อมูลหลังเข้าสู่ระบบ')); }
+  function resetRedemptions() { if (redemptionHistoryPanel) redemptionHistoryPanel.replaceChildren(make('h3', '', 'ประวัติการแลก'), signInPrompt('สถานะคำขอแลกของคุณซิงก์จากฐานข้อมูลหลังเข้าสู่ระบบ')); }
 
   const EVENT_LABELS = { scheduled: 'เร็ว ๆ นี้', active: 'กำลังจัด · เข้าร่วมผ่านศูนย์เกม', completed: 'จบแล้ว' };
   async function loadEvents(current) {
@@ -584,7 +585,7 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
       const events = await request(`/rest/v1/arcade_events?select=id,title_th,description_th,status,starts_at,ends_at&status=in.(scheduled,active,completed)&order=starts_at.asc&limit=20`, { token: current.access_token });
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(events)) throw new Error('events-response');
-      if (!events.length) { serverEventsList.replaceChildren(emptyState('📣', 'ยังไม่มีอีเวนต์ที่ผู้ดูแลตั้งค่า', 'เมื่อมีอีเวนต์ scheduled/active/completed จะแสดงที่นี่พร้อมวันเวลาจริง')); return; }
+      if (!events.length) { serverEventsList.replaceChildren(emptyState('bell', 'ยังไม่มีอีเวนต์ที่ผู้ดูแลตั้งค่า', 'เมื่อมีอีเวนต์ scheduled/active/completed จะแสดงที่นี่พร้อมวันเวลาจริง')); return; }
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       for (const ev of events) {
         const item = make('li', 'list-row');
@@ -595,7 +596,7 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
       }
       serverEventsList.replaceChildren(list);
     } catch {
-      if (session?.access_token === current.access_token) serverEventsList.replaceChildren(emptyState('⚠️', 'โหลดอีเวนต์ไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงอีเวนต์สมมติแทน'));
+      if (session?.access_token === current.access_token) serverEventsList.replaceChildren(emptyState('alert', 'โหลดอีเวนต์ไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงอีเวนต์สมมติแทน'));
     }
   }
   function resetEvents() { if (serverEventsList) serverEventsList.replaceChildren(signInPrompt('อีเวนต์ที่จัดตามกำหนดแสดงหลังเข้าสู่ระบบเท่านั้น · ยังไม่มีการเข้าร่วมหรือให้รางวัลจากหน้านี้')); }
@@ -611,7 +612,7 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
     resetReadOnlySections();
     historyMessage('เข้าสู่ระบบเพื่อดูประวัติการเล่นของคุณเท่านั้น');
     profileCard.replaceChildren();
-    const avatar = make('div', 'profile-avatar', '🎅');
+    const avatar = make('div', 'profile-avatar', ''); avatar.innerHTML = I('user', 22);
     avatar.setAttribute('aria-hidden', 'true');
     const copy = document.createElement('div');
     copy.append(make('h3', '', 'ยังไม่ได้เข้าสู่ระบบ'));
@@ -625,7 +626,7 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
   }
   function renderSignedIn(profile, user) {
     profileCard.replaceChildren();
-    const avatar = make('div', 'profile-avatar', profile?.avatar || '🎅');
+    const avatar = make('div', 'profile-avatar', ''); avatar.innerHTML = I('user', 22);
     avatar.setAttribute('aria-hidden', 'true');
     const copy = document.createElement('div');
     copy.append(make('h3', '', profile?.nickname || 'ผู้เล่น Arcade'));
@@ -649,7 +650,7 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
     const nickname = editor.elements.nickname;
     const avatarInput = editor.elements.avatar;
     nickname.value = profile?.nickname || '';
-    avatarInput.value = profile?.avatar || '🎅';
+    avatarInput.value = profile?.avatar || '';
     signedIn.append(editor);
     if (session?.recoveryFlow) {
       const resetForm = make('form', 'auth-edit');
@@ -690,7 +691,7 @@ CC เป็นเหรียญในเกม ไม่มีมูลค่�
         const current = await validSession();
         await request(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(user.id)}`, {
           method: 'PATCH', token: current.access_token,
-          body: { nickname: nickname.value.trim(), avatar: avatarInput.value.trim() || '🎅' },
+          body: { nickname: nickname.value.trim(), avatar: avatarInput.value.trim() || '' },
           headers: { Prefer: 'return=minimal' },
         });
         await loadProfile(current, 'บันทึกโปรไฟล์แล้ว');

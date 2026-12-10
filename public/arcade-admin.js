@@ -28,7 +28,7 @@
   }
 
   function render(message, kind) {
-    panel.replaceChildren(el('h3', '', '📥 คำขอที่รออนุมัติ'));
+    panel.replaceChildren(el('h3', '', 'คำขอที่รออนุมัติ'));
     if (message) {
       const note = el('p', kind === 'error' ? 'session-note' : 'sub', message);
       if (kind) note.dataset.kind = kind;
@@ -48,7 +48,7 @@
   function row(item) {
     const li = el('li', 'list-row');
     li.style.flexWrap = 'wrap';
-    const icon = el('span', 'list-icon', item.avatar || '🎅');
+    const icon = el('span', 'list-icon'); icon.innerHTML = window.arcadeIcons ? window.arcadeIcons.svg('user', 18) : '';
     const copy = el('div', 'list-copy');
     copy.append(
       el('strong', '', `${item.reward_name} · ${item.reference_code}`),
@@ -129,10 +129,10 @@
       const items = Array.isArray(payload?.items) ? payload.items : [];
       const nav = document.getElementById('staffNav');
       if (nav) { nav.hidden = false; const pending = items.filter(i => i.status === 'pending').length; nav.dataset.pending = String(pending); }
-      panel.replaceChildren(el('h3', '', '📥 คำขอที่รออนุมัติ'));
+      panel.replaceChildren(el('h3', '', 'คำขอที่รออนุมัติ'));
       if (!items.length) {
         const empty = el('div', 'empty-state');
-        empty.append(el('div', 'empty-ico', '🧾'), el('strong', '', 'ไม่มีคำขอค้างอยู่ในคิว'), el('p', '', 'คำขอใหม่จะปรากฏที่นี่ · CC ถูกตัดตอนผู้เล่นกดแลก และคืนอัตโนมัติถ้าไม่อนุมัติ'));
+        empty.append(el('div', 'empty-ico'), el('strong', '', 'ไม่มีคำขอค้างอยู่ในคิว'), el('p', '', 'คำขอใหม่จะปรากฏที่นี่ · CC ถูกตัดตอนผู้เล่นกดแลก และคืนอัตโนมัติถ้าไม่อนุมัติ'));
         panel.append(empty);
         return;
       }
