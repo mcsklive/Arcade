@@ -443,6 +443,9 @@
   const redemptionHistoryPanel = document.getElementById('redemptionHistoryPanel');
   const cafeMenuPanel = document.getElementById('cafeMenuPanel');
   const cafeOrdersPanel = document.getElementById('cafeOrdersPanel');
+  // The panel head (title + date range) is static markup; only this body is re-rendered,
+  // otherwise every refresh would wipe the date control.
+  const cafeOrdersBody = document.getElementById('cafeOrdersBody');
   const serverEventsList = document.getElementById('serverEventsList');
   const bangkokDate = iso => new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }).format(new Date(iso));
   // YYYY-MM-DD in Bangkok terms, for comparing against the picker's own date strings.
@@ -920,7 +923,7 @@
     if (!cafeMenuPanel) return;
     if (!current?.access_token || !current.user?.id) {
       cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เข้าสู่ระบบเพื่อดูเมนูและราคา'));
-      if (cafeOrdersPanel) cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์และบัตรสะสมแก้วของคุณ'));
+      if (cafeOrdersPanel) cafeOrdersBody?.replaceChildren(signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์และบัตรสะสมแก้วของคุณ'));
       return;
     }
     try {
@@ -973,7 +976,7 @@
       if (cafeOrdersPanel) {
         const mine = Array.isArray(orders) ? orders : [];
         if (!mine.length) {
-          cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), emptyState('receipt', 'ยังไม่มีออเดอร์', 'สั่งเครื่องดื่มแล้วรายการจะแสดงที่นี่'));
+          cafeOrdersBody?.replaceChildren(emptyState('receipt', 'ยังไม่มีออเดอร์', 'สั่งเครื่องดื่มแล้วรายการจะแสดงที่นี่'));
         } else {
           const nameById = new Map(items.map(i => [i.id, i.name_th]));
           // The date-range control filters the rows already loaded for THIS player — it never
@@ -988,7 +991,7 @@
           const shown = mine.filter(inRange);
           const total = `ดื่มมาแล้ว ${nfTH.format(Number(status?.cupsTotal || mine.length))} แก้ว`;
           if (!shown.length) {
-            cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'),
+            cafeOrdersBody?.replaceChildren(
               emptyState('receipt', 'ไม่มีออเดอร์ในช่วงนี้', 'เลือก "ทุกวัน" เพื่อดูทั้งหมด'),
               make('p', 'muted', total));
           } else {
@@ -1002,7 +1005,7 @@
               li.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
               ol.append(li);
             }
-            cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), ol,
+            cafeOrdersBody?.replaceChildren(ol,
               make('p', 'muted', cafeRange.start || cafeRange.end
                 ? `แสดง ${nfTH.format(shown.length)} จาก ${nfTH.format(mine.length)} ออเดอร์ตามช่วงวันที่ · ${total}`
                 : total));
@@ -1152,7 +1155,7 @@
 
   function resetCafe() {
     if (cafeMenuPanel) cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เข้าสู่ระบบเพื่อดูเมนูและราคา'));
-    if (cafeOrdersPanel) cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์ของคุณ'));
+    if (cafeOrdersPanel) cafeOrdersBody?.replaceChildren(signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์ของคุณ'));
   }
 
   function loadReadOnlySections(current) {

@@ -212,6 +212,30 @@
       return '';
     };
 
+    // Keep the popover inside the viewport: right-align it when the control sits near the
+    // right edge, and flip it above the trigger when there is not enough room below.
+    const align = () => {
+      picker.removeAttribute('data-align');
+      const width = Math.min(322, window.innerWidth - 32);
+      const triggerBox = trigger.getBoundingClientRect();
+      let left = triggerBox.left;
+      if (left + width > window.innerWidth - 16) {
+        picker.dataset.align = triggerBox.right - width < 12 ? 'center' : 'end';
+        left = triggerBox.right - width;
+      }
+      const height = popover.offsetHeight || 380;
+      if (triggerBox.bottom + 6 + height > window.innerHeight - 12) {
+        // Not enough room below: open upwards, and if even that is tight, cap the height so
+        // the calendar scrolls instead of running off the top of the screen.
+        popover.dataset.flip = 'up';
+        const room = triggerBox.top - 24;
+        popover.style.maxHeight = room < height ? `${Math.max(180, room)}px` : '';
+      } else {
+        delete popover.dataset.flip;
+        popover.style.maxHeight = '';
+      }
+    };
+
     const open = () => {
       draft = { ...selected };
       if (selected.start) {
@@ -220,6 +244,7 @@
       }
       paint();
       popover.hidden = false;
+      align();
       trigger.setAttribute('aria-expanded', 'true');
       const first = popover.querySelector('.arc-day.is-edge, .arc-day.is-today, .arc-day:not(.is-blank)');
       first?.focus({ preventScroll: true });
