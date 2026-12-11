@@ -126,6 +126,8 @@
   };
 
   /* ---- On-page connectivity check (diagnostics only; never creates data) ---- */
+  // The on-page diagnostics panel was removed from the UI; keep the no-op plumbing so
+  // nothing here throws if the markup ever comes back.
   const diagButton = document.getElementById('runNetworkCheck');
   const diagOut = document.getElementById('networkCheckOut');
   function diagLine(parts) {

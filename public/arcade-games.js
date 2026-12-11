@@ -79,7 +79,7 @@
     running = false;
     if (titleEl) titleEl.textContent = catalogueEntry.title;
     setHud('พร้อมเล่น · ' + catalogueEntry.brief);
-    note('กด “เริ่มเล่น” เพื่อเปิดเซสชันกับเซิร์ฟเวอร์ แล้วเล่นจริง ' + catalogueEntry.seconds + ' วินาที');
+    note('กด “เริ่มเล่น” แล้วเล่นให้ครบ ' + catalogueEntry.seconds + ' วินาที');
     stage.replaceChildren();
     startBtn.disabled = false;
     submitBtn.disabled = true;
@@ -104,9 +104,9 @@
     const floor = (MIN_SESSION_SECONDS[current.id] || 15) * 1000;
     const wait = Math.max(0, openedAt + floor - Date.now());
     submitBtn.disabled = true;
-    note(wait > 0 ? `รอให้ครบเวลาขั้นต่ำของเซิร์ฟเวอร์อีก ${Math.ceil(wait / 1000)} วินาที…` : 'พร้อมส่งคะแนนแล้ว');
+    note(wait > 0 ? `รออีก ${Math.ceil(wait / 1000)} วินาที…` : 'พร้อมส่งคะแนนแล้ว');
     if (pending) clearTimeout(pending);
-    pending = setTimeout(() => { submitBtn.disabled = false; note('พร้อมส่งคะแนนแล้ว · เซิร์ฟเวอร์จะเป็นผู้ตัดสิน'); pending = null; }, wait);
+    pending = setTimeout(() => { submitBtn.disabled = false; note('พร้อมส่งคะแนนแล้ว'); pending = null; }, wait);
   }
 
   // ---- game implementations: each returns a stop function and calls addScore on real events ----
@@ -392,7 +392,7 @@
       return;
     }
     startBtn.disabled = true;
-    note('กำลังเปิดเซสชันกับเซิร์ฟเวอร์…');
+    note('กำลังเริ่มรอบเล่น…');
     try {
       const response = await fetch(`${cfg.supabaseUrl}/functions/v1/arcade-start-session`, {
         method: 'POST',
@@ -413,7 +413,7 @@
         return;
       }
       sessionId = payload?.sessionId;
-      if (!sessionId) { note('เซิร์ฟเวอร์ไม่ส่งรหัสเซสชันกลับมา', 'error'); startBtn.disabled = false; return; }
+      if (!sessionId) { note('เริ่มรอบเล่นไม่สำเร็จ กรุณาลองใหม่', 'error'); startBtn.disabled = false; return; }
     } catch {
       note('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');
       startBtn.disabled = false;
@@ -469,10 +469,10 @@
         return;
       }
       const status = payload?.status === 'pending_review' ? 'รอตรวจสอบ (ยังไม่ได้เหรียญ)' : String(payload?.status || 'รอตรวจสอบ');
-      note(`ส่งคะแนน ${score} แล้ว · สถานะจากเซิร์ฟเวอร์: ${status}`, 'ok');
+      note(`ส่งคะแนน ${score} แล้ว · สถานะ: ${status}`, 'ok');
       sessionId = null;
       const refreshed = await window.arcadeAuth?.reload?.();
-      if (refreshed) note(`ส่งคะแนน ${score} แล้ว · สถานะจากเซิร์ฟเวอร์: ${status} · ยอด CC อัปเดตแล้ว`, 'ok');
+      if (refreshed) note(`ส่งคะแนน ${score} แล้ว · สถานะ: ${status} · ยอด CC อัปเดตแล้ว`, 'ok');
       window.arcadeProgress?.refresh?.('missions');
     } catch {
       note('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');

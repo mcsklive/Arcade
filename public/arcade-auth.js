@@ -210,7 +210,7 @@
   }
   function resetWallet() {
     if (walletBalance) walletBalance.textContent = '— CC';
-    if (walletNote) walletNote.textContent = 'ต้องเข้าสู่ระบบเพื่อดูยอดที่ยืนยันจากเซิร์ฟเวอร์';
+    if (walletNote) walletNote.textContent = 'เข้าสู่ระบบเพื่อดูยอดคงเหลือของคุณ';
     if (walletHistory) walletHistory.innerHTML = walletHistoryDefault;
   }
   async function loadWallet(current) {
@@ -320,12 +320,12 @@
     playHistory.replaceChildren(make('h3', '', 'ประวัติการเล่นของฉัน'), make('p', 'muted', message));
   }
   async function loadPlayHistory(current) {
-    historyMessage('กำลังโหลดประวัติจากเซิร์ฟเวอร์…');
+    historyMessage('กำลังโหลดประวัติ…');
     try {
       const rows = await request(`/rest/v1/game_sessions?select=game_id,status,started_at,completed_at&player_id=eq.${encodeURIComponent(current.user.id)}&order=started_at.desc,id.desc&limit=20`, { token: current.access_token });
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(rows)) throw new Error('history-response');
-      historyMessage(rows.length ? '20 รายการล่าสุดหรือน้อยกว่า · อ่านอย่างเดียว · ไม่ใช่ผลคะแนนหรือการยืนยันรับเหรียญ' : 'ยังไม่มีประวัติการเล่นที่บันทึกบนเซิร์ฟเวอร์');
+      historyMessage(rows.length ? '20 รายการล่าสุด' : 'ยังไม่มีประวัติการเล่น');
       const labels = { active: 'เริ่มเซสชันแล้ว', completed: 'จบเซสชันแล้ว', expired: 'เซสชันหมดอายุ', abandoned: 'ยกเลิกเซสชัน' };
       const list = make('ul', 'list');
       list.style.cssText = 'list-style:none;padding:0';
@@ -401,12 +401,12 @@
       leaderboardMessage('ต้องเข้าสู่ระบบก่อน', 'ตารางคะแนนอ่านจากเซิร์ฟเวอร์และแสดงเฉพาะผู้เล่นที่เข้าสู่ระบบ · CC ไม่มีมูลค่าเป็นเงินจริง');
       return;
     }
-    leaderboardMessage('กำลังโหลดอันดับจริง…', 'อ่านข้อมูลอย่างเดียวจาก leaderboard snapshots');
+    leaderboardMessage('กำลังโหลดอันดับ…', 'อาจใช้เวลาสักครู่');
     try {
       const rows = await fetchSnapshots(period, current);
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(rows)) throw new Error('leaderboard-response');
-      if (!rows.length) { leaderboardMessage('ยังไม่มีคะแนนจัดอันดับในรอบนี้', 'ระบบยังไม่สร้าง snapshot จากคะแนนจริง · หน้านี้จะไม่แสดงอันดับตัวอย่าง'); return; }
+      if (!rows.length) { leaderboardMessage('ยังไม่มีคะแนนจัดอันดับในรอบนี้', 'กลับมาใหม่อีกครั้งเร็ว ๆ นี้'); return; }
       const ids = [...new Set(rows.map(row => row.player_id))];
       let cards = [];
       try {
@@ -416,13 +416,13 @@
       } catch { cards = await fallbackCards(ids, current); }
       if (session?.access_token !== current.access_token) return;
       const rawStart = rows[0]?.__periodStart || rows[0]?.period_start;
-      const periodLabel = rawStart ? `รอบ: ${new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }).format(new Date(rawStart))} (เวลาไทย) · อัปเดตทันทีหลังจบรอบ · อ่านอย่างเดียว` : 'รอบสะสม · อัปเดตทันทีหลังจบรอบ · อ่านอย่างเดียว';
+      const periodLabel = rawStart ? `รอบ: ${new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }).format(new Date(rawStart))} · อัปเดตหลังจบรอบ` : 'รอบสะสม · อัปเดตหลังจบรอบ';
       renderLeaderboardRows(rows, Array.isArray(cards) ? cards : [], periodLabel);
     } catch {
       if (session?.access_token === current.access_token) leaderboardMessage('โหลดตารางคะแนนไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ หน้านี้จะไม่แสดงตัวเลขหรืออันดับที่เดาจากฝั่งเบราว์เซอร์');
     }
   }
-  function resetLeaderboard() { leaderboardMessage('ต้องเข้าสู่ระบบก่อน', 'ตารางคะแนนแสดงอันดับจริงจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · ไม่มีการแสดงตัวเลขตัวอย่าง'); }
+  function resetLeaderboard() { leaderboardMessage('ต้องเข้าสู่ระบบก่อน', 'เข้าสู่ระบบเพื่อดูอันดับของคุณ'); }
   // Period tabs (underline style). "คะแนนเกมเดียว" stays disabled until real per-game data exists.
   leaderboardTabs.forEach((tab) => {
     const period = tab.dataset.tab;
@@ -485,7 +485,7 @@
   async function loadMissions(current) {
     if (!missionsPanel) return;
     if (!current?.access_token || !current.user?.id) {
-      missionsPanel.replaceChildren(signInPrompt('ภารกิจและความคืบหน้าของคุณอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบเท่านั้น · ไม่มีการบันทึกหรือให้เหรียญจากหน้านี้'));
+      missionsPanel.replaceChildren(signInPrompt('เข้าสู่ระบบเพื่อดูภารกิจของคุณ'));
       return;
     }
     try {
@@ -497,9 +497,9 @@
       if (!Array.isArray(missions)) throw new Error('missions-response');
       const progressByMission = new Map();
       if (Array.isArray(progressRows)) for (const row of progressRows) { if (!progressByMission.has(row.mission_id)) progressByMission.set(row.mission_id, row); }
-      if (!missions.length) { missionsPanel.replaceChildren(emptyState('compass', 'ยังไม่มีภารกิจที่ผู้ดูแลตั้งค่า', 'ภารกิจจริงจะแสดงที่นี่เมื่อเปิดใช้งาน · หน้านี้จะไม่สร้างภารกิจหรือมอบเหรียญเอง')); return; }
+      if (!missions.length) { missionsPanel.replaceChildren(emptyState('compass', 'ยังไม่มีภารกิจ', 'กลับมาใหม่อีกครั้งเร็ว ๆ นี้')); return; }
       const wrap = document.createElement('div');
-      wrap.append(make('h3', '', 'ภารกิจจากเซิร์ฟเวอร์'));
+      wrap.append(make('h3', '', 'ภารกิจในวันนี้'));
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       for (const m of missions) {
         const row = progressByMission.get(m.id);
@@ -521,17 +521,17 @@
         const row = progressByMission.get(m.id);
         return Boolean(row?.completed_at) || Number(row?.progress || 0) > 0;
       }).length);
-      wrap.append(list, make('p', 'muted', 'ความคืบหน้าคำนวณจากรอบที่ผ่านการตรวจสอบแล้วบนเซิร์ฟเวอร์ · รางวัลถูกโอนเข้า CC อัตโนมัติเมื่อสำเร็จ ไม่มีปุ่มรับรางวัลและกดรับซ้ำไม่ได้'));
+      wrap.append(list, make('p', 'muted', 'ทำสำเร็จแล้วได้ CC เข้ากระเป๋าอัตโนมัติ'));
       missionsPanel.replaceChildren(wrap);
     } catch {
       if (session?.access_token === current.access_token) missionsPanel.replaceChildren(emptyState('alert', 'โหลดภารกิจไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่ได้หมายความว่าไม่มีภารกิจ และไม่แสดงข้อมูลสมมติแทน'));
     }
   }
-  function resetMissions() { if (missionsPanel) missionsPanel.replaceChildren(signInPrompt('ภารกิจและความคืบหน้าของคุณอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบเท่านั้น')); }
+  function resetMissions() { if (missionsPanel) missionsPanel.replaceChildren(signInPrompt('เข้าสู่ระบบเพื่อดูภารกิจของคุณ')); }
 
   async function loadAchievements(current) {
     if (!achievementList) return;
-    if (!current?.access_token || !current.user?.id) { achievementList.replaceChildren(signInPrompt('ความสำเร็จและความคืบหน้าของคุณอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบเท่านั้น · ไม่มีป้าย “ปลดล็อกแล้ว” ปลอม')); return; }
+    if (!current?.access_token || !current.user?.id) { achievementList.replaceChildren(signInPrompt('เข้าสู่ระบบเพื่อดูความสำเร็จของคุณ')); return; }
     try {
       const [achievements, mine] = await Promise.all([
         request(`/rest/v1/achievements?select=id,title_th,description_th,icon,reward_cc,requirement&is_enabled=eq.true&order=created_at.asc&limit=100`, { token: current.access_token }),
@@ -540,7 +540,7 @@
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(achievements)) throw new Error('achievements-response');
       const mineMap = new Map(); if (Array.isArray(mine)) for (const row of mine) mineMap.set(row.achievement_id, row);
-      if (!achievements.length) { achievementList.replaceChildren(emptyState('medal', 'ยังไม่มีความสำเร็จที่ผู้ดูแลตั้งค่า', 'รายการจริงจะแสดงที่นี่เมื่อเปิดใช้งาน · หน้านี้จะไม่แสดงเป้าหมายจำลองเป็นของคุณ')); return; }
+      if (!achievements.length) { achievementList.replaceChildren(emptyState('medal', 'ยังไม่มีความสำเร็จ', 'กลับมาใหม่อีกครั้งเร็ว ๆ นี้')); return; }
       const nodes = [];
       for (const a of achievements) {
         const own = mineMap.get(a.id);
@@ -584,7 +584,7 @@
     return wrap;
   }
 
-  function resetAchievements() { if (achievementList) achievementList.replaceChildren(signInPrompt('ความสำเร็จและความคืบหน้าของคุณอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบเท่านั้น')); }
+  function resetAchievements() { if (achievementList) achievementList.replaceChildren(signInPrompt('เข้าสู่ระบบเพื่อดูความสำเร็จของคุณ')); }
 
   /* Redeem flow (2026-12-10). Confirming the dialog is the whole decision: the server debits CC and
      writes the redemption row already approved, so the reward is in the wallet straight away. There is
@@ -745,7 +745,7 @@
   }
   async function loadRewards(current) {
     if (!rewardCatalogPanel) return;
-    if (!current?.access_token || !current.user?.id) { rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), signInPrompt('รายการรางวัลจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · CC และยอดเหรียญจะแสดงหลังเข้าสู่ระบบ')); return; }
+    if (!current?.access_token || !current.user?.id) { rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), signInPrompt('เข้าสู่ระบบเพื่อดูรางวัลที่แลกได้')); return; }
     try {
       // One round trip for the catalogue, one for the player's own redemptions (so a used reward can
       // say so) and one for the ledger (the dialog shows what the balance becomes).
@@ -757,7 +757,7 @@
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(rewards)) throw new Error('rewards-response');
       const myBalance = Array.isArray(ledger) ? ledger.reduce((sum, row) => sum + Number(row.delta_cc || 0), 0) : null;
-      if (!rewards.length) { rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), emptyState('gift', 'ยังไม่มีรายการรางวัลที่ผู้ดูแลตั้งค่า', 'เมื่อผู้ดูแลเพิ่มรางวัลและเปิดใช้งาน รายการจริงจะแสดงที่นี่พร้อมปุ่มแลก')); return; }
+      if (!rewards.length) { rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), emptyState('gift', 'ยังไม่มีรางวัล', 'กลับมาใหม่อีกครั้งเร็ว ๆ นี้')); return; }
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       const now = Date.now();
       for (const reward of rewards) {
@@ -784,12 +784,12 @@
         list.append(item);
       }
       markRedeemed(list, mine, rewards);
-      rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), list, make('p', 'muted', 'ราคาและสต็อกมาจากฐานข้อมูลจริง · ยืนยันในหน้าต่างยืนยันแล้วระบบจะตัด CC และใส่รางวัลเข้ากระเป๋าทันที ไม่ต้องรออนุมัติ · แต่ละรางวัลแลกได้ 1 ครั้งต่อบัญชี · CC ไม่มีมูลค่าเป็นเงินจริง'));
+      rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), list, make('p', 'muted', 'ยืนยันแล้วจะตัด CC และใส่รางวัลเข้ากระเป๋าทันที'));
     } catch {
       if (session?.access_token === current.access_token) rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), emptyState('alert', 'โหลดร้านรางวัลไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงราคาหรือสต็อกสมมติแทน'));
     }
   }
-  function resetRewards() { if (rewardCatalogPanel) rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), signInPrompt('รายการรางวัลจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · CC และยอดเหรียญจะแสดงหลังเข้าสู่ระบบ')); }
+  function resetRewards() { if (rewardCatalogPanel) rewardCatalogPanel.replaceChildren(make('h3', '', 'ร้านรางวัล'), signInPrompt('เข้าสู่ระบบเพื่อดูรางวัลที่แลกได้')); }
 
   const REDEMPTION_LABELS = { pending: 'รอดำเนินการ (คำขอเก่า)', approved: 'แลกสำเร็จ · เข้ากระเป๋าแล้ว', ready_for_collection: 'พร้อมให้รับของแล้ว', collected: 'รับของแล้ว', rejected: 'ถูกยกเลิกและคืน CC', cancelled: 'ยกเลิกและคืน CC' };
   async function loadRedemptions(current) {
@@ -815,7 +815,7 @@
         item.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
         list.append(item);
       }
-      redemptionHistoryPanel.replaceChildren(make('h3', '', 'ของรางวัลในกระเป๋า'), list, make('p', 'muted', 'ทุกแถวคือรายการที่แลกสำเร็จแล้วและตัด CC ตามจริงจากเซิร์ฟเวอร์ · ไม่มีสถานะรออนุมัติ · CC ไม่มีมูลค่าเป็นเงินจริง'));
+      redemptionHistoryPanel.replaceChildren(make('h3', '', 'ของรางวัลในกระเป๋า'), list, make('p', 'muted', 'รางวัลที่แลกแล้วจะอยู่ในกระเป๋าทันที'));
     } catch {
       if (session?.access_token === current.access_token) redemptionHistoryPanel.replaceChildren(make('h3', '', 'ของรางวัลในกระเป๋า'), emptyState('alert', 'โหลดรายการรางวัลไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงข้อมูลสมมติแทน'));
     }
@@ -825,12 +825,12 @@
   const EVENT_LABELS = { scheduled: 'เร็ว ๆ นี้', active: 'กำลังจัด · เข้าร่วมผ่านศูนย์เกม', completed: 'จบแล้ว' };
   async function loadEvents(current) {
     if (!serverEventsList) return;
-    if (!current?.access_token || !current.user?.id) { serverEventsList.replaceChildren(signInPrompt('อีเวนต์ที่จัดตามกำหนดแสดงหลังเข้าสู่ระบบเท่านั้น · ยังไม่มีการเข้าร่วมหรือให้รางวัลจากหน้านี้')); return; }
+    if (!current?.access_token || !current.user?.id) { serverEventsList.replaceChildren(signInPrompt('เข้าสู่ระบบเพื่อดูอีเวนต์')); return; }
     try {
       const events = await request(`/rest/v1/arcade_events?select=id,title_th,description_th,status,starts_at,ends_at&status=in.(scheduled,active,completed)&order=starts_at.asc&limit=20`, { token: current.access_token });
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(events)) throw new Error('events-response');
-      if (!events.length) { serverEventsList.replaceChildren(emptyState('bell', 'ยังไม่มีอีเวนต์ที่ผู้ดูแลตั้งค่า', 'เมื่อมีอีเวนต์ scheduled/active/completed จะแสดงที่นี่พร้อมวันเวลาจริง')); return; }
+      if (!events.length) { serverEventsList.replaceChildren(emptyState('bell', 'ยังไม่มีอีเวนต์', 'กลับมาใหม่อีกครั้งเร็ว ๆ นี้')); return; }
       const list = make('ul', 'list'); list.style.cssText = 'list-style:none;padding:0';
       for (const ev of events) {
         const item = make('li', 'list-row');
@@ -845,7 +845,7 @@
       if (session?.access_token === current.access_token) serverEventsList.replaceChildren(emptyState('alert', 'โหลดอีเวนต์ไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงอีเวนต์สมมติแทน'));
     }
   }
-  function resetEvents() { if (serverEventsList) serverEventsList.replaceChildren(signInPrompt('อีเวนต์ที่จัดตามกำหนดแสดงหลังเข้าสู่ระบบเท่านั้น · ยังไม่มีการเข้าร่วมหรือให้รางวัลจากหน้านี้')); }
+  function resetEvents() { if (serverEventsList) serverEventsList.replaceChildren(signInPrompt('เข้าสู่ระบบเพื่อดูอีเวนต์')); }
 
   /* ---- Café (2026-12-10) ---------------------------------------------------------------------
      Drinks come from arcade_menu_items and every order goes through the arcade-order-drink Edge
@@ -919,7 +919,7 @@
   async function loadCafe(current) {
     if (!cafeMenuPanel) return;
     if (!current?.access_token || !current.user?.id) {
-      cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เมนู ราคา และโบนัสจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · ยังไม่มีการตัดเหรียญจากหน้านี้'));
+      cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เข้าสู่ระบบเพื่อดูเมนูและราคา'));
       if (cafeOrdersPanel) cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์และบัตรสะสมแก้วของคุณ'));
       return;
     }
@@ -935,7 +935,7 @@
       const pick = cafePickOfDay(items);
 
       if (!items.length) {
-        cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), emptyState('cup', 'ยังไม่มีเมนูที่เปิดขาย', 'ผู้ดูแลยังไม่ได้เปิดเมนู · หน้านี้จะไม่สร้างเมนูหรือราคาเอง'));
+        cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), emptyState('cup', 'ยังไม่มีเมนู', 'กลับมาใหม่อีกครั้งเร็ว ๆ นี้'));
       } else {
         const head = make('div', 'cafe-head');
         head.append(make('p', 'cafe-balance', typeof balance === 'number' ? `คงเหลือ ${nfTH.format(balance)} CC` : 'ยังอ่านยอดคงเหลือไม่ได้'));
@@ -966,14 +966,14 @@
         const parts = [make('h3', '', 'เมนูเครื่องดื่ม')];
         if (status) parts.push(cafeBoard(status));
         parts.push(head, list,
-          make('p', 'muted', 'ราคา โบนัส และยอดคงเหลือตัดสินที่เซิร์ฟเวอร์ทั้งหมด · แก้วแรกของวันรับโบนัสจากบาริสต้า · ทุกแก้วได้ทิปคืน · ครบ 10 แก้วฟรี 1 แก้ว · สั่งซ้ำได้ไม่จำกัด · CC ไม่มีมูลค่าเป็นเงินจริง'));
+          make('p', 'muted', 'แก้วแรกของวันรับโบนัสจากบาริสต้า · ทุกแก้วได้ทิปคืน · ครบ 10 แก้วฟรี 1 แก้ว · สั่งซ้ำได้ไม่จำกัด'));
         cafeMenuPanel.replaceChildren(...parts);
       }
 
       if (cafeOrdersPanel) {
         const mine = Array.isArray(orders) ? orders : [];
         if (!mine.length) {
-          cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), emptyState('receipt', 'ยังไม่มีออเดอร์', 'เมื่อคุณสั่งเครื่องดื่ม รายการและรหัสออเดอร์จะแสดงที่นี่'));
+          cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), emptyState('receipt', 'ยังไม่มีออเดอร์', 'สั่งเครื่องดื่มแล้วรายการจะแสดงที่นี่'));
         } else {
           const nameById = new Map(items.map(i => [i.id, i.name_th]));
           // The date-range control filters the rows already loaded for THIS player — it never
@@ -986,10 +986,10 @@
             return true;
           };
           const shown = mine.filter(inRange);
-          const total = `ดื่มมาแล้ว ${nfTH.format(Number(status?.cupsTotal || mine.length))} แก้ว · รายการอ่านจากฐานข้อมูล · ออเดอร์ตัด CC จากบัญชีของคุณแบบทันที`;
+          const total = `ดื่มมาแล้ว ${nfTH.format(Number(status?.cupsTotal || mine.length))} แก้ว`;
           if (!shown.length) {
             cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'),
-              emptyState('receipt', 'ไม่มีออเดอร์ในช่วงนี้', 'ช่วงวันที่ที่เลือกยังไม่มีรายการ · เลือก "ทุกวัน" เพื่อดูทั้งหมด'),
+              emptyState('receipt', 'ไม่มีออเดอร์ในช่วงนี้', 'เลือก "ทุกวัน" เพื่อดูทั้งหมด'),
               make('p', 'muted', total));
           } else {
             const ol = make('ul', 'list');
@@ -1151,7 +1151,7 @@
   }
 
   function resetCafe() {
-    if (cafeMenuPanel) cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เมนูและราคาจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · ยังไม่มีการตัดเหรียญจากหน้านี้'));
+    if (cafeMenuPanel) cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เข้าสู่ระบบเพื่อดูเมนูและราคา'));
     if (cafeOrdersPanel) cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์ของคุณ'));
   }
 
@@ -1329,7 +1329,7 @@
       const portrait = renderPortrait(identity.frame || profile?.frame, identity.avatar || profile?.avatar);
       const copy = document.createElement('div');
       copy.append(make('p', 'pf-name', profile?.nickname || 'ผู้เล่น Arcade'));
-      copy.append(make('p', 'pf-meta', 'ตัวอย่างการแสดงตัวของคุณบนตารางคะแนน'));
+      copy.append(make('p', 'pf-meta', 'ตัวอย่างบนตารางคะแนน'));
       preview.append(portrait, copy);
     }
     drawPreview();
@@ -1357,7 +1357,7 @@
       } catch (error) {
         const code = String(error?.message || '');
         setMessage(code.includes('ปลดล็อก') || code.includes('ไอคอน') || code.includes('กรอบ')
-          ? 'เซิร์ฟเวอร์ไม่อนุญาตรายการนี้ เพราะยังไม่เข้าเงื่อนไขปลดล็อก'
+          ? 'ยังไม่เข้าเงื่อนไขปลดล็อก'
           : friendlyError(error, 'profile'), 'error');
       } finally { busy = false; save.disabled = false; }
     });
@@ -1376,7 +1376,7 @@
     box.append(make('h3', '', 'สรุปของฉัน'));
     const stats = profile?.__stats;
     if (!stats) {
-      box.append(make('p', 'muted', 'ยังโหลดสถิติไม่ได้ในขณะนี้ · ระบบจะไม่แสดงตัวเลขที่เดาขึ้นเอง'));
+      box.append(make('p', 'muted', 'ยังโหลดสถิติไม่ได้ในขณะนี้'));
       return box;
     }
     const list = make('ul', 'pf-stats');

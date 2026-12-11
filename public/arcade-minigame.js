@@ -123,7 +123,7 @@
   startBtn.addEventListener('click', async () => {
     if (running) return;
     submitBtn.disabled = true;
-    note('กำลังเปิดเซสชันกับเซิร์ฟเวอร์…');
+    note('กำลังเริ่มรอบเล่น…');
     const session = (await freshSession()) || (await freshSession());
     if (!session) {
       note('ต้องเข้าสู่ระบบในแท็บนี้ก่อน (หน้าโปรไฟล์ของฉัน) จึงจะเริ่มเล่นแบบบันทึกคะแนนได้', 'error');
@@ -175,7 +175,7 @@
     }
     box.replaceChildren();
     const head = document.createElement('strong');
-    head.textContent = 'ดูผลที่ยืนยันจากเซิร์ฟเวอร์';
+    head.textContent = 'ดูผลของคุณ';
     const body = document.createElement('p');
     body.textContent = 'เหรียญที่ได้จะอยู่ในกระเป๋า และอันดับจะอัปเดตหลังระบบสรุปรอบถัดไป (ทุกวัน 10:10 น.)';
     const row = document.createElement('div');
@@ -207,11 +207,11 @@
       const result = await callFn('arcade-submit-score', session, { sessionId, score: taps, clientVersion: 'mini-v1' }, submitKey);
       const status = result?.status === 'pending_review' ? 'รอตรวจสอบ (ยังไม่ได้เหรียญ)' : String(result?.status || '');
       lastResult = { status, score: taps };
-      note(`ส่งคะแนนแล้ว · สถานะจากเซิร์ฟเวอร์: ${status}`, 'ok');
+      note(`ส่งคะแนนแล้ว · สถานะ: ${status}`, 'ok');
       sessionId = null;
       // The server owns the ledger; re-read it so the wallet/leaderboard on screen match reality.
       const refreshed = await window.arcadeAuth?.reload?.();
-      if (refreshed) note(`ส่งคะแนนแล้ว · สถานะจากเซิร์ฟเวอร์: ${status} · ยอด CC ในกระเป๋าอัปเดตแล้ว`, 'ok');
+      if (refreshed) note(`ส่งคะแนนแล้ว · สถานะ: ${status} · ยอด CC ในกระเป๋าอัปเดตแล้ว`, 'ok');
       // Re-check missions/achievements so newly completed goals pay out on the spot.
       window.arcadeProgress?.refresh?.('missions');
       showWalletShortcut();
