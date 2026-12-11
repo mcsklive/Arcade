@@ -1114,6 +1114,11 @@ body::after{
 }
 .snowfall{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;opacity:.55}
 .snowfall[hidden]{display:none}
+.snowfall.is-calm{opacity:.32}
+/* an explicit switch press beats the reduced-motion default: gentle drift, still readable */
+@media(prefers-reduced-motion:reduce){
+  .snowfall i{animation-duration:34s!important}
+}
 .snowfall i{
   position:absolute;top:-14px;border-radius:50%;background:#fff;
   animation-name:snowfall;animation-timing-function:linear;animation-iteration-count:infinite;
@@ -1183,7 +1188,9 @@ body::after{
   .to-top{right:14px;bottom:72px;width:42px;height:42px}
 }
 @media(prefers-reduced-motion:reduce){
-  .snowfall{display:none}
+  /* Snow stays available; it starts switched off and, if the visitor turns it on, falls slower
+     and dimmer instead of the layer being removed (a hidden layer made the switch a no-op). */
+  .snowfall{opacity:.32}
   .page-progress{transition:none}
   .to-top{transition:none}
   .coin-burst span{animation:none}
@@ -1510,8 +1517,9 @@ body::after{
 .staff-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
   border:1px solid var(--line-2);border-radius:var(--r-ctl);padding:12px 14px;background:var(--raised)}
 .staff-who{display:flex;align-items:center;gap:12px;min-width:0}
-.staff-avatar{display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border-radius:50%;
-  background:rgba(255,255,255,.06);border:1px solid var(--line-2);font-size:20px;line-height:1}
+.staff-avatar{display:grid;place-items:center;width:40px;height:40px;flex:0 0 auto;border-radius:50%;
+  background:rgba(255,255,255,.06);border:2px solid var(--line-2);color:var(--ink);line-height:1}
+.staff-avatar svg{width:20px;height:20px}
 .staff-names{display:flex;flex-direction:column;gap:2px;min-width:0}
 .staff-names strong{font-size:15px;color:var(--ink)}
 .staff-names small{font-size:14px;color:var(--ink-2)}
@@ -1813,7 +1821,7 @@ addEventListener('pointerdown', () => { delete document.documentElement.dataset.
 <script src="./arcade-progress.js" defer></script>
 <script src="./arcade-games.js" defer></script>
 <script src="./arcade-ui.js" defer></script>
-<script src="./arcade-play.js" defer>
+<script src="./arcade-play.js" defer></script>
 <script src="./arcade-delight.js" defer></script>
 <script src="./arcade-admin.js" defer></script>
 </body>

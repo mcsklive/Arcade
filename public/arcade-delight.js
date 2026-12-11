@@ -126,7 +126,13 @@
   const snow = document.createElement('div');
   snow.className = 'snowfall';
   snow.setAttribute('aria-hidden', 'true');
-  const FLAKES = reduced() ? 0 : 42;
+  // Flakes are always built: a reduced-motion visitor simply starts with snow off, and if they
+  // press the switch themselves the snow still has something to show (it used to build zero flakes,
+  // so the CSS `display:none` rule and an empty layer made the switch look broken in Safari).
+  // Reduced-motion flakes fall gently and dimmer instead of not existing at all.
+  const calm = reduced();
+  if (calm) snow.classList.add('is-calm');
+  const FLAKES = 42;
   for (let i = 0; i < FLAKES; i++) {
     const flake = document.createElement('i');
     const size = 3 + Math.random() * 4;
@@ -135,7 +141,7 @@
     flake.style.height = `${size.toFixed(1)}px`;
     flake.style.opacity = (0.35 + Math.random() * 0.45).toFixed(2);
     flake.style.setProperty('--drift', `${(Math.random() * 90 - 45).toFixed(0)}px`);
-    flake.style.animationDuration = `${(9 + Math.random() * 11).toFixed(1)}s`;
+    flake.style.animationDuration = `${(calm ? 26 + Math.random() * 18 : 9 + Math.random() * 11).toFixed(1)}s`;
     flake.style.animationDelay = `-${(Math.random() * 18).toFixed(1)}s`;
     snow.append(flake);
   }

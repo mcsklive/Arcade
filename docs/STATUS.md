@@ -750,3 +750,21 @@ Roles are now assignable from the site instead of the dashboard.
   by the database; unauthenticated call → 401; browser runs at 1440 dark, 1440 light, 390 dark with
   the entry hidden when signed out, self row locked, both changes saving with a confirmation toast,
   min font 14px, no horizontal overflow, no page errors.
+
+## Phase 11 fixes (2026-12-11, after the owner's first look)
+
+1. **`.snowfall`, the progress bar and the whole delight layer never loaded.** `arcade-play.js`
+   was referenced as `<script src="./arcade-play.js" defer>` with no closing `</script>`, so the
+   parser swallowed the next tag: `arcade-delight.js` was never a script element (it also dropped
+   `arcade-admin.js`). Everything after it still ran, which is why only the cosmetic layer looked
+   broken. Closed the tag in both HTML copies; `docs` note: every `arcade-*.js` reference must be a
+   complete tag pair — a missing `</script>` silently eats the following file.
+2. **Avatars/presets showing an emoji or a generic icon.** `profiles.avatar` holds an
+   `arcade_avatar_presets` key, but `presetIcon()` mapped a hand-written list of keys that went
+   stale (and `arcade-admin.js` printed the raw key as text). `presetIcon()` now asks
+   `arcadeIcons.names` and falls back to `user`; the admin row renders a real portrait with the
+   frame ring colour, matching the profile identity card.
+3. **Snow looked dead in Safari.** Reduced-motion built **zero** flakes and the CSS then hid the
+   layer outright, so pressing the switch could never show anything. Flakes are always built (42);
+   reduced-motion visitors still start with snow **off**, and if they switch it on it falls slowly
+   (34s, `!important` beats the global reduced-motion duration clamp) at 32% opacity.

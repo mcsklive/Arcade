@@ -58,7 +58,13 @@
     line.dataset.user = item.userId;
 
     const who = el('div', 'staff-who');
-    const avatar = el('span', 'staff-avatar', item.avatar || '');
+    // Same portrait as the profile identity card: preset icon inside its frame ring, so the
+    // admin sees exactly the avatar + frame the player picked (keys, not emoji).
+    const avatar = el('span', 'staff-avatar');
+    avatar.innerHTML = window.arcadeAuth?.presetIconFor?.(item.avatar) || window.arcadeIcons?.svg?.('user', 20) || '';
+    const ring = window.arcadeAuth?.frameRingFor?.(item.frame);
+    if (ring) { avatar.style.borderColor = ring; avatar.style.boxShadow = `0 0 0 3px ${ring}33`; }
+    avatar.setAttribute('aria-hidden', 'true');
     const names = el('div', 'staff-names');
     names.append(
       el('strong', '', item.nickname),

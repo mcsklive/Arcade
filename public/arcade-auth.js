@@ -1349,10 +1349,12 @@
     return h;
   }
   function presetIcon(key) {
-    const icons = { snowflake: 'snowflake', gift: 'gift', tree: 'tree', bell: 'bell', star: 'star', hat: 'hat',
-      antlers: 'antlers', glasses: 'glasses', trophy: 'trophy', medal: 'medal', cards: 'cards', wheel: 'wheel',
-      shield: 'shield', sparkle: 'sparkle' };
-    return I(icons[key] || 'user', 22);
+    // profiles.avatar holds an arcade_avatar_presets key, and every key is also an icon name in
+    // arcade-icons.js. Asking the icon set directly keeps one catalogue instead of two that can
+    // drift apart (a key added to the database used to fall back to the generic account icon).
+    const fallback = 'user';
+    if (!key) return I(fallback, 22);
+    return I(window.arcadeIcons?.names?.includes(key) ? key : fallback, 22);
   }
   function frameRing(frame) {
     const rings = { pine: '#6b8f5e', brass: '#b99a5b', trophy: '#d9b45c', five: '#7fa6c9', champion: '#c98b7f',
