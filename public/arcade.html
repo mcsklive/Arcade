@@ -1575,7 +1575,7 @@ body::after{
   document.getElementById('gameSearch').addEventListener('input',renderGames);
   renderGames();
   const pages=['home','games','missions','wallet','rewards','cafe','achievements','leaderboard','profile','staff','extras'];
-  function go(name){if(!pages.includes(name))return;window.arcadeGo=go;if(name!=='extras')stopCamera();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));history.replaceState(null,'',`#${name}`);document.getElementById('main').focus({preventScroll:true});
+  function go(name){if(!pages.includes(name))return;if(name!=='extras')stopCamera();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));history.replaceState(null,'',`#${name}`);document.getElementById('main').focus({preventScroll:true});
     // Keep the active tab visible: on phones the nav is a horizontal strip, and the later tabs
     // sit off-screen, so a tap on them (or a jump from a game result) left the highlight out of sight.
     document.querySelector('.nav-btn.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
