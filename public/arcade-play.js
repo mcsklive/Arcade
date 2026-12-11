@@ -223,21 +223,42 @@
     $$('[data-play-greeting]').forEach((node) => { node.textContent = line; });
   }
 
+  // Countdown to 25 December 00:00 Bangkok, ticking every second. Bangkok has no DST, so a
+  // fixed +07:00 offset is exact and keeps the maths free of browser-zone surprises.
+  const BKK_OFFSET = 7 * 3600 * 1000;
   function countdown() {
     const hosts = $$('[data-play-countdown]');
     if (!hosts.length) return;
-    const today = bangkok();
-    let year = today.year;
-    const christmas = { year, month: 12, day: 25 };
-    const utc = (d) => Date.UTC(d.year, d.month - 1, d.day);
-    if (utc(today) > utc(christmas)) christmas.year += 1;
-    const days = Math.round((utc(christmas) - utc(today)) / 86400000);
-    const label = days === 0 ? 'วันนี้คือวันคริสต์มาส' : `อีก ${days} วันถึงคริสต์มาส`;
-    hosts.forEach((host) => {
-      host.textContent = label;
-      host.dataset.days = String(days);
-      host.classList.toggle('is-today', days === 0);
-    });
+    const pad = (n) => String(Math.max(0, n)).padStart(2, '0');
+    let timer = 0;
+    const paint = () => {
+      const now = Date.now();
+      const shifted = new Date(now + BKK_OFFSET);
+      const year = shifted.getUTCFullYear();
+      let target = Date.UTC(year, 11, 25) - BKK_OFFSET;      // 25 Dec, 00:00 Bangkok
+      if (now >= target) target = Date.UTC(year + 1, 11, 25) - BKK_OFFSET;
+      const left = Math.max(0, target - now);
+      const days = Math.floor(left / 86400000);
+      const hours = Math.floor((left % 86400000) / 3600000);
+      const minutes = Math.floor((left % 3600000) / 60000);
+      const seconds = Math.floor((left % 60000) / 1000);
+      const values = { days: String(days), hours: pad(hours), minutes: pad(minutes), seconds: pad(seconds) };
+      hosts.forEach((host) => {
+        host.dataset.days = String(days);
+        host.classList.toggle('is-today', days === 0 && hours === 0 && minutes === 0);
+        Object.entries(values).forEach(([key, value]) => {
+          const cell = host.querySelector(`[data-cd="${key}"]`);
+          if (cell) cell.textContent = value;
+        });
+        // Fallback for any future plain chip: one readable line.
+        if (!host.querySelector('[data-cd]')) host.textContent = `อีก ${days} วันถึงคริสต์มาส`;
+      });
+    };
+    paint();
+    timer = setInterval(paint, 1000);
+    // A background tab does not need to burn cycles; repaint on return instead.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
+    addEventListener('pagehide', () => clearInterval(timer));
   }
 
   function liveClock() {

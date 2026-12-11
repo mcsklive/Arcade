@@ -1444,6 +1444,24 @@ body::after{
 /* the rail is only removed on the home page; a deep-linked page still needs a way back */
 :root[data-auth="out"] body:has(#page-home.active) .sidebar{display:none}
 :root[data-auth="out"] body:has(#page-home.active) .layout{grid-template-columns:minmax(0,1fr)}
+/* ---- countdown chip: replaces the old 'เทศกาลที่หก' eyebrow ---- */
+.eyebrow-countdown{
+  display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;
+  border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--glass);
+  font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink-2);font-weight:400;
+}
+.eyebrow-countdown .cd-label{color:var(--ink-3)}
+.eyebrow-countdown .cd-part{display:inline-flex;align-items:baseline;gap:4px}
+.eyebrow-countdown .cd-part b{
+  font-size:15px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;
+  min-width:1.4em;text-align:right;
+}
+.eyebrow-countdown .cd-part small{font-size:12.5px;color:var(--ink-3)}
+.eyebrow-countdown .neon-dot{flex:0 0 auto}
+@media(max-width:560px){
+  .eyebrow-countdown{gap:8px;padding:6px 12px}
+  .eyebrow-countdown .cd-part b{font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -1512,7 +1530,7 @@ body::after{
     <main class="main" id="main" tabindex="-1">
       <section class="page active" id="page-home" aria-labelledby="home-title">
         <div class="hero">
-          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow"><span class="neon-dot" aria-hidden="true"></span>เทศกาลที่หก · ธันวาคม</div><h1 id="home-title"><span class="line">เล่นเกมคริสต์มาส</span><span class="line line-2">กับเพื่อนร่วมงาน</span></h1><p>แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta hero-cta--in"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a><span class="hero-countdown" data-play-countdown>—</span></div><div class="hero-cta hero-cta--out"><a class="btn btn-primary" href="#profile" data-goto="profile">เข้าระบบ</a><button class="btn btn-secondary" type="button" id="heroDrawBtn">สุ่มภารกิจ</button><span class="hero-countdown" data-play-countdown>—</span></div><p class="hero-draw-line" id="heroDrawOut" aria-live="polite" hidden></p></div>
+          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow hero-countdown eyebrow-countdown" data-play-countdown role="timer" aria-live="off"><span class="neon-dot" aria-hidden="true"></span><span class="cd-label">ถึงคริสต์มาส</span><span class="cd-part"><b data-cd="days">—</b><small>วัน</small></span><span class="cd-part"><b data-cd="hours">—</b><small>ชั่วโมง</small></span><span class="cd-part"><b data-cd="minutes">—</b><small>นาที</small></span><span class="cd-part"><b data-cd="seconds">—</b><small>วินาที</small></span></div><h1 id="home-title"><span class="line">เล่นเกมคริสต์มาส</span><span class="line line-2">กับเพื่อนร่วมงาน</span></h1><p>แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta hero-cta--in"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a></div><div class="hero-cta hero-cta--out"><a class="btn btn-primary" href="#profile" data-goto="profile">เข้าระบบ</a><button class="btn btn-secondary" type="button" id="heroDrawBtn">สุ่มภารกิจ</button></div><p class="hero-draw-line" id="heroDrawOut" aria-live="polite" hidden></p></div>
           <div class="hero-art">
           <div class="map-stage" id="mapStage">
             <canvas aria-hidden="true"></canvas>
