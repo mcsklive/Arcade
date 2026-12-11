@@ -21,6 +21,7 @@
   const reduced = () => reducedQuery.matches;
 
   const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const icon = (name, size = 18) => window.arcadeIcons?.svg?.(name, size) || '';
   const toast = (message) => { if (typeof window.arcadeToast === 'function') window.arcadeToast(message); };
   const el = (tag, className, text) => {
@@ -219,14 +220,12 @@
   function greeting() {
     const hour = hourInBangkok();
     const line = hour < 5 ? 'ยังไม่นอนอีกเหรอ' : hour < 12 ? 'สวัสดีตอนเช้า' : hour < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
-    const target = $('[data-play-greeting]');
-    if (!target) return;
-    target.textContent = line;
+    $$('[data-play-greeting]').forEach((node) => { node.textContent = line; });
   }
 
   function countdown() {
-    const host = $('[data-play-countdown]');
-    if (!host) return;
+    const hosts = $$('[data-play-countdown]');
+    if (!hosts.length) return;
     const today = bangkok();
     let year = today.year;
     const christmas = { year, month: 12, day: 25 };
@@ -234,18 +233,21 @@
     if (utc(today) > utc(christmas)) christmas.year += 1;
     const days = Math.round((utc(christmas) - utc(today)) / 86400000);
     const label = days === 0 ? 'วันนี้คือวันคริสต์มาส' : `อีก ${days} วันถึงคริสต์มาส`;
-    host.textContent = label;
-    host.dataset.days = String(days);
-    if (days === 0) host.classList.add('is-today');
+    hosts.forEach((host) => {
+      host.textContent = label;
+      host.dataset.days = String(days);
+      host.classList.toggle('is-today', days === 0);
+    });
   }
 
   function liveClock() {
-    const host = $('[data-play-clock]');
-    if (!host) return;
+    const hosts = $$('[data-play-clock]');
+    if (!hosts.length) return;
     const paint = () => {
-      host.textContent = new Intl.DateTimeFormat('th-TH', {
+      const now = new Intl.DateTimeFormat('th-TH', {
         timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit',
       }).format(new Date());
+      hosts.forEach((host) => { host.textContent = now; });
     };
     paint();
     setInterval(paint, 20000);
@@ -255,7 +257,7 @@
   // One visit per Bangkok day, remembered on this device. Cosmetic only — no coins, no
   // server row, nothing that could be mistaken for a reward.
   function streak() {
-    const host = $('[data-play-streak]');
+    const hosts = $$('[data-play-streak]');
     const state = store.get('arcade-visit-streak', null) || { day: null, count: 0 };
     const today = bangkok();
     const stamp = bkkKey(today);
@@ -266,10 +268,13 @@
       state.day = stamp;
       store.set('arcade-visit-streak', state);
     }
-    if (!host) return;
+    if (!hosts.length) return;
     const count = Math.max(1, Number(state.count) || 1);
-    host.textContent = count === 1 ? 'มาเล่นวันแรก' : `มาเล่นติดกัน ${count} วัน`;
-    host.dataset.count = String(count);
+    const label = count === 1 ? 'มาเล่นวันแรก' : `มาเล่นติดกัน ${count} วัน`;
+    hosts.forEach((host) => {
+      host.textContent = label;
+      host.dataset.count = String(count);
+    });
   }
   function bkkKey(d) { return `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`; }
 
@@ -360,11 +365,19 @@
     'เลือกเพลงคริสต์มาสหนึ่งเพลงเปิดฟัง',
     'ยิ้มให้กล้องแล้วถ่ายรูปในตู้ถ่ายภาพ',
   ];
+  // One implementation, two buttons: the extras panel and the signed-out hero.
+  let lastDraw = -1;
+  const drawPairs = [];
   function luckyDraw() {
-    const button = $('#playDrawBtn');
-    const out = $('#playDrawOut');
-    if (!button || !out) return;
-    let last = -1;
+    const pairs = [
+      [$('#playDrawBtn'), $('#playDrawOut')],
+      [$('#heroDrawBtn'), $('#heroDrawOut')],
+    ].filter(([button, out]) => button && out);
+    if (!pairs.length) return;
+    for (const [button, out] of pairs) bindDraw(button, out);
+    drawPairs.push(...pairs);
+  }
+  function bindDraw(button, out) {
     button.addEventListener('click', () => {
       if (button.dataset.spinning === '1') return;
       button.dataset.spinning = '1';
@@ -375,8 +388,9 @@
         step += 1;
         if (step > 7) {
           clearInterval(spin);
-          last = (last + 1 + Math.floor(Math.random() * (DRAWS.length - 1))) % DRAWS.length;
-          out.textContent = DRAWS[last];
+          lastDraw = (lastDraw + 1 + Math.floor(Math.random() * (DRAWS.length - 1))) % DRAWS.length;
+          out.hidden = false;
+          out.textContent = DRAWS[lastDraw];
           out.classList.add('is-result');
           button.dataset.spinning = '0';
           button.disabled = false;
@@ -396,7 +410,7 @@
     streak: () => store.get('arcade-visit-streak', null),
     chime: (notes, ms) => chime(notes, ms),
     soundOn: () => audioOn,
-    countdownToChristmas: () => Number($('[data-play-countdown]')?.dataset.days || 0),
+    countdownToChristmas: () => Number($$('[data-play-countdown]')[0]?.dataset.days || 0),
   });
 
   const start = () => {

@@ -1353,16 +1353,7 @@ body::after{
   .panel-head .arc-picker-trigger{justify-content:space-between}
 }
 /* ---- home gate: sent to the profile page as soon as the session state is known ---- */
-.home-gate{display:none}
-:root[data-auth="out"] .home-gate{display:block}
 :root[data-auth="out"] .home-gated{display:none}
-.home-gate-card{
-  border:1px dashed var(--line-2);border-radius:var(--r-panel);background:var(--glass);
-  padding:26px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;
-}
-.home-gate-card h2{font-size:20px;margin:0;color:var(--ink)}
-.home-gate-card p{margin:0;color:var(--ink-3);font-size:14px;line-height:1.6;max-width:52ch}
-.home-gate-card .btn{margin-top:8px}
 /* ---- playful layer 2: pointer specks, confetti, hero meta, to-do pad ---- */
 .hero-meta{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -1437,6 +1428,22 @@ body::after{
   font-size:15px;color:var(--ink-2);min-height:62px;display:flex;align-items:center;
 }
 .play-draw-out.is-result{color:var(--ink);border-style:solid;border-color:var(--accent)}
+/* ---- signed-out home: the rail steps aside, the hero speaks for itself ---- */
+:root[data-auth="out"] .hero-cta--in{display:none}
+:root[data-auth="in"] .hero-cta--out{display:none}
+.hero-cta--out{align-items:center}
+.hero-draw-line{
+  margin:14px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2);
+  border-left:2px solid var(--accent);padding:2px 0 2px 12px;max-width:52ch;
+}
+.hero-draw-line[hidden]{display:none}
+@media(max-width:760px){
+  .hero-cta--out{width:100%}
+  .hero-cta--out .btn{flex:1 1 100%}
+}
+/* the rail is only removed on the home page; a deep-linked page still needs a way back */
+:root[data-auth="out"] body:has(#page-home.active) .sidebar{display:none}
+:root[data-auth="out"] body:has(#page-home.active) .layout{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -1505,7 +1512,7 @@ body::after{
     <main class="main" id="main" tabindex="-1">
       <section class="page active" id="page-home" aria-labelledby="home-title">
         <div class="hero">
-          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow"><span class="neon-dot" aria-hidden="true"></span>เทศกาลที่หก · ธันวาคม</div><h1 id="home-title"><span class="line">เล่นเกมคริสต์มาส</span><span class="line line-2">กับเพื่อนร่วมงาน</span></h1><p>แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a><span class="hero-countdown" data-play-countdown>—</span></div></div>
+          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow"><span class="neon-dot" aria-hidden="true"></span>เทศกาลที่หก · ธันวาคม</div><h1 id="home-title"><span class="line">เล่นเกมคริสต์มาส</span><span class="line line-2">กับเพื่อนร่วมงาน</span></h1><p>แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta hero-cta--in"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a><span class="hero-countdown" data-play-countdown>—</span></div><div class="hero-cta hero-cta--out"><a class="btn btn-primary" href="#profile" data-goto="profile">เข้าระบบ</a><button class="btn btn-secondary" type="button" id="heroDrawBtn">สุ่มภารกิจ</button><span class="hero-countdown" data-play-countdown>—</span></div><p class="hero-draw-line" id="heroDrawOut" aria-live="polite" hidden></p></div>
           <div class="hero-art">
           <div class="map-stage" id="mapStage">
             <canvas aria-hidden="true"></canvas>
@@ -1515,14 +1522,7 @@ body::after{
         </div>
         <!-- Everything under the hero is for signed-in players only; the gate is toggled by
              <html data-auth>. A signed-out visitor sees the hero and the rail, nothing else. -->
-        <div id="homeGate" class="home-gate" hidden>
-          <div class="home-gate-card">
-            <h2>เข้าสู่ระบบเพื่อดูเนื้อหาข้างใน</h2>
-            <p>ภารกิจ คะแนน และรางวัลของคุณจะแสดงที่นี่หลังเข้าสู่ระบบ</p>
-            <a class="btn btn-primary" href="#profile" data-goto="profile">เข้าสู่ระบบ</a>
-          </div>
-        </div>
-        <div class="home-gated" id="homeSignedIn">
+<div class="home-gated" id="homeSignedIn">
         <div class="service-banner"><div><strong>ยังไม่ได้เข้าสู่ระบบ</strong>เกมเล่นได้ทันที แต่การบันทึกคะแนนและการแลกเหรียญต้องใช้บัญชีที่ยืนยันแล้ว</div></div>
         <div class="section-head"><div><h2>สถานะของคุณ</h2></div><button class="text-link" type="button" data-goto="profile">เข้าสู่ระบบ</button></div>
         <div class="stats" aria-label="สถิติผู้เล่น"><div class="stat"><div class="stat-top">Christmas Coins</div><div class="stat-value">—</div><div class="stat-caption"></div></div><div class="stat"><div class="stat-top">คะแนนสะสม</div><div class="stat-value">—</div><div class="stat-caption"></div></div><div class="stat"><div class="stat-top">เกมที่เล่นแล้ว</div><div class="stat-value">—</div><div class="stat-caption"></div></div><div class="stat"><div class="stat-top">ความสำเร็จ</div><div class="stat-value">—</div><div class="stat-caption"></div></div></div>        <div class="dash-grid">
