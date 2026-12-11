@@ -389,6 +389,13 @@
   // One implementation, two buttons: the extras panel and the signed-out hero.
   let lastDraw = -1;
   const drawPairs = [];
+  // Sign-out lives in the signed-in hero, next to the other actions.
+  function signOutButton() {
+    $('#signedInSignOut')?.addEventListener('click', () => {
+      if (window.arcadeAuth?.signOut) window.arcadeAuth.signOut();
+    });
+  }
+
   function luckyDraw() {
     $('#heroDrawClose')?.addEventListener('click', closeHeroDraw);
     addEventListener('keydown', (event) => { if (event.key === 'Escape') closeHeroDraw(); });
@@ -459,6 +466,7 @@
     cursorSleigh();
     magneticButtons();
     luckyDraw();
+    signOutButton();
     greeting();
     countdown();
     liveClock();

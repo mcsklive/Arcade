@@ -14,6 +14,22 @@
   const css = document.createElement('style');
   css.textContent = `
     #arcadeAuthPanel{margin-top:14px}
+    /* the dialog copy of the form is outside #arcadeAuthPanel, so it carries the same rules */
+    .auth-box-dialog{display:block}
+    .auth-box-dialog .auth-title{margin:0 0 8px;color:var(--ink);font-size:15px;font-weight:500}
+    .auth-box-dialog .auth-copy,.auth-box-dialog .auth-note{color:var(--ink-2);line-height:1.65;font-size:14px;margin:0 0 16px}
+    .auth-box-dialog .auth-tabs{display:flex;gap:0;margin:0 0 16px;border-bottom:1px solid var(--line)}
+    .auth-box-dialog .auth-tab{border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-3);border-radius:0;padding:8px 14px;margin-bottom:-1px;cursor:pointer;font:inherit;font-size:14px}
+    .auth-box-dialog .auth-tab[aria-pressed="true"]{background:none;color:var(--ink);border-bottom-color:var(--accent)}
+    .auth-box-dialog .auth-field{display:grid;gap:6px;margin:14px 0;color:var(--ink-2);font-weight:500;font-size:14px}
+    .auth-box-dialog input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--line-2);border-radius:var(--r-ctl);padding:10px 12px;background:var(--raised);color:var(--ink);font:inherit;font-size:15px;font-weight:400}
+    .auth-box-dialog input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+    .auth-box-dialog .auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .auth-box-dialog .auth-privacy{font-size:13px;line-height:1.65;color:var(--ink-3);margin:0 0 12px}
+    .auth-box-dialog .auth-message{margin:12px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2)}
+    .auth-box-dialog .auth-message[data-kind="error"]{color:#b4453c}
+    .auth-box-dialog .auth-message[data-kind="success"]{color:var(--accent)}
+    [data-theme="dark"] .auth-box-dialog .auth-message[data-kind="error"]{color:#e8897f}
     #arcadeAuthPanel .auth-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,24px);box-shadow:none}
     #arcadeAuthPanel .auth-title{margin:0 0 8px;color:var(--ink);font-size:15px;font-weight:500}
     #arcadeAuthPanel .auth-copy,#arcadeAuthPanel .auth-note{color:var(--ink-2);line-height:1.65;font-size:15.5px;margin:0 0 16px}
@@ -121,7 +137,62 @@
       <p class="auth-message" id="arcadeAuthMessage" role="status" aria-live="polite"></p>
       <div id="arcadeSignedIn" hidden></div>
     </div>`;
+  // The sign-in box lives in a dialog now: the profile page keeps the card, and a signed-out
+  // visitor on the home page gets the same form as a pop-up instead of being routed away.
+  const dialog = document.createElement('dialog');
+  dialog.id = 'arcadeAuthDialog';
+  dialog.className = 'auth-dialog';
+  dialog.setAttribute('aria-labelledby', 'arcadeAuthDialogTitle');
+  const dialogBody = document.createElement('div');
+  dialogBody.className = 'auth-dialog-body';
+  const dialogClose = document.createElement('button');
+  dialogClose.type = 'button';
+  dialogClose.className = 'auth-dialog-close';
+  dialogClose.setAttribute('aria-label', 'ปิดหน้าต่างเข้าสู่ระบบ');
+  dialogClose.textContent = 'ปิด';
+  dialogClose.addEventListener('click', () => dialog.close());
+  dialog.append(dialogClose, dialogBody);
+  // Must sit on <body>: a modal dialog inside an inactive .page (display:none) cannot paint.
+  document.body.append(dialog);
+  // The real panel lives on the profile page (all the wiring below queries it there). The
+  // dialog gets a live copy: the sign-in form plus a light sign-up switch, so it can never
+  // run against a detached node or show a stale signed-in panel.
+  const dialogTitle = panel.querySelector('.auth-title');
+  if (dialogTitle) dialogTitle.id = 'arcadeAuthDialogTitle';
+  const dialogBox = panel.querySelector('.auth-box').cloneNode(true);
+  dialogBox.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+  dialogBox.classList.add('auth-box-dialog');
+  // place the panel back on the profile page and put the copy in the dialog
   profileCard.insertAdjacentElement('afterend', panel);
+  dialogBody.append(dialogBox);
+  // the copy's tabs switch between the two forms it already contains
+  // Tabs in the copy switch between 'เข้าสู่ระบบ' and 'สร้างบัญชี' (same fields, different
+  // button label); everything is handled by handleDialogSubmit below.
+  const dialogTabs = [...dialogBox.querySelectorAll('[data-mode]')];
+  let dialogMode = 'signin';
+  const dialogModeCopy = {
+    signin: { label: 'เข้าสู่ระบบ', note: '' },
+    signup: {
+      label: 'สร้างบัญชี',
+      note: 'สร้างบัญชีแล้วระบบจะส่งอีเมลยืนยันก่อนใช้งาน · รหัสผ่านอย่างน้อย 8 ตัวอักษร',
+    },
+  };
+  function paintDialogMode() {
+    dialogTabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.mode === dialogMode)));
+    const copy = dialogModeCopy[dialogMode];
+    const submit = dialogBox.querySelector('.btn-primary');
+    if (submit) submit.textContent = copy.label;
+    const note = dialogBox.querySelector('.auth-privacy');
+    if (note) { note.textContent = copy.note; note.hidden = !copy.note; }
+    const password = dialogBox.querySelector('input[name="password"]');
+    if (password) password.setAttribute('autocomplete', dialogMode === 'signup' ? 'new-password' : 'current-password');
+  }
+  function applyDialogMode(mode) {
+    dialogMode = mode === 'signup' ? 'signup' : 'signin';
+    paintDialogMode();
+  }
+  dialogTabs.forEach((tab) => tab.addEventListener('click', () => applyDialogMode(tab.dataset.mode)));
+  paintDialogMode();
 
   const form = panel.querySelector('#arcadeAuthForm');
   const emailInput = panel.querySelector('#arcadeAuthEmail');
@@ -137,6 +208,98 @@
   const walletNote = walletPage?.querySelector('.wallet-card .muted');
   const walletHistory = walletPage?.querySelector('.panel');
   const walletHistoryDefault = walletHistory?.innerHTML || '';
+
+  // ---- sign-in dialog ----------------------------------------------------
+  // Opened from the signed-out home page. On the profile page the same panel stays inline.
+  const dialogForm = dialogBox.querySelector('form');
+  const dialogNote = dialogBox.querySelector('.auth-message') || (() => {
+    const line = document.createElement('p');
+    line.className = 'auth-message';
+    line.setAttribute('role', 'status');
+    line.setAttribute('aria-live', 'polite');
+    dialogBox.append(line);
+    return line;
+  })();
+  function dialogMessage(text, kind = '') {
+    dialogNote.textContent = text || '';
+    dialogNote.dataset.kind = kind;
+  }
+  let dialogBusy = false;
+  dialogBox.querySelector('.auth-secondary')?.addEventListener('click', async () => {
+    const field = dialogForm?.elements.email;
+    const email = String(field?.value || '').trim();
+    if (!email) { dialogMessage('กรอกอีเมลที่ใช้สมัครก่อน แล้วกดลืมรหัสผ่านอีกครั้ง', 'error'); field?.focus(); return; }
+    if (dialogBusy) return;
+    dialogBusy = true;
+    dialogMessage('กำลังส่งลิงก์ตั้งรหัสผ่านใหม่…');
+    try {
+      await request(`/auth/v1/recover?redirect_to=${encodeURIComponent(originPath)}`, { method: 'POST', body: { email } });
+      dialogMessage('หากอีเมลนี้มีบัญชี ระบบจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้ โปรดตรวจกล่องจดหมายและโฟลเดอร์สแปม', 'success');
+    } catch (error) {
+      dialogMessage(friendlyError(error, 'recover'), 'error');
+    } finally {
+      dialogBusy = false;
+    }
+  });
+  dialogForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (dialogBusy) return;
+    const email = String(dialogForm.elements.email?.value || '').trim();
+    const password = String(dialogForm.elements.password?.value || '');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { dialogMessage('กรอกอีเมลให้ถูกต้อง', 'error'); return; }
+    if (password.length < 8) { dialogMessage('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร', 'error'); return; }
+    dialogBusy = true;
+    const submit = dialogForm.querySelector('.btn-primary');
+    if (submit) submit.disabled = true;
+    dialogMessage('กำลังดำเนินการ…');
+    try {
+      if (dialogMode === 'signup') {
+        const payload = await request('/auth/v1/signup', { method: 'POST', body: { email, password } });
+        if (payload?.access_token && payload?.refresh_token) {
+          saveSession({ access_token: payload.access_token, refresh_token: payload.refresh_token, expires_at: Date.now() + Number(payload.expires_in || 3600) * 1000, user: payload.user });
+          await loadProfile(session);
+        } else {
+          dialogMessage('สร้างบัญชีแล้ว · โปรดตรวจอีเมลเพื่อยืนยันก่อนเข้าสู่ระบบ', 'success');
+        }
+      } else {
+        const payload = await request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+        if (!payload?.access_token) throw new Error('no-token');
+        saveSession({ access_token: payload.access_token, refresh_token: payload.refresh_token, expires_at: Date.now() + Number(payload.expires_in || 3600) * 1000, user: payload.user });
+        dialogForm.reset();
+        await loadProfile(session);
+        closeAuthDialog();
+      }
+    } catch (error) {
+      dialogMessage(friendlyError(error, 'signin'), 'error');
+    } finally {
+      dialogBusy = false;
+      if (submit) submit.disabled = false;
+    }
+  });
+
+  function openAuthDialog(mode) {
+    dialogMessage('');
+    if (mode) applyDialogMode(mode);
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+    dialogBox.querySelector('input[name="email"]')?.focus({ preventScroll: true });
+  }
+  function closeAuthDialog() {
+    if (dialog.open) dialog.close(); else dialog.removeAttribute('open');
+  }
+  document.querySelectorAll('[data-auth-open]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      openAuthDialog(button.dataset.authMode || 'signin');
+    });
+  });
+  dialog.addEventListener('click', (event) => { if (event.target === dialog) closeAuthDialog(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dialog.open) closeAuthDialog();
+  });
 
   // ---- home gate ---------------------------------------------------------
   // The home page shows the hero and the rail only while signed out: the dashboard lives
@@ -1440,6 +1603,7 @@
   }
   function renderSignedIn(profile, user) {
     markAuth(true);
+    closeAuthDialog();
     clearIdentityPanels();
     profileCard.replaceChildren();
     const avatarKey = profile?.avatar || 'snowflake';
@@ -1702,6 +1866,8 @@
       if (!current?.access_token) return false;
       try { await loadProfile(current); return true; } catch { return false; }
     },
+    signOut() { return signOut(); },
+    openSignIn(mode) { openAuthDialog(mode || 'signin'); },
     getSession() {
       if (!session?.access_token || !session?.user?.id) return null;
       return { access_token: session.access_token, refresh_token: session.refresh_token, expires_at: session.expires_at, user: { id: session.user.id } };

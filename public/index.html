@@ -1481,6 +1481,29 @@ body::after{
 /* the display switches (theme / snow / sound, with the connection dot) are for signed-in
    players only — the signed-out home has no rail and no switches */
 :root[data-auth="out"] .feature-bar{display:none}
+/* ---- sign-in dialog: the profile page's auth panel, shown as a pop-up on home ---- */
+.auth-dialog{
+  border:1px solid var(--line-2);border-radius:var(--r-panel);background:var(--card);
+  color:var(--ink);padding:0;width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 48px);
+  box-shadow:var(--shadow);overflow:auto;
+}
+.auth-dialog::backdrop{background:rgba(22,32,20,.42);backdrop-filter:blur(3px)}
+.auth-dialog-body{padding:22px}
+.auth-dialog .auth-box{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+.auth-dialog-close{
+  position:absolute;top:10px;right:10px;border:1px solid var(--line);background:var(--card);
+  color:var(--ink-2);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;
+}
+.auth-dialog-close:hover{background:var(--raised);color:var(--ink)}
+[data-theme="light"] .auth-dialog::backdrop{background:rgba(40,32,22,.28)}
+/* when the dialog is closed the panel still exists inside it; no page-level layout impact */
+.auth-dialog:not([open]){display:none}
+/* the dialog's secondary action uses the plain secondary look, not the raw UA button */
+.auth-box-dialog .auth-secondary{
+  border:1px solid var(--line-2);background:transparent;color:var(--ink-2);
+  border-radius:var(--r-ctl);padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;
+}
+.auth-box-dialog .auth-secondary:hover{background:var(--raised);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1550,7 +1573,7 @@ body::after{
       <section class="page active" id="page-home" aria-labelledby="home-title">
         <div class="hero">
           <div class="hero-draw-overlay" id="heroDrawOut" hidden role="status" aria-live="polite"><div class="hero-draw-card"><span class="hero-draw-kicker">ภารกิจที่สุ่มได้</span><p class="hero-draw-text" data-draw-text></p><button class="hero-draw-close" type="button" id="heroDrawClose">ปิด</button></div></div>
-          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow hero-countdown eyebrow-countdown" data-play-countdown role="timer" aria-live="off"><span class="neon-dot" aria-hidden="true"></span><span class="cd-label">ถึงคริสต์มาส</span><span class="cd-part"><b data-cd="days">—</b><small>วัน</small></span><span class="cd-part"><b data-cd="hours">—</b><small>ชั่วโมง</small></span><span class="cd-part"><b data-cd="minutes">—</b><small>นาที</small></span><span class="cd-part"><b data-cd="seconds">—</b><small>วินาที</small></span></div><h1 id="home-title"><span class="line">เล่นเกมคริสต์มาส</span><span class="line line-2">กับเพื่อนร่วมงาน</span></h1><p>แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta hero-cta--in"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a></div><div class="hero-cta hero-cta--out"><a class="btn btn-primary" href="#profile" data-goto="profile">เข้าระบบ</a><button class="btn btn-secondary" type="button" id="heroDrawBtn">สุ่มภารกิจ</button></div></div>
+          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow hero-countdown eyebrow-countdown" data-play-countdown role="timer" aria-live="off"><span class="neon-dot" aria-hidden="true"></span><span class="cd-label">ถึงคริสต์มาส</span><span class="cd-part"><b data-cd="days">—</b><small>วัน</small></span><span class="cd-part"><b data-cd="hours">—</b><small>ชั่วโมง</small></span><span class="cd-part"><b data-cd="minutes">—</b><small>นาที</small></span><span class="cd-part"><b data-cd="seconds">—</b><small>วินาที</small></span></div><h1 id="home-title"><span class="line">เล่นเกมคริสต์มาส</span><span class="line line-2">กับเพื่อนร่วมงาน</span></h1><p>แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta hero-cta--in"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a></div><div class="hero-cta hero-cta--out"><button class="btn btn-primary" type="button" data-auth-open data-auth-mode="signin" aria-haspopup="dialog">เข้าระบบ</button><button class="btn btn-secondary" type="button" id="heroDrawBtn">สุ่มภารกิจ</button><button class="btn btn-secondary" type="button" id="signedInSignOut">ออกจากระบบ</button></div></div>
           <div class="hero-art">
           <div class="map-stage" id="mapStage">
             <canvas aria-hidden="true"></canvas>
