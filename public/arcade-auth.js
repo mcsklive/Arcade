@@ -138,6 +138,27 @@
   const walletHistory = walletPage?.querySelector('.panel');
   const walletHistoryDefault = walletHistory?.innerHTML || '';
 
+  // ---- home gate ---------------------------------------------------------
+  // The home page shows the hero and the rail only. As soon as we know the visitor is not
+  // signed in, they are taken to the profile page to sign in; if they come back, the gate
+  // tells them why. `data-auth` is set by every render path so the markup can stay static.
+  const root = document.documentElement;
+  const GATE_SEEN = 'arcade-home-gate';
+  let sentToProfile = false;
+  function markAuth(signedIn) {
+    root.dataset.auth = signedIn ? 'in' : 'out';
+  }
+  function gateHome() {
+    if (session?.access_token) return;
+    if (sentToProfile) { root.dataset.authSeen = '1'; return; }
+    sentToProfile = true;
+    root.dataset.authSeen = '1';
+    const go = window.arcadeGo;
+    if (document.getElementById('page-home')?.classList.contains('active')) {
+      if (typeof go === 'function') go('profile'); else showProfilePage();
+    }
+  }
+
   const listeners = new Set();
   function notifyDataChanged(kind) {
     for (const fn of listeners) { try { fn(kind); } catch { /* listener errors must never break auth */ } }
@@ -1408,6 +1429,7 @@
     }
   }
   function renderSignedOut() {
+    markAuth(false);
     clearIdentityPanels();
     resetWallet();
     resetLeaderboard();
@@ -1427,6 +1449,7 @@
     setMode(mode);
   }
   function renderSignedIn(profile, user) {
+    markAuth(true);
     clearIdentityPanels();
     profileCard.replaceChildren();
     const avatarKey = profile?.avatar || 'snowflake';
@@ -1673,6 +1696,7 @@
   });
 
   renderSignedOut();
+  gateHome();
   // Read-only hook for sibling scripts. Exposes the live in-memory session (which also
   // works when the browser blocks sessionStorage) plus a refresh helper. No writes.
   window.arcadeAuth = Object.freeze({

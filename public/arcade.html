@@ -1352,6 +1352,17 @@ body::after{
   .panel-head .arc-picker,.panel-head .arc-picker-trigger{width:100%}
   .panel-head .arc-picker-trigger{justify-content:space-between}
 }
+/* ---- home gate: sent to the profile page as soon as the session state is known ---- */
+.home-gate{display:none}
+:root[data-auth="out"] .home-gate{display:block}
+:root[data-auth="out"] .home-gated{display:none}
+.home-gate-card{
+  border:1px dashed var(--line-2);border-radius:var(--r-panel);background:var(--glass);
+  padding:26px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+}
+.home-gate-card h2{font-size:20px;margin:0;color:var(--ink)}
+.home-gate-card p{margin:0;color:var(--ink-3);font-size:14px;line-height:1.6;max-width:52ch}
+.home-gate-card .btn{margin-top:8px}
 </style>
 </head>
 <body>
@@ -1428,6 +1439,16 @@ body::after{
           </div>
         </div>
         </div>
+        <!-- Everything under the hero is for signed-in players only; the gate is toggled by
+             <html data-auth>. A signed-out visitor sees the hero and the rail, nothing else. -->
+        <div id="homeGate" class="home-gate" hidden>
+          <div class="home-gate-card">
+            <h2>เข้าสู่ระบบเพื่อดูเนื้อหาข้างใน</h2>
+            <p>ภารกิจ คะแนน และรางวัลของคุณจะแสดงที่นี่หลังเข้าสู่ระบบ</p>
+            <a class="btn btn-primary" href="#profile" data-goto="profile">เข้าสู่ระบบ</a>
+          </div>
+        </div>
+        <div class="home-gated" id="homeSignedIn">
         <div class="service-banner"><div><strong>ยังไม่ได้เข้าสู่ระบบ</strong>เกมเล่นได้ทันที แต่การบันทึกคะแนนและการแลกเหรียญต้องใช้บัญชีที่ยืนยันแล้ว</div></div>
         <div class="section-head"><div><h2>สถานะของคุณ</h2></div><button class="text-link" type="button" data-goto="profile">เข้าสู่ระบบ</button></div>
         <div class="stats" aria-label="สถิติผู้เล่น"><div class="stat"><div class="stat-top">Christmas Coins</div><div class="stat-value">—</div><div class="stat-caption"></div></div><div class="stat"><div class="stat-top">คะแนนสะสม</div><div class="stat-value">—</div><div class="stat-caption"></div></div><div class="stat"><div class="stat-top">เกมที่เล่นแล้ว</div><div class="stat-value">—</div><div class="stat-caption"></div></div><div class="stat"><div class="stat-top">ความสำเร็จ</div><div class="stat-value">—</div><div class="stat-caption"></div></div></div>        <div class="dash-grid">
@@ -1436,6 +1457,7 @@ body::after{
         </div>
         <div class="section-head"><div><h2>เกมที่เล่นได้เลย</h2><p>เล่นได้ทันที แต่ต้องเข้าสู่ระบบก่อนจึงจะบันทึกคะแนน</p></div><button class="text-link" type="button" data-goto="games">ดูทั้งแปดเกม</button></div>
         <div class="game-grid" id="featuredGrid"></div>
+        </div>
       </section>
 
       <section class="page" id="page-games" aria-labelledby="games-title">
@@ -1553,7 +1575,7 @@ body::after{
   document.getElementById('gameSearch').addEventListener('input',renderGames);
   renderGames();
   const pages=['home','games','missions','wallet','rewards','cafe','achievements','leaderboard','profile','staff','extras'];
-  function go(name){if(!pages.includes(name))return;if(name!=='extras')stopCamera();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));history.replaceState(null,'',`#${name}`);document.getElementById('main').focus({preventScroll:true});
+  function go(name){if(!pages.includes(name))return;window.arcadeGo=go;if(name!=='extras')stopCamera();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));history.replaceState(null,'',`#${name}`);document.getElementById('main').focus({preventScroll:true});
     // Keep the active tab visible: on phones the nav is a horizontal strip, and the later tabs
     // sit off-screen, so a tap on them (or a jump from a game result) left the highlight out of sight.
     document.querySelector('.nav-btn.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
