@@ -615,3 +615,12 @@ which adds a confirmation step inside the signed-in profile page.
 Verified in Playwright at 1440/390, light/dark: the button renders with the Google mark, the click shows
 the honest provider-not-enabled note, no page errors, contrast 14.9:1 (button), 9.9:1 (note), 6.8:1
 (divider). Also fixed while testing: the light-theme error text was 4.12:1, now 5.72:1.
+
+## Google sign-in — cancelled by the owner (2026-12-11)
+
+The owner decided not to use a Google provider. Everything from the previous entry was removed the
+same day: the button markup, its styles, the `/auth/v1/settings` probe, the hand-off to
+`/auth/v1/authorize`, and the Google-specific callback copy. `public/arcade-auth.js` now contains no
+occurrence of "google" at all and the sign-in panel is back to email + password only.
+Kept from that pass because it is a general fix: the light-theme auth error text colour (4.12:1 → 5.72:1).
+No auth provider was ever enabled in Supabase, so nothing had to be rolled back on the server side.
