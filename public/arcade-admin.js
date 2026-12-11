@@ -1,15 +1,24 @@
-/* Christmas Office Arcade 2026 — staff redemption queue (phase 10).
-   Visible only to accounts whose profile role is admin; the server enforces that too, this module
-   just hides the panel. Decisions go through arcade-admin-rewards, which writes the audit log.
-   Coins were already debited when the request was created, so "reject" refunds via the server. */
+/* Christmas Office Arcade 2026 — account access management (phase 11).
+   The "ผู้ดูแล" page lets an admin set each account's role ('player' | 'admin') and account status
+   ('active' | 'suspended') without opening the dashboard. The server is the gate: the JWT's
+   profile must be an active admin, arcade-admin-players re-checks it, and
+   arcade_admin_set_player_access() checks a third time inside Postgres, refuses self-changes,
+   refuses removing the last active admin, and writes admin_audit_logs for every change.
+   This module only paints the list and sends the change; nothing here can grant rights. */
 (() => {
   'use strict';
   const cfg = window.ARCADE_CONFIG;
-  const panel = document.getElementById('staffQueuePanel');
-  if (!cfg?.supabaseUrl || !panel) return;
+  const panel = document.getElementById('staffPlayersPanel');
+  const nav = document.getElementById('staffNav');
+  if (!cfg?.supabaseUrl || !panel || !nav) return;
 
   const STORE = 'christmasArcadeAuth.v1';
+  const ENDPOINT = `${cfg.supabaseUrl}/functions/v1/arcade-admin-players`;
+  const ROLE_LABEL = { player: 'ผู้เล่น', admin: 'ผู้ดูแล' };
+  const STATUS_LABEL = { active: 'ใช้งานได้', suspended: 'ระงับการใช้งาน' };
   let loading = false;
+  let busy = false;
+  let state = { items: [], mine: null };
 
   function session() {
     const live = window.arcadeAuth?.getSession?.();
@@ -27,62 +36,136 @@
     return node;
   }
 
-  function render(message, kind) {
-    panel.replaceChildren(el('h3', '', 'คำขอที่รออนุมัติ'));
-    if (message) {
-      const note = el('p', kind === 'error' ? 'session-note' : 'sub', message);
-      if (kind) note.dataset.kind = kind;
-      panel.append(note);
+  function showNav(show) {
+    nav.hidden = !show;
+    if (!show && document.querySelector('.nav-btn.active') === nav) {
+      document.querySelector('.nav-btn[data-page="home"]')?.click();
     }
   }
 
-  const LABELS = {
-    pending: 'รออนุมัติ',
-    approved: 'อนุมัติแล้ว',
-    ready_for_collection: 'พร้อมรับของ',
-    collected: 'รับของแล้ว',
-    rejected: 'ไม่อนุมัติ (คืน CC แล้ว)',
-    cancelled: 'ยกเลิก (คืน CC แล้ว)',
-  };
+  function formatter() {
+    return new Intl.NumberFormat('th-TH');
+  }
+
+  function message(text, kind) {
+    const note = el('p', 'staff-note', text);
+    note.dataset.kind = kind || 'info';
+    return note;
+  }
 
   function row(item) {
-    const li = el('li', 'list-row');
-    li.style.flexWrap = 'wrap';
-    const icon = el('span', 'list-icon'); icon.innerHTML = window.arcadeIcons ? window.arcadeIcons.svg('user', 18) : '';
-    const copy = el('div', 'list-copy');
-    copy.append(
-      el('strong', '', `${item.reward_name} · ${item.reference_code}`),
-      el('small', '', `${item.nickname} · ${new Intl.NumberFormat('th-TH').format(Number(item.coin_cost))} CC · ขอเมื่อ ${new Intl.DateTimeFormat('th-TH', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(new Date(item.requested_at))}`),
+    const line = el('li', 'staff-row');
+    line.dataset.user = item.userId;
+
+    const who = el('div', 'staff-who');
+    const avatar = el('span', 'staff-avatar', item.avatar || '');
+    const names = el('div', 'staff-names');
+    names.append(
+      el('strong', '', item.nickname),
+      el('small', '', `${formatter().format(item.balance)} CC · เข้าร่วม ${new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }).format(new Date(item.createdAt))}`),
     );
-    const badge = el('span', 'locked', LABELS[item.status] || item.status);
-    const actions = el('div');
-    actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-left:auto';
-    if (item.status === 'pending' || item.status === 'approved') {
-      const next = item.status === 'pending' ? 'approved' : 'ready_for_collection';
-      const nextLabel = item.status === 'pending' ? 'อนุมัติ' : 'พร้อมรับของ';
-      const ok = el('button', 'btn btn-primary', nextLabel);
-      ok.type = 'button';
-      ok.addEventListener('click', () => decide(item, next, ok));
-      actions.append(ok);
+    if (item.isSelf) names.append(el('span', 'staff-tag', 'บัญชีของคุณ'));
+    who.append(avatar, names);
+
+    const controls = el('div', 'staff-controls');
+
+    const roleGroup = el('div', 'staff-field');
+    const roleId = `staff-role-${item.userId}`;
+    roleGroup.append(el('label', '', 'บทบาท'));
+    const roleSelect = el('select', 'staff-select');
+    roleSelect.id = roleId;
+    roleGroup.firstChild.setAttribute('for', roleId);
+    for (const value of ['player', 'admin']) {
+      const option = el('option', '', ROLE_LABEL[value]);
+      option.value = value;
+      option.selected = item.role === value;
+      roleSelect.append(option);
     }
-    if (item.status !== 'cancelled' && item.status !== 'rejected') {
-      const no = el('button', 'btn btn-secondary', 'ไม่อนุมัติ + คืน CC');
-      no.type = 'button';
-      no.addEventListener('click', () => decide(item, 'rejected', no));
-      actions.append(no);
+    roleGroup.append(roleSelect);
+
+    const statusGroup = el('div', 'staff-field');
+    const statusId = `staff-status-${item.userId}`;
+    statusGroup.append(el('label', '', 'สถานะบัญชี'));
+    const statusSelect = el('select', 'staff-select');
+    statusSelect.id = statusId;
+    statusGroup.firstChild.setAttribute('for', statusId);
+    for (const value of ['active', 'suspended']) {
+      const option = el('option', '', STATUS_LABEL[value]);
+      option.value = value;
+      option.selected = item.accountStatus === value;
+      statusSelect.append(option);
     }
-    li.append(icon, copy, badge, actions);
-    return li;
+    statusGroup.append(statusSelect);
+
+    const apply = el('button', 'btn btn-primary staff-apply', 'บันทึก');
+    apply.type = 'button';
+    apply.disabled = true;
+
+    const lockNote = el('p', 'staff-lock');
+    if (item.isSelf) {
+      // Self-changes are refused server-side; make that visible instead of failing on click.
+      roleSelect.disabled = true;
+      statusSelect.disabled = true;
+      lockNote.textContent = 'เปลี่ยนสิทธิ์ของบัญชีตัวเองไม่ได้';
+    }
+
+    const markDirty = () => {
+      const dirty = roleSelect.value !== item.role || statusSelect.value !== item.accountStatus;
+      apply.disabled = !dirty || item.isSelf || busy;
+    };
+    roleSelect.addEventListener('change', markDirty);
+    statusSelect.addEventListener('change', markDirty);
+    apply.addEventListener('click', () => save(item, roleSelect, statusSelect, apply, line));
+
+    if (!item.isSelf) controls.append(roleGroup, statusGroup, apply);
+    else controls.append(roleGroup, statusGroup);
+    if (lockNote.textContent) controls.append(lockNote);
+
+    line.append(who, controls);
+    return line;
   }
 
-  async function decide(item, decision, button) {
-    const verb = decision === 'rejected' ? 'ไม่อนุมัติและคืน CC ให้ผู้เล่น' : `ตั้งสถานะเป็น “${LABELS[decision]}”`;
-    if (!window.confirm(`${verb}\n\n${item.reward_name} · ${item.nickname} · ${item.reference_code}`)) return;
+  function paint() {
+    panel.replaceChildren(el('h3', '', 'รายชื่อบัญชี'));
+    const items = state.items;
+    if (!items.length) {
+      const empty = el('div', 'empty-state');
+      empty.append(el('div', 'empty-ico'), el('strong', '', 'ยังไม่มีบัญชีในระบบ'), el('p', '', 'บัญชีจะปรากฏที่นี่หลังมีผู้สร้างโปรไฟล์'));
+      panel.append(empty);
+      return;
+    }
+    const admins = items.filter(i => i.role === 'admin' && i.accountStatus === 'active').length;
+    panel.append(el('p', 'sub', `${items.length} บัญชี · ผู้ดูแลที่ใช้งานได้ ${admins} คน`));
+
+    const list = el('ul', 'staff-list');
+    for (const item of items) list.append(row(item));
+    panel.append(list, el('p', 'staff-foot', 'ทุกการเปลี่ยนสิทธิ์ถูกบันทึกในประวัติผู้ดูแล (admin_audit_logs) · ระงับบัญชี = ผู้เล่นคนนั้นเข้าใช้งานส่วนที่ต้องล็อกอินไม่ได้อีก · ต้องเหลือผู้ดูแลที่ใช้งานได้อย่างน้อยหนึ่งคนเสมอ'));
+  }
+
+  async function save(item, roleSelect, statusSelect, button, line) {
+    if (busy) return;
+    const nextRole = roleSelect.value;
+    const nextStatus = statusSelect.value;
+    const changes = [];
+    if (nextRole !== item.role) changes.push(`บทบาท ${ROLE_LABEL[item.role]} → ${ROLE_LABEL[nextRole]}`);
+    if (nextStatus !== item.accountStatus) changes.push(`สถานะ ${STATUS_LABEL[item.accountStatus]} → ${STATUS_LABEL[nextStatus]}`);
+    if (!changes.length) return;
+    if (nextStatus === 'suspended' && !window.confirm(`ระงับบัญชี ${item.nickname}?\n\n${changes.join('\n')}\n\nผู้เล่นจะเข้าใช้งานส่วนที่ต้องล็อกอินไม่ได้จนกว่าจะเปิดใช้งานอีกครั้ง`)) {
+      roleSelect.value = item.role;
+      statusSelect.value = item.accountStatus;
+      button.disabled = true;
+      return;
+    }
     const current = session();
-    if (!current) { render('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'error'); return; }
+    if (!current) { toast('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'error'); return; }
+    busy = true;
     button.disabled = true;
+    button.textContent = 'กำลังบันทึก…';
+    const body = { userId: item.userId };
+    if (nextRole !== item.role) body.role = nextRole;
+    if (nextStatus !== item.accountStatus) body.accountStatus = nextStatus;
     try {
-      const response = await fetch(`${cfg.supabaseUrl}/functions/v1/arcade-admin-rewards`, {
+      const response = await fetch(ENDPOINT, {
         method: 'POST',
         credentials: 'omit',
         cache: 'no-store',
@@ -91,63 +174,111 @@
           Authorization: `Bearer ${current.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ redemptionId: item.id, decision }),
+        body: JSON.stringify(body),
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        render(payload?.error || `อัปเดตไม่สำเร็จ (HTTP ${response.status})`, 'error');
-        setTimeout(load, 1200);
+        toast(payload?.error || `บันทึกไม่สำเร็จ (HTTP ${response.status})`, 'error');
+        roleSelect.value = item.role;
+        statusSelect.value = item.accountStatus;
+        button.textContent = 'บันทึก';
         return;
       }
-      await load();
+      const result = payload?.result || {};
+      item.role = result.role || nextRole;
+      item.accountStatus = result.accountStatus || nextStatus;
+      toast(`อัปเดต ${item.nickname} แล้ว · ${result.changed === false ? 'ไม่มีอะไรเปลี่ยน' : changes.join(' · ')}`, 'ok');
+      await load({ keepScroll: true, silent: true });
     } catch {
-      render('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');
-      button.disabled = false;
+      toast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');
+      roleSelect.value = item.role;
+      statusSelect.value = item.accountStatus;
+      button.textContent = 'บันทึก';
+    } finally {
+      busy = false;
+      if (button.isConnected) { button.textContent = 'บันทึก'; button.disabled = true; }
     }
   }
 
-  async function load() {
+  let toastTimer = 0;
+  function toast(text, kind) {
+    // Mounted on the page, not inside the panel: paint() replaces the panel's children, and the
+    // confirmation must survive the reload that follows a successful save.
+    const host = document.getElementById('page-staff') || panel;
+    let node = document.getElementById('staffToast');
+    if (!node || !node.isConnected) {
+      node = el('p', 'staff-toast');
+      node.id = 'staffToast';
+      node.setAttribute('role', 'status');
+      node.setAttribute('aria-live', 'polite');
+      host.append(node);
+    }
+    node.textContent = text;
+    node.dataset.kind = kind || 'info';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { node.textContent = ''; node.hidden = true; }, kind === 'error' ? 9000 : 6000);
+    node.hidden = false;
+  }
+
+  async function load(options = {}) {
     if (loading) return;
     const current = session();
-    if (!current) { render('ต้องเข้าสู่ระบบก่อน · หน้านี้สำหรับเจ้าหน้าที่เท่านั้น'); return; }
+    if (!current) {
+      showNav(false);
+      panel.replaceChildren(el('h3', '', 'รายชื่อบัญชี'), el('p', 'sub', 'เข้าสู่ระบบด้วยบัญชีผู้ดูแลเพื่อจัดการสิทธิ์'));
+      return;
+    }
     loading = true;
+    if (!options.silent) {
+      panel.replaceChildren(el('h3', '', 'รายชื่อบัญชี'), el('p', 'sub', 'กำลังโหลดรายชื่อผู้เล่น…'));
+    }
     try {
-      const response = await fetch(`${cfg.supabaseUrl}/functions/v1/arcade-admin-rewards`, {
+      const response = await fetch(ENDPOINT, {
         method: 'GET',
         credentials: 'omit',
         cache: 'no-store',
         headers: { apikey: cfg.publishableKey, Authorization: `Bearer ${current.access_token}` },
       });
-      if (response.status === 403) {
-        const nav = document.getElementById('staffNav');
-        if (nav) nav.hidden = true;
-        render('บัญชีนี้ไม่มีสิทธิ์เจ้าหน้าที่ จึงไม่แสดงคิว');
+      if (response.status === 401 || response.status === 403) {
+        const payload = await response.json().catch(() => null);
+        showNav(false);
+        panel.replaceChildren(
+          el('h3', '', 'รายชื่อบัญชี'),
+          el('p', 'sub', payload?.error || 'บัญชีนี้ไม่มีสิทธิ์ผู้ดูแล'),
+        );
         return;
       }
       const payload = await response.json().catch(() => null);
-      if (!response.ok) { render(payload?.error || `อ่านคิวไม่สำเร็จ (HTTP ${response.status})`, 'error'); return; }
-      const items = Array.isArray(payload?.items) ? payload.items : [];
-      const nav = document.getElementById('staffNav');
-      if (nav) { nav.hidden = false; const pending = items.filter(i => i.status === 'pending').length; nav.dataset.pending = String(pending); }
-      panel.replaceChildren(el('h3', '', 'คำขอที่รออนุมัติ'));
-      if (!items.length) {
-        const empty = el('div', 'empty-state');
-        empty.append(el('div', 'empty-ico'), el('strong', '', 'ไม่มีคำขอค้างอยู่ในคิว'), el('p', '', 'คำขอใหม่จะปรากฏที่นี่ · CC ถูกตัดตอนผู้เล่นกดแลก และคืนอัตโนมัติถ้าไม่อนุมัติ'));
-        panel.append(empty);
+      if (!response.ok) {
+        panel.replaceChildren(el('h3', '', 'รายชื่อบัญชี'), message(payload?.error || `โหลดรายชื่อไม่สำเร็จ (HTTP ${response.status})`, 'error'));
         return;
       }
-      const list = el('ul', 'list');
-      list.style.cssText = 'list-style:none;padding:0';
-      for (const item of items) list.append(row(item));
-      panel.append(list, el('p', 'muted', 'อนุมัติ = เปลี่ยนสถานะเท่านั้น · ไม่อนุมัติ = คืน CC และคืนสต็อกอัตโนมัติ · ทุกครั้งถูกบันทึกใน admin_audit_logs'));
+      state = { items: Array.isArray(payload?.items) ? payload.items : [], mine: current.user?.id || null };
+      const mine = state.items.find(i => i.isSelf);
+      if (!mine || mine.role !== 'admin' || mine.accountStatus !== 'active') {
+        // Role changed elsewhere (or the session is stale): stop showing the entry at all.
+        showNav(false);
+        panel.replaceChildren(el('h3', '', 'รายชื่อบัญชี'), el('p', 'sub', 'บัญชีนี้ไม่มีสิทธิ์ผู้ดูแล'));
+        return;
+      }
+      showNav(true);
+      paint();
     } catch {
-      render('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');
+      panel.replaceChildren(el('h3', '', 'รายชื่อบัญชี'), message('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error'));
     } finally { loading = false; }
   }
 
-  // Show the nav entry only for staff: try once, then when the page is opened.
-  document.querySelectorAll('.nav-btn[data-page="staff"]').forEach(button => {
-    button.addEventListener('click', load);
-  });
+  nav.addEventListener('click', () => load());
+  // Paint the entry on load only after the server confirms the role, so a player never sees it.
   load();
+  // arcade-auth.js has no auth event, so watch the <html data-auth> flag it flips on sign-in /
+  // sign-out. Signing out must hide the entry immediately; signing in re-checks the role.
+  let lastAuth = document.documentElement.dataset.auth || '';
+  new MutationObserver(() => {
+    const next = document.documentElement.dataset.auth || '';
+    if (next === lastAuth) return;
+    lastAuth = next;
+    if (next === 'in') load();
+    else { busy = false; showNav(false); state = { items: [], mine: null }; }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-auth'] });
 })();

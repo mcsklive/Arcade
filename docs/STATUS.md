@@ -724,3 +724,29 @@ is **deleted outright**.
 Checked at 1440 and 390 (light + dark): 0 page errors, collapse still shrinks the rail to
 76px, all three bar buttons work (theme flips, snow toggles, sound presses + toast), the bar
 overlaps nothing (`hits: 0`), and the toast no longer collides with the bar.
+
+## Phase 11 — account access management (2026-12-11)
+
+Roles are now assignable from the site instead of the dashboard.
+
+- **Page:** new rail entry `ผู้ดูแล` (`#staffNav`, hidden until the server confirms the role) and
+  `#page-staff` (`#staffPlayersPanel`). Each account row shows nickname, avatar, balance and join
+  date plus two selects — `บทบาท` (`ผู้เล่น` / `ผู้ดูแล`) and `สถานะบัญชี` (`ใช้งานได้` /
+  `ระงับการใช้งาน`) — and a `บันทึก` button that only enables when something changed.
+- **Module:** `public/arcade-admin.js` (replaces the retired staff queue script) paints the list and
+  POSTs the change; it never decides anything. Sign-out hides the entry through the
+  `html[data-auth]` observer.
+- **Edge Function:** `arcade-admin-players` (v1, JWT verification on). `GET` = player list with
+  roles, statuses and ledger balance (`service_role` server-side only); `POST` =
+  `{ userId, role?, accountStatus?, note? }`. Rejects anything that is not an active admin.
+- **RPC:** `arcade_admin_set_player_access(p_actor_id, p_player_id, p_role, p_account_status, p_note)`
+  (migration `20261211180000_admin_player_access`). `SECURITY DEFINER`, execute granted only to
+  `service_role`. Refuses self-changes, refuses removing/suspending the last active admin, and
+  writes `admin_audit_logs` (`action = player_access_update`) with before/after values.
+- **Suspension is the lock-out switch:** every Edge Function's `requirePlayer()` rejects a profile
+  whose `account_status <> 'active'`, and the RLS policies on the player tables require an active
+  profile.
+- **Verified:** promote → restore round trip and both audit rows in Postgres; self-change rejected
+  by the database; unauthenticated call → 401; browser runs at 1440 dark, 1440 light, 390 dark with
+  the entry hidden when signed out, self row locked, both changes saving with a confirmation toast,
+  min font 14px, no horizontal overflow, no page errors.
