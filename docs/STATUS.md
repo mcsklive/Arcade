@@ -539,3 +539,11 @@ were being pointed at menu items (both FKs reference `rewards`), and `gen_random
 function's `search_path`. All throwaway accounts, ledger rows and café orders created during the test
 were deleted afterwards; the owner's 73 CC, the 20 ledger rows and the 6 pre-existing redemptions
 (including smoke row `591AE9704A3A`) are unchanged.
+
+## Typography follow-up — the last sub-14px text (2026-12-11)
+
+The owner's “content text must be noticeably larger” pass had three leftovers under 14px. Fixed:
+`.wallet-label` 11px → 14px (sentence case, `--ink-2`, 600 instead of uppercase 11px tracking),
+`.fortune-disclaimer` 12px → 15.5px/1.6 in the body colour, `.tag` and `.filter-chip` 13px → 14px,
+`.map-caption` 13.5px → 14.5px. A full sweep of every page at 1440 and 390 now reports **no text node
+below 14px**, no horizontal overflow, and the contrast check still passes AA in both themes.
