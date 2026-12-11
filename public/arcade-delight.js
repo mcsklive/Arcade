@@ -321,8 +321,11 @@
     if (lower === 'g') goTo('games');
     else if (lower === 'b') goTo('wallet');
     else if (lower === 'c') goTo('cafe');
-    else if (lower === 't') document.getElementById('themeToggle')?.click();
-    else if (lower === 's') document.getElementById('snowToggle')?.click();
+    else if (lower === 't' || lower === 's') {
+      // The display switches only exist for signed-in players; ignore the shortcut otherwise.
+      const button = document.getElementById(lower === 't' ? 'themeToggle' : 'snowToggle');
+      if (button && button.offsetParent !== null) button.click();
+    }
   });
 
   /* --------------------------------------------------- 7. external API ---- */

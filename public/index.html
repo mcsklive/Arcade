@@ -1478,6 +1478,9 @@ body::after{
 }
 .hero-draw-close:hover{background:var(--raised);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.hero-draw-card{animation:none}}
+/* the display switches (theme / snow / sound, with the connection dot) are for signed-in
+   players only — the signed-out home has no rail and no switches */
+:root[data-auth="out"] .feature-bar{display:none}
 </style>
 </head>
 <body>
