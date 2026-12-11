@@ -1749,7 +1749,7 @@
       await loadProfile(current);
     } catch {
       clearSession();
-      renderSignedOut();
+      returnToSignedOutHome();
       setMessage('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
     }
   }
@@ -1784,6 +1784,20 @@
     }
     return true;
   }
+  // Signing out returns the visitor to the signed-out home page at once: no signed-in panel,
+  // wallet, history or profile may stay on screen for even a frame.
+  function returnToSignedOutHome() {
+    closeAuthDialog();
+    renderSignedOut();
+    const home = document.querySelector('.nav-btn[data-page="home"]');
+    if (home) home.click();
+    else document.getElementById('main')?.scrollIntoView({ block: 'start' });
+    scrollTo({ top: 0, behavior: 'auto' });
+    // Belt and braces: drop any leftover signed-in render inside the pages that cache it.
+    for (const id of ['arcadeIdentityCard', 'arcadeCosmetics', 'arcadeQuickStats']) {
+      document.getElementById(id)?.remove();
+    }
+  }
   async function signOut() {
     if (busy) return;
     busy = true;
@@ -1793,7 +1807,7 @@
     clearSession();
     busy = false;
     setMode('signin');
-    renderSignedOut();
+    returnToSignedOutHome();
     setMessage('ออกจากระบบแล้ว', 'success');
   }
 
