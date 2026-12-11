@@ -1189,6 +1189,151 @@ body::after{
   .to-top{transition:none}
   .coin-burst span{animation:none}
 }
+/* ---- arcade-ui: Tabs / Chips / Date picker / Table (BoardUI reference, clay theme) ---- */
+.arc-tabs{display:flex;flex-direction:column;gap:14px}
+.arc-tablist{
+  position:relative;display:flex;gap:2px;align-items:stretch;
+  border-bottom:1px solid var(--line);padding-bottom:0;overflow-x:auto;scrollbar-width:none;
+}
+.arc-tablist::-webkit-scrollbar{display:none}
+.arc-tab{
+  position:relative;display:inline-flex;align-items:center;gap:8px;
+  border:0;background:none;color:var(--ink-3);cursor:pointer;
+  padding:9px 12px 11px;font-size:14px;line-height:1.4;border-radius:var(--r-ctl) var(--r-ctl) 0 0;
+  transition:color var(--t) var(--ease),background-color var(--t) var(--ease);
+  white-space:nowrap;
+}
+.arc-tab:hover{color:var(--ink);background:var(--glass-2)}
+.arc-tab[aria-selected="true"]{color:var(--ink);font-weight:500}
+.arc-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.arc-tab-count{
+  min-width:18px;padding:1px 5px;border-radius:var(--r-pill,999px);
+  background:var(--glass-2);color:var(--ink-3);
+  font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums;
+}
+.arc-tab[aria-selected="true"] .arc-tab-count{background:var(--accent);color:var(--accent-ink)}
+.arc-tab-underline{
+  position:absolute;left:0;bottom:-1px;height:2px;width:0;border-radius:2px;
+  background:var(--accent);transition:transform var(--t) var(--ease),width var(--t) var(--ease);
+}
+.arc-tablist.is-ready .arc-tab-underline{opacity:1}
+.arc-tabpanel{outline:none}
+.arc-tabpanel[hidden]{display:none}
+
+/* chips */
+.arc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.arc-chip{
+  border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer;
+  border-radius:999px;padding:6px 13px;font-size:14px;line-height:1.4;
+  transition:background-color var(--t) var(--ease),color var(--t) var(--ease),border-color var(--t) var(--ease);
+}
+.arc-chip:hover{background:var(--raised);border-color:var(--line-2);color:var(--ink)}
+.arc-chip.is-active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.arc-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* date picker */
+.arc-picker{position:relative;display:inline-flex;flex-direction:column;gap:6px;min-width:0}
+.arc-picker-trigger{
+  display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+  border:1px solid var(--line-2);background:var(--card);color:var(--ink);
+  border-radius:var(--r-ctl);padding:8px 12px;font-size:14px;line-height:1.4;min-height:38px;
+  transition:border-color var(--t) var(--ease),background-color var(--t) var(--ease);
+}
+.arc-picker-trigger:hover{border-color:var(--accent)}
+.arc-picker-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.arc-picker-trigger svg{width:16px;height:16px;flex:0 0 auto;color:var(--ink-3)}
+.arc-picker-trigger .arc-chevron{margin-left:auto;transition:transform var(--t) var(--ease)}
+.arc-picker-trigger[aria-expanded="true"] .arc-chevron{transform:rotate(180deg)}
+.arc-picker-popover{
+  position:absolute;z-index:70;top:calc(100% + 6px);left:0;width:min(322px,calc(100vw - 32px));
+  border:1px solid var(--line-2);border-radius:var(--r-panel);background:var(--card);
+  box-shadow:var(--shadow);padding:12px;
+}
+.arc-picker-popover[hidden]{display:none}
+.arc-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.arc-preset{
+  border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer;
+  border-radius:999px;padding:4px 10px;font-size:13px;line-height:1.4;
+}
+.arc-preset:hover{border-color:var(--line-2);color:var(--ink)}
+.arc-preset.is-active{background:var(--glass-2);border-color:var(--accent);color:var(--ink)}
+.arc-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.arc-calendar-month{font-size:14px;font-weight:500;color:var(--ink)}
+.arc-calendar-nav{
+  width:30px;height:30px;display:grid;place-items:center;padding:0;cursor:pointer;
+  border:1px solid var(--line);border-radius:var(--r-ctl);background:transparent;color:var(--ink-2);
+}
+.arc-calendar-nav:hover{background:var(--raised);color:var(--ink)}
+.arc-calendar-nav svg{width:14px;height:14px}
+.arc-calendar-nav.prev svg{transform:rotate(180deg)}
+.arc-calendar-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:2px}
+.arc-calendar-week span{text-align:center;font-size:12.5px;letter-spacing:.04em;color:var(--ink-2);padding:2px 0}
+.arc-calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.arc-day{
+  border:0;background:transparent;color:var(--ink);cursor:pointer;
+  aspect-ratio:1;display:grid;place-items:center;border-radius:var(--r-ctl);
+  font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums;
+  transition:background-color .12s var(--ease),color .12s var(--ease);
+}
+.arc-day:hover{background:var(--raised)}
+.arc-day.is-blank{pointer-events:none}
+.arc-day.is-today{box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink-2)}
+.arc-day.is-mid{background:var(--glass-2);border-radius:0}
+.arc-day.is-edge{background:var(--accent);color:var(--accent-ink);font-weight:500}
+.arc-day:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.arc-picker-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.arc-picker-actions .btn{padding:6px 14px;font-size:14px}
+.arc-picker-actions .btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+
+/* table */
+.arc-table-wrap{overflow-x:auto}
+.arc-table{width:100%;border-collapse:collapse;font-size:14px}
+.arc-table th{
+  text-align:left;font-weight:500;color:var(--ink-3);font-size:12.5px;letter-spacing:.04em;
+  text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+.arc-table th.is-num,.arc-table td.is-num{text-align:right;font-variant-numeric:tabular-nums}
+.arc-table td{padding:10px;border-bottom:1px solid var(--line);color:var(--ink);vertical-align:middle}
+.arc-table tbody tr:last-child td{border-bottom:0}
+.arc-table tbody tr:hover td{background:var(--glass-2)}
+.arc-table tbody tr.is-mine td{background:var(--glass-2)}
+/* the "this is you" bar belongs to the row's first cell only, never to every cell */
+.arc-table tbody tr.is-mine td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.arc-table td.is-rank{width:64px}
+.arc-rank{
+  display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;
+  border-radius:999px;background:var(--glass-2);color:var(--ink-2);
+  font-size:12.5px;font-variant-numeric:tabular-nums;
+}
+.arc-rank.is-top{background:var(--accent);color:var(--accent-ink);font-weight:500}
+.arc-avatar{
+  width:26px;height:26px;flex:0 0 auto;display:grid;place-items:center;border-radius:50%;
+  border:1.5px solid transparent;background:var(--raised);color:var(--ink-2);overflow:hidden;
+}
+.arc-avatar svg{width:15px;height:15px}
+.arc-player{display:flex;align-items:center;gap:8px;min-width:0}
+.arc-table td.is-player{min-width:180px}
+.arc-player-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arc-me{
+  flex:0 0 auto;font-size:11.5px;line-height:1.4;padding:1px 6px;border-radius:999px;
+  background:var(--accent);color:var(--accent-ink);
+}
+@media(max-width:640px){
+  /* rows fold into stacked cards; the header row stays for screen readers only */
+  .arc-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .arc-table,.arc-table tbody,.arc-table tr,.arc-table td{display:block;width:auto}
+  .arc-table tr{
+    border:1px solid var(--line);border-radius:var(--r-card);padding:10px 12px;margin-bottom:8px;
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;
+  }
+  .arc-table td{border:0;padding:0}
+  .arc-table td.is-player{min-width:0}
+  .arc-table td.is-num{font-weight:500}
+  .arc-table td.is-num::before{
+    content:attr(data-label) " ";font-weight:400;color:var(--ink-3);font-size:12px;
+  }
+  .arc-picker-popover{left:0;right:auto}
+}
 </style>
 </head>
 <body>
@@ -1307,7 +1452,7 @@ body::after{
 
       <section class="page" id="page-rewards" aria-labelledby="rewards-title"><h1 class="page-title" id="rewards-title">รางวัลของฉัน</h1><p class="page-lead">แลกรางวัลด้วย Christmas Coins · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริงและแลกเป็นเงินสดไม่ได้</p><div class="service-banner"><div><strong>แลกแล้วได้ทันที · 1 รางวัลแลกได้ 1 ครั้งต่อบัญชี</strong>กด “แลกเลย” แล้วยืนยันในหน้าต่างยืนยัน ระบบจะตัด CC และใส่รางวัลเข้ากระเป๋าของคุณทันที ไม่มีขั้นตอนรอเจ้าหน้าที่อนุมัติ · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง</div></div><div class="two-col"><div class="panel" id="rewardCatalogPanel"><h3>ร้านรางวัล</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>เข้าสู่ระบบเพื่อดูรางวัลที่เปิดให้แลก</p></div></div><div class="panel" id="redemptionHistoryPanel"><h3>ประวัติการแลก</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>คำขอที่คุณแลกจะแสดงที่นี่พร้อมสถานะจากเซิร์ฟเวอร์</p></div></div></div></section>
 
-      <section class="page" id="page-cafe" aria-labelledby="cafe-title"><h1 class="page-title" id="cafe-title">คาเฟ่นั่งชิลล์</h1><p class="page-lead">สั่งเครื่องดื่มด้วย Christmas Coins จากกระเป๋าของคุณ · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง และไม่ได้แลกเป็นเครื่องดื่มจริงในหน้านี้</p>
+      <section class="page" id="page-cafe" aria-labelledby="cafe-title"><h1 class="page-title" id="cafe-title">คาเฟ่นั่งชิลล์</h1><p class="page-lead">สั่งเครื่องดื่มด้วย Christmas Coins จากกระเป๋าของคุณ · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง และไม่ได้แลกเป็นเครื่องดื่มจริงในหน้านี้</p><div class="arc-picker" data-picker id="cafeDateRange"><span class="arc-picker-label-text" id="cafeDateLabel" hidden>ช่วงวันที่</span><button class="arc-picker-trigger" type="button" aria-expanded="false" aria-haspopup="dialog" aria-labelledby="cafeDateLabel"><span data-icon="calendar"></span><span class="arc-picker-label">ทุกวัน</span><span class="arc-chevron" data-icon="chevron-down" aria-hidden="true"></span></button><div class="arc-picker-popover" role="dialog" aria-label="เลือกช่วงวันที่" hidden><div class="arc-presets"><button type="button" class="arc-preset is-active" data-range="all">ทุกวัน</button><button type="button" class="arc-preset" data-range="today">วันนี้</button><button type="button" class="arc-preset" data-range="week">7 วันล่าสุด</button></div><div class="arc-calendar-head"><button type="button" class="arc-calendar-nav prev" aria-label="เดือนก่อนหน้า"><span data-icon="chevron"></span></button><span class="arc-calendar-month" aria-live="polite"></span><button type="button" class="arc-calendar-nav next" aria-label="เดือนถัดไป"><span data-icon="chevron"></span></button></div><div class="arc-calendar-week" aria-hidden="true"><span>อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span></div><div class="arc-calendar-grid" role="group" aria-label="ปฏิทิน"></div><div class="arc-picker-actions"><button type="button" class="btn btn-secondary arc-picker-cancel">ยกเลิก</button><button type="button" class="btn btn-primary arc-picker-apply">ใช้ช่วงนี้</button></div></div></div>
         <div class="service-banner"><div><strong>กดออเดอร์แล้วตัด CC ทันที · สั่งเมนูเดิมซ้ำได้ไม่จำกัด</strong>ราคาและการตัดเหรียญทำที่เซิร์ฟเวอร์เท่านั้น · ยอดคงเหลือและรหัสออเดอร์จะแสดงหลังสั่งสำเร็จ · ถ้า CC ไม่พอ ระบบจะไม่ตัดเงินและแจ้งเตือน</div></div>
         <div class="two-col">
           <div class="panel" id="cafeMenuPanel">
@@ -1322,7 +1467,7 @@ body::after{
       </section>
       <section class="page" id="page-achievements" aria-labelledby="achievements-title"><h1 class="page-title" id="achievements-title">ความสำเร็จ</h1><p class="page-lead">รายการอ่านจากฐานข้อมูลเซิร์ฟเวอร์ · สถานะปลดล็อกแสดงจากบัญชีของผู้เล่นที่เข้าสู่ระบบเท่านั้น</p><div class="list" id="achievementList"></div></section>
 
-      <section class="page" id="page-leaderboard" aria-labelledby="leader-title"><h1 class="page-title" id="leader-title">ตารางคะแนน</h1><p class="page-lead">จัดอันดับผู้เล่นรายบุคคล โดยแยกคะแนนรวม คะแนนรายวัน รายสัปดาห์ และคะแนนสูงสุดรายเกม</p><div class="filter-row" id="leaderFilters"><button class="filter-chip active" type="button">โดยรวม</button><button class="filter-chip" type="button">วันนี้</button><button class="filter-chip" type="button">สัปดาห์นี้</button><button class="filter-chip" type="button">คะแนนเกมเดียว</button></div><div class="panel"><div class="empty-state"><strong>ยังไม่มีอันดับ</strong><p>เข้าสู่ระบบเพื่อดูตารางคะแนนที่เซิร์ฟเวอร์ยืนยันแล้ว</p></div></div></section>
+      <section class="page" id="page-leaderboard" aria-labelledby="leader-title"><h1 class="page-title" id="leader-title">ตารางคะแนน</h1><p class="page-lead">จัดอันดับผู้เล่นรายบุคคล โดยแยกคะแนนรวม คะแนนรายวัน รายสัปดาห์ และคะแนนสูงสุดรายเกม</p><div class="arc-tabs" data-tabs><div class="arc-tablist" role="tablist" aria-label="ช่วงเวลาของตารางคะแนน"><button class="arc-tab" role="tab" type="button" data-tab="overall" aria-selected="true" aria-controls="leaderboardPanel">โดยรวม</button><button class="arc-tab" role="tab" type="button" data-tab="daily" aria-selected="false" aria-controls="leaderboardPanel">วันนี้</button><button class="arc-tab" role="tab" type="button" data-tab="weekly" aria-selected="false" aria-controls="leaderboardPanel">สัปดาห์นี้</button><button class="arc-tab" role="tab" type="button" data-tab="single" aria-selected="false" aria-controls="leaderboardPanel" disabled title="ต้องมีข้อมูลเกมจริงก่อนจึงจะเปิดใช้ตัวกรองนี้">คะแนนเกมเดียว</button></div></div><div class="panel" id="leaderboardPanel" role="tabpanel" aria-label="ตารางคะแนน"><div class="empty-state"><strong>ยังไม่มีอันดับ</strong><p>เข้าสู่ระบบเพื่อดูตารางคะแนนที่เซิร์ฟเวอร์ยืนยันแล้ว</p></div></div></section>
 
       <section class="page" id="page-profile" aria-labelledby="profile-title"><h1 class="page-title" id="profile-title">โปรไฟล์ของฉัน</h1><p class="page-lead">บัญชี Arcade ผูกกับอีเมลของคุณ บัญชีเดียวใช้ได้ทุกอุปกรณ์</p><div class="profile-card"><div class="profile-avatar" data-icon="user"></div><div><h3>ยังไม่ได้เข้าสู่ระบบ</h3><p>ชื่อเล่น สถิติ และประวัติการเล่นจะแสดงหลังเข้าสู่ระบบ</p></div></div>
         <section class="panel" id="profileTrophies" style="margin-top:14px" aria-live="polite"><h3>ตู้โชว์ของฉัน</h3></section>
@@ -1399,7 +1544,7 @@ body::after{
     // Keep the active tab visible: on phones the nav is a horizontal strip, and the later tabs
     // sit off-screen, so a tap on them (or a jump from a game result) left the highlight out of sight.
     document.querySelector('.nav-btn.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
-    window.scrollTo({top:0,behavior:'smooth'})}
+    window.scrollTo({top:0,behavior:'smooth'});document.querySelectorAll('[data-tabs]').forEach(t=>window.arcadeUi?.initTabs?.(t));document.querySelectorAll('.arc-tablist').forEach(l=>l.dispatchEvent(new Event('arc:measure')))}
   document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
   document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.goto)));
   const fortunes=['ปีใหม่นี้งานจะไหลลื่น…โดยเฉพาะตอนใกล้วันหยุด','คุณมีเกณฑ์ได้พักสายตาจากจอ แล้วไปพักกินขนมแทน','ของขวัญชิ้นใหญ่ที่สุดอาจเป็นประชุมที่เลิกตรงเวลา','ปีหน้าความคิดสร้างสรรค์พุ่งแรง ระวังไอเดียเยอะกว่าวันทำงาน','โชคดีจะมาในรูปแบบเพื่อนร่วมงานที่ช่วยถือกาแฟ','ภารกิจปีใหม่: ยิ้มให้ตัวเองบ่อย ๆ และอย่าลืมพักบ้าง','ดาวประจำตัวบอกว่า…กล่องขนมในห้องพักอาจมีของเหลือ','คำอวยพรที่จริงใจที่สุดคือ “กลับบ้านได้แล้ว”'];
@@ -1443,6 +1588,7 @@ addEventListener('pointerdown', () => { delete document.documentElement.dataset.
 <script src="./arcade-minigame.js" defer></script>
 <script src="./arcade-progress.js" defer></script>
 <script src="./arcade-games.js" defer></script>
+<script src="./arcade-ui.js" defer></script>
 <script src="./arcade-delight.js" defer></script>
 </body>
 </html>

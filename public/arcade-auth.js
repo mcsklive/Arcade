@@ -348,8 +348,7 @@
   // ---- Read-only leaderboard binding (phase 4). Never writes; never invents data. ----
   const leaderboardPage = document.getElementById('page-leaderboard');
   const leaderboardPanel = leaderboardPage?.querySelector('.panel');
-  const leaderboardChips = leaderboardPage ? [...leaderboardPage.querySelectorAll('#leaderFilters .filter-chip')] : [];
-  const PERIOD_BY_LABEL = [['โดยรวม','overall'],['วันนี้','daily'],['สัปดาห์นี้','weekly']];
+  const leaderboardTabs = leaderboardPage ? [...leaderboardPage.querySelectorAll('.arc-tab[data-tab]')] : [];
   let leaderboardPeriod = 'overall';
   function leaderboardMessage(title, detail) {
     if (!leaderboardPanel) return;
@@ -363,35 +362,12 @@
     if (!leaderboardPanel) return;
     const wrap = document.createElement('div');
     if (periodLabel) wrap.append(make('p', 'muted', periodLabel));
-    const list = make('ul', 'list');
-    list.style.cssText = 'list-style:none;padding:0';
-    const cardMap = new Map((cards || []).map(card => [String(card.player_id), card]));
-    const myId = session?.user?.id ? String(session.user.id) : '';
-    for (const row of rows) {
-      const card = cardMap.get(String(row.player_id));
-      const item = make('li', 'list-row');
-      if (myId && String(row.player_id) === myId) item.dataset.mine = 'true';
-      item.append(make('div', 'list-icon', `#${row.rank}`));
-      const copy = make('div', 'list-copy');
-      const nameLine = document.createElement('strong');
-      const ring = frameRing(card?.frame);
-      if (card?.avatar) {
-        const badge = make('span', 'lb-avatar');
-        badge.innerHTML = presetIcon(card.avatar);
-        badge.dataset.frame = card.frame || 'none';
-        if (ring) badge.style.borderColor = ring;
-        badge.setAttribute('aria-hidden', 'true');
-        nameLine.append(badge);
-      }
-      nameLine.append(document.createTextNode(card?.nickname || 'ผู้เล่น Arcade'));
-      if (myId && String(row.player_id) === myId) nameLine.append(make('span', 'lb-me', ' (ฉัน)'));
-      copy.append(nameLine);
-      copy.append(make('small', '', `${new Intl.NumberFormat('th-TH').format(Number(row.score || 0))} แต้ม`));
-      item.append(copy);
-      list.append(item);
-    }
-    wrap.append(list);
+    const host = document.createElement('div');
+    wrap.append(host);
     leaderboardPanel.replaceChildren(wrap);
+    // The table itself lives in arcade-ui.js so the markup stays in one place.
+    const myId = session?.user?.id ? String(session.user.id) : '';
+    if (window.arcadeUi?.renderLeaderboardTable) window.arcadeUi.renderLeaderboardTable(host, rows, cards, myId);
   }
   async function fetchSnapshots(period, current) {
     const base = `/rest/v1/leaderboard_snapshots?select=player_id,rank,score,period_start,period_end,game_id&order=rank.asc&limit=20`;
@@ -447,10 +423,17 @@
     }
   }
   function resetLeaderboard() { leaderboardMessage('ต้องเข้าสู่ระบบก่อน', 'ตารางคะแนนแสดงอันดับจริงจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · ไม่มีการแสดงตัวเลขตัวอย่าง'); }
-  leaderboardChips.forEach((chip, index) => {
-    const mapping = PERIOD_BY_LABEL[index];
-    if (mapping) { chip.dataset.period = mapping[1]; chip.addEventListener('click', () => { leaderboardChips.forEach(c => c.classList.toggle('active', c === chip)); loadLeaderboard(session, chip.dataset.period); }); }
-    else { chip.disabled = true; chip.setAttribute('aria-disabled', 'true'); chip.title = 'ต้องมีข้อมูลเกมจริงก่อนจึงจะเปิดใช้ตัวกรองนี้'; chip.textContent = 'คะแนนเกมเดียว · ยังไม่พร้อม'; }
+  // Period tabs (underline style). "คะแนนเกมเดียว" stays disabled until real per-game data exists.
+  leaderboardTabs.forEach((tab) => {
+    const period = tab.dataset.tab;
+    if (period === 'single') {
+      tab.disabled = true;
+      tab.setAttribute('aria-disabled', 'true');
+      tab.title = 'ต้องมีข้อมูลเกมจริงก่อนจึงจะเปิดใช้ตัวกรองนี้';
+      tab.textContent = 'คะแนนเกมเดียว · ยังไม่พร้อม';
+      return;
+    }
+    tab.addEventListener('click', () => loadLeaderboard(session, period));
   });
 
   // ---- Read-only missions / achievements / rewards / events bindings. Never writes; fail closed. ----
@@ -462,6 +445,21 @@
   const cafeOrdersPanel = document.getElementById('cafeOrdersPanel');
   const serverEventsList = document.getElementById('serverEventsList');
   const bangkokDate = iso => new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }).format(new Date(iso));
+  // YYYY-MM-DD in Bangkok terms, for comparing against the picker's own date strings.
+  const bangkokDay = (iso) => {
+    const stamp = Date.parse(iso || '');
+    if (!Number.isFinite(stamp)) return null;
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(stamp));
+  };
+  // Committed range from the café picker; null/null = ทุกวัน.
+  const cafeRange = { start: null, end: null };
+  const cafeRangeControl = document.getElementById('cafeDateRange');
+  cafeRangeControl?.addEventListener('arc:range', (event) => {
+    cafeRange.start = event.detail?.start || null;
+    cafeRange.end = event.detail?.end || null;
+    // Re-render the orders list only; the menu and the wallet stay untouched.
+    if (typeof loadCafe === 'function') loadCafe(session?.access_token ? session : safeSession()).catch(() => {});
+  });
   const emptyState = (icon, title, detail) => { const wrap = make('div', 'empty-state'); wrap.append(make('div', 'empty-ico', icon), make('strong', '', title), make('p', '', detail)); return wrap; };
   const signInPrompt = message => emptyState('user', 'ต้องเข้าสู่ระบบก่อน', message);
   const statusBadge = (text) => make('span', 'locked', text);
@@ -978,18 +976,37 @@
           cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), emptyState('receipt', 'ยังไม่มีออเดอร์', 'เมื่อคุณสั่งเครื่องดื่ม รายการและรหัสออเดอร์จะแสดงที่นี่'));
         } else {
           const nameById = new Map(items.map(i => [i.id, i.name_th]));
-          const ol = make('ul', 'list');
-          ol.style.cssText = 'list-style:none;padding:0';
-          for (const row of mine) {
-            const li = make('li', 'list-row');
-            const copy = make('div', 'list-copy');
-            copy.append(make('strong', '', nameById.get(row.menu_item_id) || 'เครื่องดื่ม'),
-              rr(`${row.status === 'cancelled' ? 'ยกเลิกแล้ว ไม่ได้ตัด CC' : `ตัด ${nfTH.format(Math.abs(Number(row.coin_cost || 0)))} CC`} · รหัส ${row.reference_code} · ${bangkokDate(row.requested_at)}`));
-            li.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
-            ol.append(li);
+          // The date-range control filters the rows already loaded for THIS player — it never
+          // hides a server-side fact, it only narrows what the list shows. Rows are local copies.
+          const inRange = (row) => {
+            const day = bangkokDay(row.requested_at);
+            if (!day) return true;
+            if (cafeRange.start && day < cafeRange.start) return false;
+            if (cafeRange.end && day > cafeRange.end) return false;
+            return true;
+          };
+          const shown = mine.filter(inRange);
+          const total = `ดื่มมาแล้ว ${nfTH.format(Number(status?.cupsTotal || mine.length))} แก้ว · รายการอ่านจากฐานข้อมูล · ออเดอร์ตัด CC จากบัญชีของคุณแบบทันที`;
+          if (!shown.length) {
+            cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'),
+              emptyState('receipt', 'ไม่มีออเดอร์ในช่วงนี้', 'ช่วงวันที่ที่เลือกยังไม่มีรายการ · เลือก "ทุกวัน" เพื่อดูทั้งหมด'),
+              make('p', 'muted', total));
+          } else {
+            const ol = make('ul', 'list');
+            ol.style.cssText = 'list-style:none;padding:0';
+            for (const row of shown) {
+              const li = make('li', 'list-row');
+              const copy = make('div', 'list-copy');
+              copy.append(make('strong', '', nameById.get(row.menu_item_id) || 'เครื่องดื่ม'),
+                rr(`${row.status === 'cancelled' ? 'ยกเลิกแล้ว ไม่ได้ตัด CC' : `ตัด ${nfTH.format(Math.abs(Number(row.coin_cost || 0)))} CC`} · รหัส ${row.reference_code} · ${bangkokDate(row.requested_at)}`));
+              li.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
+              ol.append(li);
+            }
+            cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), ol,
+              make('p', 'muted', cafeRange.start || cafeRange.end
+                ? `แสดง ${nfTH.format(shown.length)} จาก ${nfTH.format(mine.length)} ออเดอร์ตามช่วงวันที่ · ${total}`
+                : total));
           }
-          cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), ol,
-            make('p', 'muted', `ดื่มมาแล้ว ${nfTH.format(Number(status?.cupsTotal || mine.length))} แก้ว · รายการอ่านจากฐานข้อมูล · ออเดอร์ตัด CC จากบัญชีของคุณแบบทันที`));
         }
       }
     } catch {
@@ -1656,6 +1673,9 @@
   // Read-only hook for sibling scripts. Exposes the live in-memory session (which also
   // works when the browser blocks sessionStorage) plus a refresh helper. No writes.
   window.arcadeAuth = Object.freeze({
+    /* Shared renderers so the table/leaderboard code does not re-implement avatars or frames. */
+    presetIconFor: (key) => presetIcon(key),
+    frameRingFor: (frame) => frameRing(frame),
     /* Read-only subscription: called after the player's own server data is re-read
        (sign-in, refresh, or a reload() request). Never writes anything. */
     subscribe(listener) { if (typeof listener === 'function') listeners.add(listener); return () => listeners.delete(listener); },

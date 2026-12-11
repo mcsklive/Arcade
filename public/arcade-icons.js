@@ -55,6 +55,9 @@
     // Sidebar collapse: a rail with its own edge marker.
     // Delight layer: snow switch + back-to-top.
     flake: '<path d="M12 3.4v17.2M4.6 7.7l14.8 8.6M19.4 7.7 4.6 16.3"/><path d="M9.6 4.8 12 7.2l2.4-2.4M9.6 19.2 12 16.8l2.4 2.4"/>',
+    // Date-range picker.
+    calendar: '<rect x="3.6" y="5.2" width="16.8" height="15.2" rx="2.2"/><path d="M3.6 9.6h16.8M8.2 3.4v3.4M15.8 3.4v3.4"/>',
+    'chevron-down': '<path d="M5.6 9.4 12 15.8l6.4-6.4"/>',
     arrowUp: '<path d="M12 19.4V5.2M5.8 11.4 12 5.2l6.2 6.2"/>',
     panel: '<rect x="3.4" y="4.4" width="17.2" height="15.2" rx="2.4"/><path d="M9.6 4.4v15.2"/><path d="M14.4 10.2 12.4 12l2 1.8"/>',
     check: '<path d="M4.8 12.6l4.6 4.6L19.2 7.4"/>',
