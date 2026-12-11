@@ -677,3 +677,29 @@ nodes, 10 icons hydrate, toggle 34×34 (32 on phones) always inside the rail, co
 collapsed, then expanded).
 
 Commit `04792e5`. **Not deployed yet** — the Cloudflare token has to be re-supplied.
+
+## Delight layer 2026-12-11 — small interactions, zero server change
+
+Owner asked for more playfulness. Everything below is client-side and cosmetic; no ledger,
+score, mission or redemption rule was touched. New file `public/arcade-delight.js`
+(one IIFE, no dependencies, no network) loaded last on both entry points.
+
+| Feature | What it does | Guard |
+|---|---|---|
+| Reading-progress bar | 3px line under the very top of the viewport, tracks scroll of the current page, fades out at 0% / 100% | `pointer-events:none` |
+| Counting numbers | `.stat-value` / `.wallet-balance` roll to their new value (eased, 620ms) | skips when reduced-motion |
+| Coin burst | 12 coins fly out of the balance whenever it **grows**; never on a decrease, never on an unchanged value | DOM node removed after 1.2s |
+| Snow | the unused `.snow` CSS became a real layer (42 flakes, `--drift` per flake) with a switch in the rail next to the theme button, remembered in `localStorage['arcade-snow']` | 0 flakes + `display:none` under reduced-motion; switch is `aria-pressed` |
+| Card tilt | game cards tilt ≤6° with a soft glare that follows the pointer | only `(hover:hover) and (pointer:fine)`, skipped on phones and reduced-motion, transform cleared on scroll |
+| Back to top | 44px glass button after 520px of scroll, returns focus to `#main` | hidden from the tab order until it appears |
+| Keyboard shortcuts | `1…0` = the ten pages, `g` games, `b` wallet, `c` café, `t` theme, `s` snow, `?` shortcut card, `Esc` closes; ignored while typing in an input | conflict-checked against the existing handlers |
+| Konami code | ↑↑↓↓←→←→BA → snow on + 40-coin burst + Thai toast | no-op under reduced-motion |
+
+Supporting edits: `arcade-icons.js` gains `flake` + `arrowUp`; `arcade-auth.js` only re-writes
+`.wallet-balance` when the text actually changes (the MutationObserver rests) and exposes
+`window.arcadeToast` so the new module speaks with the existing toast.
+
+**Checked in Chromium (1440 / 390, light + dark, plus a reduced-motion context):** 0 page
+errors, 0 failed requests, every shortcut mapped correctly, typing in the search box no longer
+triggers navigation, burst fires only on growth, `?` dialog traps focus and closes on `Esc`,
+snow preference survives reload, and the reduced-motion context renders no flakes and no tilt.

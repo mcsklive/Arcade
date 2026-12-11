@@ -53,6 +53,9 @@
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3 2"/>',
     chevron: '<path d="M9.4 5.6 15.8 12l-6.4 6.4"/>',
     // Sidebar collapse: a rail with its own edge marker.
+    // Delight layer: snow switch + back-to-top.
+    flake: '<path d="M12 3.4v17.2M4.6 7.7l14.8 8.6M19.4 7.7 4.6 16.3"/><path d="M9.6 4.8 12 7.2l2.4-2.4M9.6 19.2 12 16.8l2.4 2.4"/>',
+    arrowUp: '<path d="M12 19.4V5.2M5.8 11.4 12 5.2l6.2 6.2"/>',
     panel: '<rect x="3.4" y="4.4" width="17.2" height="15.2" rx="2.4"/><path d="M9.6 4.4v15.2"/><path d="M14.4 10.2 12.4 12l2 1.8"/>',
     check: '<path d="M4.8 12.6l4.6 4.6L19.2 7.4"/>',
     download: '<path d="M12 3.8v11.4M7.6 11l4.4 4.4L16.4 11"/><path d="M4.6 19.8h14.8"/>',

@@ -1102,6 +1102,89 @@ body::after{
 @media(prefers-reduced-motion:reduce){
   .nav-toggle svg{transition:none}
 }
+/* ---- delight layer: progress, snow, coins, tilt, back-to-top, shortcut card ---- */
+.page-progress{
+  position:fixed;inset:0 0 auto;height:3px;z-index:60;pointer-events:none;
+  opacity:1;transition:opacity .35s var(--ease);
+}
+.page-progress.is-idle{opacity:0}
+.page-progress i{
+  display:block;height:100%;width:0;
+  background:linear-gradient(90deg,var(--accent),rgba(255,255,255,.55));
+  box-shadow:0 0 12px rgba(255,255,255,.28);
+}
+.snowfall{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;opacity:.55}
+.snowfall[hidden]{display:none}
+.snowfall i{
+  position:absolute;top:-14px;border-radius:50%;background:#fff;
+  animation-name:snowfall;animation-timing-function:linear;animation-iteration-count:infinite;
+  will-change:transform;
+}
+@keyframes snowfall{
+  from{transform:translate3d(0,-16px,0)}
+  to{transform:translate3d(var(--drift,0px),104vh,0)}
+}
+.coin-burst{position:fixed;z-index:70;pointer-events:none;transform:translate(-50%,-50%)}
+.coin-burst span{
+  position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 8px rgba(255,255,255,.35);
+  animation:coin-pop .95s cubic-bezier(.2,.7,.2,1) forwards;
+}
+@keyframes coin-pop{
+  0%{opacity:0;transform:translate(0,0) scale(.4)}
+  18%{opacity:1}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.75)}
+}
+/* pointer tilt: the inline transform is written by JS, the glare follows --gx/--gy */
+.game-card.tilt{position:relative;overflow:hidden}
+.game-card.tilt::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.16),transparent 58%);
+  transition:opacity .2s var(--ease);
+}
+.game-card.tilt.is-tilting::after{opacity:1}
+[data-theme="light"] .game-card.tilt::after{
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.5),transparent 60%);
+}
+.to-top{
+  position:fixed;right:22px;bottom:22px;z-index:55;
+  width:44px;height:44px;display:grid;place-items:center;padding:0;
+  border:1px solid var(--line-2);border-radius:999px;cursor:pointer;
+  background:var(--glass);backdrop-filter:blur(14px);color:var(--ink);
+  box-shadow:0 12px 28px rgba(0,0,0,.22);
+  opacity:0;transform:translateY(10px) scale(.94);pointer-events:none;
+  transition:opacity .22s var(--ease),transform .22s var(--ease),background-color .2s var(--ease);
+}
+.to-top.on{opacity:1;transform:none;pointer-events:auto}
+.to-top:hover{background:var(--raised)}
+.to-top svg{width:18px;height:18px}
+[id="snowToggle"].is-on{color:var(--accent)}
+.keys-backdrop{
+  position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:20px;
+  background:rgba(8,8,9,.6);backdrop-filter:blur(6px);animation:confirm-in 180ms var(--ease);
+}
+.keys-backdrop[hidden]{display:none}
+.keys-box{
+  width:min(520px,100%);background:var(--card);border:1px solid var(--line-2);
+  border-radius:var(--r-panel);padding:22px;box-shadow:0 30px 70px rgba(0,0,0,.4);
+  animation:confirm-rise 220ms var(--ease);
+}
+.keys-title{margin:0 0 6px;font-size:19px;font-weight:500;color:var(--ink)}
+.keys-lead{margin:0 0 16px;font-size:14px;color:var(--ink-3);line-height:1.6}
+.keys-grid{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center}
+.keys-grid kbd{
+  justify-self:start;font-family:inherit;font-size:13px;color:var(--ink);
+  border:1px solid var(--line-2);border-bottom-width:2px;border-radius:8px;
+  padding:3px 9px;background:var(--raised);
+}
+.keys-grid span{font-size:14px;color:var(--ink-2);line-height:1.5}
+.keys-actions{display:flex;justify-content:flex-end;margin-top:18px}
+@media(max-width:760px){
+  .snowfall{opacity:.45}
+  .to-top{right:14px;bottom:14px;width:42px;height:42px}
+}
+@media(prefers-reduced-motion:reduce){
+  .snowfall{display:none}
 </style>
 </head>
 <body>
@@ -1118,7 +1201,7 @@ body::after{
           <span data-icon="panel"></span>
         </button>
       </div>
-      <div class="side-actions"><span class="service-pill" id="connectionState" role="status" aria-live="polite"><i></i> กำลังเชื่อมต่อ</span><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg><svg class="ico-moon" viewBox="0 0 24 24"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg></span><span class="theme-toggle-label">สว่าง</span></button><button class="icon-btn" id="soundToggle" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button></div>
+      <div class="side-actions"><span class="service-pill" id="connectionState" role="status" aria-live="polite"><i></i> กำลังเชื่อมต่อ</span><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg><svg class="ico-moon" viewBox="0 0 24 24"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg></span><span class="theme-toggle-label">สว่าง</span></button><button class="icon-btn" id="snowToggle" type="button" aria-pressed="true" aria-label="ปิดหิมะตก" title="ปิดหิมะตก" data-icon="flake"></button><button class="icon-btn" id="soundToggle" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button></div>
       <div class="nav-title side-collapsible"><span>เมนู</span></div>
       <nav class="nav-list" id="navList">
         <button class="nav-btn active" data-page="home"><span class="nav-ico" data-icon="home"></span>หน้าแรก</button>
@@ -1356,5 +1439,6 @@ addEventListener('pointerdown', () => { delete document.documentElement.dataset.
 <script src="/arcade-minigame.js" defer></script>
 <script src="/arcade-progress.js" defer></script>
 <script src="/arcade-games.js" defer></script>
+<script src="/arcade-delight.js" defer></script>
 </body>
 </html>

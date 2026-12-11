@@ -231,7 +231,9 @@
       }
       const balance = transactions.reduce((sum, tx) => sum + Number(tx.delta_cc || 0), 0);
       if (!Number.isSafeInteger(balance)) throw new Error('ledger-total-range');
-      walletBalance.textContent = `${new Intl.NumberFormat('th-TH').format(balance)} CC`;
+      // Every render lands the same text; the delight layer rolls the number when it changes.
+      const balanceText = `${new Intl.NumberFormat('th-TH').format(balance)} CC`;
+      if (walletBalance.textContent !== balanceText) walletBalance.textContent = balanceText;
       walletNote.textContent = 'ยอดคำนวณจากบัญชีแยกประเภทของคุณ · CC ไม่มีมูลค่าเป็นเงินจริง';
       walletHistory.replaceChildren();
       walletHistory.append(make('h3', '', 'ประวัติรายการ'));
@@ -599,6 +601,11 @@
     clearTimeout(toastLine.t);
     toastLine.t = setTimeout(() => el.classList.remove('show'), 4200);
   }
+
+  // Shared toast entry point so small modules (the delight layer) can speak with one voice.
+  window.arcadeToast = (message) => {
+    if (typeof toastLine === 'function') toastLine(message);
+  };
 
   const confirmEls = {};
   let confirmResolve = null;
