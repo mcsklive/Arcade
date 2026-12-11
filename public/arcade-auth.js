@@ -745,6 +745,8 @@
       const balanceAfter = Number(payload?.balance ?? NaN);
       const done = `แลกสำเร็จ · ${reward.name_th} เข้ากระเป๋าแล้ว${Number.isFinite(balanceAfter) ? ` · คงเหลือ ${nf.format(balanceAfter)} CC` : ''}`;
       toastLine(done, 'ok');
+      // Cosmetic celebration only — the server already moved the coins.
+      window.arcadePlay?.confetti?.(button || rewardCatalogPanel, 22);
       const reference = payload?.referenceCode ? ` · รหัสอ้างอิง ${payload.referenceCode}` : '';
       // loadProfile() re-renders the wallet, the shop row ("แลกแล้ว") and the prize list from the
       // server; pass the confirmation as its notice so the result stays on screen, not just in a toast.
