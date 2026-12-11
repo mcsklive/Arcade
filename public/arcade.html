@@ -78,7 +78,6 @@ body{
 .shell{max-width:1240px;padding:0 24px 64px}
 
 /* ---- top bar ---- */
-.topbar{padding:20px 0 16px;border-bottom:1px solid var(--line);align-items:center}
 .brand{gap:12px}
 .brand-mark{
   width:32px;height:32px;border-radius:var(--r-ctl);
@@ -480,7 +479,6 @@ pre{font-size:12px;color:var(--ink-2)}
 }
 @media(max-width:760px){
   .shell{padding:0 16px 40px}
-  .topbar{padding:16px 0 12px;gap:12px}
   .brand strong{font-size:15px;letter-spacing:.04em}
   .brand small{font-size:12.5px}
   .service-pill{font-size:12.5px}
@@ -573,12 +571,6 @@ body::after{
 .shell{z-index:1}
 
 /* ---- top bar: floating glass capsule ---- */
-.topbar{
-  margin-top:16px;padding:0 8px 0 16px;height:54px;
-  border:1px solid var(--line);border-radius:999px;
-  background:var(--glass);backdrop-filter:blur(18px);
-  position:sticky;top:12px;z-index:40;
-}
 .brand strong{font-size:13px;letter-spacing:.02em}
 .brand small{font-size:11px;color:var(--ink-3)}
 .brand-mark{background:var(--glass-2);border:1px solid var(--line);color:var(--accent)}
@@ -673,7 +665,6 @@ body::after{
 /* ---- responsive ---- */
 @media(max-width:900px){
   .hero{padding:36px 28px}
-  .topbar{height:auto;padding:8px 12px;border-radius:20px;flex-wrap:wrap;gap:8px}
 }
 @media(max-width:760px){
   .hero h1{font-size:30px}
@@ -761,7 +752,6 @@ body::after{
 }
 
 /* glass surfaces become "paper" in daylight */
-[data-theme="light"] .topbar,
 [data-theme="light"] .eyebrow{
   background:var(--glass);
   box-shadow:0 10px 30px rgba(40,32,22,.06);
@@ -850,7 +840,6 @@ body::after{
 [data-theme="light"] #miniGameStage .mini-target{background:var(--card);border-color:var(--line-2)}
 [data-theme="light"] #miniGameStage .mini-target:hover{background:var(--sunken);border-color:var(--accent)}
 /* the top bar in daylight sits on paper, not on glass */
-[data-theme="light"] .topbar{background:rgba(255,255,255,.78);backdrop-filter:blur(16px) saturate(1.1)}
 [data-theme="light"] .nav-btn.active{background:#fff;box-shadow:0 6px 18px rgba(40,32,22,.08)}
 [data-theme="light"] .filter-chip.active{background:#171614;color:#f6f5f2}
 [data-theme="light"] .service-pill i{box-shadow:0 0 0 3px rgba(31,111,77,.16)}
@@ -1033,21 +1022,105 @@ body::after{
   :root[data-theme] .hero h1{font-size:29px}
   :root[data-theme] .nav-btn{font-size:15px}
 }
+/* ---- one-bar chrome: the brand, the menu toggle and the small actions live in the
+   left rail. The full-width top bar is gone, so the menu bar is the only chrome. ---- */
+.layout{padding-top:34px}
+.sidebar{container-type:inline-size}
+.side-head{
+  display:flex;align-items:center;gap:8px;
+  padding:0 0 10px;margin-bottom:6px;border-bottom:1px solid var(--line);
+}
+.side-brand{
+  display:flex;align-items:center;gap:9px;min-width:0;flex:1;
+  text-decoration:none;color:var(--ink);padding:4px 2px;border-radius:var(--r-ctl);
+}
+.side-brand .brand-mark{flex:0 0 auto;width:28px;height:28px}
+.side-brand .brand-mark svg{width:16px;height:16px}
+.side-brand .brand-text{min-width:0}
+.side-brand strong{
+  display:block;font-size:14px;font-weight:500;letter-spacing:.01em;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.side-brand small{display:block;font-size:12px;color:var(--ink-3);line-height:1.35;margin-top:2px}
+.nav-toggle{
+  flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;padding:0;
+  border:1px solid var(--line);background:transparent;border-radius:var(--r-ctl);
+  color:var(--ink-2);cursor:pointer;
+  transition:background-color var(--t) var(--ease),color var(--t) var(--ease),border-color var(--t) var(--ease);
+}
+.nav-toggle:hover{background:var(--raised);color:var(--ink);border-color:var(--line-2)}
+.nav-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nav-toggle svg{width:16px;height:16px;transition:transform var(--t) var(--ease)}
+/* the connection dot / theme switch / sound switch sit under the wordmark */
+.side-actions{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:0 2px;flex-wrap:wrap}
+.side-actions .service-pill{order:3;flex:1 1 100%;margin-top:2px;font-size:13px;line-height:1.45}
+.nav-title{display:flex;align-items:center;gap:8px}
+.nav-title span{flex:1}
+
+/* ---- collapsed rail: icons only, the grid column narrows with it ---- */
+:root[data-rail="collapsed"] .layout{grid-template-columns:76px minmax(0,1fr)}
+.sidebar.is-collapsed{overflow:visible}
+.sidebar.is-collapsed .side-collapsible{display:none}
+.sidebar.is-collapsed .side-head{justify-content:center;padding-bottom:8px;margin-bottom:8px}
+.sidebar.is-collapsed .side-brand{display:none}
+.sidebar.is-collapsed .side-actions{flex-direction:column;align-items:center;gap:6px;margin:0 0 10px;padding:0}
+.sidebar.is-collapsed .side-actions .service-pill{display:none}
+.sidebar.is-collapsed .theme-toggle{width:34px;height:34px;padding:0;gap:0;justify-content:center}
+.sidebar.is-collapsed .theme-toggle .theme-toggle-label{display:none}
+.sidebar.is-collapsed .nav-btn{width:100%;justify-content:center;gap:0;font-size:0;padding:9px 0}
+.sidebar.is-collapsed .nav-btn .nav-ico{width:18px;height:18px}
+.sidebar.is-collapsed .nav-btn .nav-count{display:none}
+.sidebar.is-collapsed .nav-toggle svg{transform:rotate(180deg)}
+@container (max-width:129px){
+  .sidebar.is-collapsed .side-head{flex-wrap:wrap}
+}
+
+@media(max-width:1100px){
+  :root[data-rail="collapsed"] .layout{grid-template-columns:72px minmax(0,1fr)}
+}
+@media(max-width:760px){
+  .shell{padding-top:4px}
+  .layout{padding-top:14px}
+  .sidebar{position:static;padding:10px;margin-bottom:14px;
+    background:var(--glass);border:1px solid var(--line);border-radius:var(--r-panel)}
+  .side-head{padding-bottom:8px;margin-bottom:8px}
+  .side-brand strong{font-size:13.5px}
+  .side-brand small{font-size:11.5px}
+  .nav-toggle{width:32px;height:32px}
+  .side-actions{margin-bottom:8px}
+  /* open on a phone: two tidy columns of labelled buttons instead of a scroll strip */
+  .nav-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .nav-btn{width:100%;white-space:normal;padding:9px 10px;font-size:14.5px;line-height:1.35}
+  .nav-btn .nav-ico{width:18px;height:18px;flex:0 0 auto}
+  /* collapsed on a phone: icons only, five to a row, the wordmark stays */
+  .sidebar.is-collapsed .side-head{justify-content:flex-start;border-bottom:0;padding-bottom:0;margin-bottom:6px}
+  .sidebar.is-collapsed .side-brand{display:flex;flex:1}
+  .sidebar.is-collapsed .side-actions{display:none}
+  .sidebar.is-collapsed .nav-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+  .sidebar.is-collapsed .nav-btn{justify-content:center;padding:9px 0;font-size:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .nav-toggle svg{transition:none}
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">ข้ามไปยังเนื้อหาหลัก</a>
 <div class="shell">
-  <header class="topbar">
-    <a class="brand" href="./arcade.html" aria-label="Christmas Office Arcade หน้าแรก">
-      <span class="brand-mark" data-icon="snowflake" data-icon-size="18" aria-hidden="true"></span><span><strong>Christmas Office Arcade</strong><small>ศูนย์เกมและคะแนนของออฟฟิศ</small></span>
-    </a>
-    <div class="top-actions"><span class="service-pill" id="connectionState" role="status" aria-live="polite"><i></i> กำลังตรวจสอบการเชื่อมต่อ…</span><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg><svg class="ico-moon" viewBox="0 0 24 24"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg></span><span class="theme-toggle-label">สว่าง</span></button><button class="icon-btn" id="soundToggle" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button></div>
-  </header>
   <div class="layout">
-    <aside class="sidebar" aria-label="เมนู Arcade">
-      <div class="nav-title">เมนู</div>
-      <nav class="nav-list">
+    <aside class="sidebar" id="sideNav" aria-label="เมนู Arcade">
+      <div class="side-head">
+        <a class="side-brand" href="./arcade.html" aria-label="Christmas Office Arcade หน้าแรก">
+          <span class="brand-mark" data-icon="snowflake" data-icon-size="16" aria-hidden="true"></span>
+          <span class="brand-text side-collapsible"><strong>Christmas Office Arcade</strong><small>ศูนย์เกมและคะแนนของออฟฟิศ</small></span>
+        </a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-expanded="true" aria-controls="sideNav" aria-label="ย่อเมนู" title="ย่อเมนู">
+          <span data-icon="panel"></span>
+        </button>
+      </div>
+      <div class="side-actions"><span class="service-pill" id="connectionState" role="status" aria-live="polite"><i></i> กำลังเชื่อมต่อ</span><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg><svg class="ico-moon" viewBox="0 0 24 24"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg></span><span class="theme-toggle-label">สว่าง</span></button><button class="icon-btn" id="soundToggle" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button></div>
+      <div class="nav-title side-collapsible"><span>เมนู</span></div>
+      <nav class="nav-list" id="navList">
         <button class="nav-btn active" data-page="home"><span class="nav-ico" data-icon="home"></span>หน้าแรก</button>
         <button class="nav-btn" data-page="games"><span class="nav-ico" data-icon="gamepad"></span>เกมทั้งหมด</button>
         <button class="nav-btn" data-page="missions" data-nav="missions"><span class="nav-ico" data-icon="target"></span>ภารกิจประจำวัน<span class="nav-count" data-count="missions" hidden></span></button>
@@ -1059,8 +1132,46 @@ body::after{
         <button class="nav-btn" data-page="profile"><span class="nav-ico" data-icon="user"></span>โปรไฟล์ของฉัน</button>
         <button class="nav-btn" data-page="extras"><span class="nav-ico" data-icon="snowflake"></span>คริสต์มาสพิเศษ</button>
       </nav>
-      <div class="side-note">บัญชี คะแนน เหรียญ และอันดับจะแสดงเมื่อเชื่อมต่อฐานข้อมูลของ Arcade</div>
+      <div class="side-note side-collapsible">บัญชี คะแนน เหรียญ และอันดับจะแสดงเมื่อเชื่อมต่อฐานข้อมูลของ Arcade</div>
     </aside>
+<script>
+/* Left-rail collapse. Runs right after the rail so the saved state lands before paint. */
+(() => {
+  const rail = document.getElementById('sideNav');
+  const toggle = document.getElementById('navToggle');
+  if (!rail || !toggle) return;
+  const KEY = 'arcade-rail';
+  const LABEL_OPEN = 'ย่อเมนู';
+  const LABEL_SHUT = 'ขยายเมนู';
+
+  function apply(collapsed, persist) {
+    rail.classList.toggle('is-collapsed', collapsed);
+    document.documentElement.dataset.rail = collapsed ? 'collapsed' : 'open';
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.setAttribute('aria-label', collapsed ? LABEL_SHUT : LABEL_OPEN);
+    toggle.setAttribute('title', collapsed ? LABEL_SHUT : LABEL_OPEN);
+    // Collapsed labels are visually hidden, so give each button its name as a tooltip.
+    rail.querySelectorAll('.nav-btn').forEach((button) => {
+      if (!button.dataset.label) {
+        const label = Array.from(button.childNodes)
+          .filter((node) => node.nodeType === 3).map((node) => node.textContent).join('').trim();
+        if (label) button.dataset.label = label;
+      }
+      if (collapsed) button.setAttribute('title', button.dataset.label || '');
+      else button.removeAttribute('title');
+    });
+    if (persist) {
+      try { localStorage.setItem(KEY, collapsed ? 'collapsed' : 'open'); } catch { /* storage blocked */ }
+    }
+  }
+
+  // Everyone starts with the leaf open (the app name lives there); the choice is remembered.
+  let pressed = 'open';
+  try { pressed = localStorage.getItem(KEY) || 'open'; } catch { /* storage blocked */ }
+  apply(pressed === 'collapsed', false);
+  toggle.addEventListener('click', () => apply(!rail.classList.contains('is-collapsed'), true));
+})();
+</script>
 
     <main class="main" id="main" tabindex="-1">
       <section class="page active" id="page-home" aria-labelledby="home-title">

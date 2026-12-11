@@ -52,6 +52,8 @@
     chart: '<path d="M4.6 20.4h14.8"/><path d="M7.4 20.4v-5.2M12 20.4V8.6M16.6 20.4v-8"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3 2"/>',
     chevron: '<path d="M9.4 5.6 15.8 12l-6.4 6.4"/>',
+    // Sidebar collapse: a rail with its own edge marker.
+    panel: '<rect x="3.4" y="4.4" width="17.2" height="15.2" rx="2.4"/><path d="M9.6 4.4v15.2"/><path d="M14.4 10.2 12.4 12l2 1.8"/>',
     check: '<path d="M4.8 12.6l4.6 4.6L19.2 7.4"/>',
     download: '<path d="M12 3.8v11.4M7.6 11l4.4 4.4L16.4 11"/><path d="M4.6 19.8h14.8"/>',
     share: '<path d="M12 16.2V4.4M7.8 8.6 12 4.4l4.2 4.2"/><path d="M5 14v5.2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V14"/>',
