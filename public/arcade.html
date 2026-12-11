@@ -344,7 +344,7 @@ body{
   border:1px solid var(--line-2);background:var(--raised);color:var(--ink);
   border-radius:var(--r-ctl);padding:10px 14px;font-size:13px;box-shadow:none;
   transition:opacity var(--t) var(--ease),transform var(--t) var(--ease);
-  bottom:24px;
+  bottom:80px; /* clears the floating feature bar */
 }
 .skip{top:-80px;background:var(--sunken);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r-ctl);font-size:13px;padding:8px 12px;box-shadow:none}
 .skip:focus{top:16px}
@@ -1030,18 +1030,7 @@ body::after{
   display:flex;align-items:center;gap:8px;
   padding:0 0 10px;margin-bottom:6px;border-bottom:1px solid var(--line);
 }
-.side-brand{
-  display:flex;align-items:center;gap:9px;min-width:0;flex:1;
-  text-decoration:none;color:var(--ink);padding:4px 2px;border-radius:var(--r-ctl);
-}
-.side-brand .brand-mark{flex:0 0 auto;width:28px;height:28px}
-.side-brand .brand-mark svg{width:16px;height:16px}
-.side-brand .brand-text{min-width:0}
-.side-brand strong{
-  display:block;font-size:14px;font-weight:500;letter-spacing:.01em;line-height:1.25;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.side-brand small{display:block;font-size:12px;color:var(--ink-3);line-height:1.35;margin-top:2px}
+.side-head{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0;margin:0 0 2px}
 .nav-toggle{
   flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;padding:0;
   border:1px solid var(--line);background:transparent;border-radius:var(--r-ctl);
@@ -1051,29 +1040,45 @@ body::after{
 .nav-toggle:hover{background:var(--raised);color:var(--ink);border-color:var(--line-2)}
 .nav-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nav-toggle svg{width:16px;height:16px;transition:transform var(--t) var(--ease)}
-/* the connection dot / theme switch / sound switch sit under the wordmark */
-.side-actions{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:0 2px;flex-wrap:wrap}
-.side-actions .service-pill{order:3;flex:1 1 100%;margin-top:2px;font-size:13px;line-height:1.45}
-.nav-title{display:flex;align-items:center;gap:8px}
+.nav-title{display:flex;align-items:center;gap:8px;padding-bottom:4px}
 .nav-title span{flex:1}
+
+/* ---- feature bar: the three display switches sit at the bottom edge, out of the rail ---- */
+.feature-bar{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;
+  display:flex;align-items:center;gap:6px;padding:5px;border-radius:999px;
+  border:1px solid var(--line-2);background:var(--glass);
+  backdrop-filter:blur(18px) saturate(1.1);box-shadow:0 14px 34px rgba(0,0,0,.22);
+}
+.feature-bar .theme-toggle,
+.feature-bar .icon-btn{
+  width:38px;height:38px;padding:0;border-radius:999px;
+  display:grid;place-items:center;justify-content:center;gap:0;
+}
+.feature-bar .theme-toggle .theme-toggle-label{display:none}
+/* the connection status is a bare dot here; the wording lives in its tooltip/aria-label */
+.feature-bar .service-pill{
+  display:grid;place-items:center;width:26px;height:26px;margin-right:2px;
+  border:0;background:none;padding:0;line-height:0;overflow:hidden;
+}
+.feature-bar .service-pill.in-bar{font-size:0}
+.feature-bar .service-pill i{width:7px;height:7px;box-shadow:0 0 0 3px rgba(111,191,154,.14)}
+.feature-bar .service-pill[data-state="offline"] i,
+.feature-bar .service-pill[data-state="api-warning"] i{box-shadow:0 0 0 3px rgba(215,67,76,.16)}
+.feature-bar .service-pill[data-state="auth-required"] i,
+.feature-bar .service-pill[data-state="schema-missing"] i{box-shadow:0 0 0 3px rgba(240,173,72,.18)}
+.feature-bar .theme-toggle-ico{display:grid;place-items:center}
+[data-theme="light"] .feature-bar{background:rgba(255,253,248,.9);box-shadow:0 14px 30px rgba(40,32,22,.14)}
 
 /* ---- collapsed rail: icons only, the grid column narrows with it ---- */
 :root[data-rail="collapsed"] .layout{grid-template-columns:76px minmax(0,1fr)}
 .sidebar.is-collapsed{overflow:visible}
 .sidebar.is-collapsed .side-collapsible{display:none}
-.sidebar.is-collapsed .side-head{justify-content:center;padding-bottom:8px;margin-bottom:8px}
-.sidebar.is-collapsed .side-brand{display:none}
-.sidebar.is-collapsed .side-actions{flex-direction:column;align-items:center;gap:6px;margin:0 0 10px;padding:0}
-.sidebar.is-collapsed .side-actions .service-pill{display:none}
-.sidebar.is-collapsed .theme-toggle{width:34px;height:34px;padding:0;gap:0;justify-content:center}
-.sidebar.is-collapsed .theme-toggle .theme-toggle-label{display:none}
+.sidebar.is-collapsed .side-head{justify-content:center}
 .sidebar.is-collapsed .nav-btn{width:100%;justify-content:center;gap:0;font-size:0;padding:9px 0}
 .sidebar.is-collapsed .nav-btn .nav-ico{width:18px;height:18px}
 .sidebar.is-collapsed .nav-btn .nav-count{display:none}
 .sidebar.is-collapsed .nav-toggle svg{transform:rotate(180deg)}
-@container (max-width:129px){
-  .sidebar.is-collapsed .side-head{flex-wrap:wrap}
-}
 
 @media(max-width:1100px){
   :root[data-rail="collapsed"] .layout{grid-template-columns:72px minmax(0,1fr)}
@@ -1083,19 +1088,14 @@ body::after{
   .layout{padding-top:14px}
   .sidebar{position:static;padding:10px;margin-bottom:14px;
     background:var(--glass);border:1px solid var(--line);border-radius:var(--r-panel)}
-  .side-head{padding-bottom:8px;margin-bottom:8px}
-  .side-brand strong{font-size:13.5px}
-  .side-brand small{font-size:11.5px}
+  .side-head{margin-bottom:2px}
   .nav-toggle{width:32px;height:32px}
-  .side-actions{margin-bottom:8px}
   /* open on a phone: two tidy columns of labelled buttons instead of a scroll strip */
   .nav-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
   .nav-btn{width:100%;white-space:normal;padding:9px 10px;font-size:14.5px;line-height:1.35}
   .nav-btn .nav-ico{width:18px;height:18px;flex:0 0 auto}
   /* collapsed on a phone: icons only, five to a row, the wordmark stays */
   .sidebar.is-collapsed .side-head{justify-content:flex-start;border-bottom:0;padding-bottom:0;margin-bottom:6px}
-  .sidebar.is-collapsed .side-brand{display:flex;flex:1}
-  .sidebar.is-collapsed .side-actions{display:none}
   .sidebar.is-collapsed .nav-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
   .sidebar.is-collapsed .nav-btn{justify-content:center;padding:9px 0;font-size:0}
 }
@@ -1147,7 +1147,7 @@ body::after{
   background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.5),transparent 60%);
 }
 .to-top{
-  position:fixed;right:22px;bottom:22px;z-index:55;
+  position:fixed;right:22px;bottom:76px;z-index:55;
   width:44px;height:44px;display:grid;place-items:center;padding:0;
   border:1px solid var(--line-2);border-radius:999px;cursor:pointer;
   background:var(--glass);backdrop-filter:blur(14px);color:var(--ink);
@@ -1181,7 +1181,7 @@ body::after{
 .keys-actions{display:flex;justify-content:flex-end;margin-top:18px}
 @media(max-width:760px){
   .snowfall{opacity:.45}
-  .to-top{right:14px;bottom:14px;width:42px;height:42px}
+  .to-top{right:14px;bottom:72px;width:42px;height:42px}
 }
 @media(prefers-reduced-motion:reduce){
   .snowfall{display:none}
@@ -1197,15 +1197,10 @@ body::after{
   <div class="layout">
     <aside class="sidebar" id="sideNav" aria-label="เมนู Arcade">
       <div class="side-head">
-        <a class="side-brand" href="./arcade.html" aria-label="Christmas Office Arcade หน้าแรก">
-          <span class="brand-mark" data-icon="snowflake" data-icon-size="16" aria-hidden="true"></span>
-          <span class="brand-text side-collapsible"><strong>Christmas Office Arcade</strong><small>ศูนย์เกมและคะแนนของออฟฟิศ</small></span>
-        </a>
         <button class="nav-toggle" id="navToggle" type="button" aria-expanded="true" aria-controls="sideNav" aria-label="ย่อเมนู" title="ย่อเมนู">
           <span data-icon="panel"></span>
         </button>
       </div>
-      <div class="side-actions"><span class="service-pill" id="connectionState" role="status" aria-live="polite"><i></i> กำลังเชื่อมต่อ</span><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg><svg class="ico-moon" viewBox="0 0 24 24"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg></span><span class="theme-toggle-label">สว่าง</span></button><button class="icon-btn" id="snowToggle" type="button" aria-pressed="true" aria-label="ปิดหิมะตก" title="ปิดหิมะตก" data-icon="flake"></button><button class="icon-btn" id="soundToggle" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button></div>
       <div class="nav-title side-collapsible"><span>เมนู</span></div>
       <nav class="nav-list" id="navList">
         <button class="nav-btn active" data-page="home"><span class="nav-ico" data-icon="home"></span>หน้าแรก</button>
@@ -1219,7 +1214,6 @@ body::after{
         <button class="nav-btn" data-page="profile"><span class="nav-ico" data-icon="user"></span>โปรไฟล์ของฉัน</button>
         <button class="nav-btn" data-page="extras"><span class="nav-ico" data-icon="snowflake"></span>คริสต์มาสพิเศษ</button>
       </nav>
-      <div class="side-note side-collapsible">บัญชี คะแนน เหรียญ และอันดับจะแสดงเมื่อเชื่อมต่อฐานข้อมูลของ Arcade</div>
     </aside>
 <script>
 /* Left-rail collapse. Runs right after the rail so the saved state lands before paint. */
@@ -1365,6 +1359,12 @@ body::after{
     </div>
   </div>
 </div>
+<div class="feature-bar" role="group" aria-label="ตัวเลือกการแสดงผล">
+  <span class="service-pill" id="connectionState" role="status" aria-live="polite" aria-label="สถานะการเชื่อมต่อ" title="สถานะการเชื่อมต่อ"><i></i>กำลังเชื่อมต่อ</span>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg><svg class="ico-moon" viewBox="0 0 24 24"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg></span><span class="theme-toggle-label">สว่าง</span></button>
+  <button class="icon-btn" id="snowToggle" type="button" aria-pressed="true" aria-label="ปิดหิมะตก" title="ปิดหิมะตก" data-icon="flake"></button>
+  <button class="icon-btn" id="soundBtn" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (() => {
@@ -1421,7 +1421,7 @@ body::after{
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera()});window.addEventListener('pagehide',stopCamera);
   function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2500)}
   let audio=null,muted=true;
-  document.getElementById('soundToggle').addEventListener('click',e=>{muted=!muted;e.currentTarget.innerHTML=window.arcadeIcons?window.arcadeIcons.svg(muted?'mute':'volume',16):'';e.currentTarget.setAttribute('aria-pressed',String(!muted));e.currentTarget.setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง');if(!muted){try{const C=window.AudioContext||window.webkitAudioContext;if(C){audio=audio||new C();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=660;g.gain.value=.035;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.07)}}catch{} }toast(muted?'ปิดเสียงแล้ว':'เปิดเสียงแล้ว')});
+  document.getElementById('soundBtn').addEventListener('click',e=>{muted=!muted;e.currentTarget.innerHTML=window.arcadeIcons?window.arcadeIcons.svg(muted?'mute':'volume',16):'';e.currentTarget.setAttribute('aria-pressed',String(!muted));e.currentTarget.setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง');if(!muted){try{const C=window.AudioContext||window.webkitAudioContext;if(C){audio=audio||new C();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=660;g.gain.value=.035;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.07)}}catch{} }toast(muted?'ปิดเสียงแล้ว':'เปิดเสียงแล้ว')});
   const hash=location.hash.slice(1);if(pages.includes(hash))go(hash);
 })();
 </script>

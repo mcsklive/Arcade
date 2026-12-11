@@ -2,7 +2,12 @@
   const cfg = window.ARCADE_CONFIG;
   const status = document.getElementById('connectionState');
   if (!status || !cfg?.supabaseUrl || !cfg?.publishableKey) return;
+  // Inside the floating feature bar the wording is hidden and the dot carries the state, so the
+  // same text also lands in the tooltip / accessible name.
   const update = (text, mode) => {
+    status.classList.add('in-bar');
+    status.setAttribute('title', text);
+    status.setAttribute('aria-label', `สถานะการเชื่อมต่อ: ${text}`);
     status.innerHTML = '<i></i><span></span>';
     status.lastChild.textContent = text;
     status.dataset.state = mode;

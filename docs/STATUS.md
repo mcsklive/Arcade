@@ -703,3 +703,24 @@ Supporting edits: `arcade-icons.js` gains `flake` + `arrowUp`; `arcade-auth.js` 
 errors, 0 failed requests, every shortcut mapped correctly, typing in the search box no longer
 triggers navigation, burst fires only on growth, `?` dialog traps focus and closes on `Esc`,
 snow preference survives reload, and the reduced-motion context renders no flakes and no tilt.
+
+## Rail trimmed 2026-12-11 — owner circled two blocks on the home page
+
+Owner sent a screenshot circling (a) the rail header — logo, wordmark, theme/snow/sound buttons,
+connection line — and (b) the note under the menu ("บัญชี คะแนน เหรียญ…"). Asked to remove both.
+Asked back and the owner chose: the rail header keeps **only the collapse toggle**, and the note
+is **deleted outright**.
+
+- The three display switches (theme / snow / sound) moved out of the rail into a small floating
+  **feature bar** at the bottom centre of the viewport (and the back-to-top button plus the toast
+  were lifted to clear it). Nothing was deleted from the app: the dark-mode switch stays in reach
+  and `.theme-toggle` still has exactly one handler.
+- The connection check keeps running. Its wording is no longer printed on the page: the bar shows
+  a bare status dot and `arcade-connection.js` writes the sentence into the dot's `title` /
+  `aria-label`, so it is still there for anyone who hovers or uses a screen reader.
+- The rail is now just: toggle → "เมนู" → ten buttons. Sound button was re-pointed to `#soundBtn`
+  because the old `#soundToggle` handler was the one the page uses for its own switch.
+
+Checked at 1440 and 390 (light + dark): 0 page errors, collapse still shrinks the rail to
+76px, all three bar buttons work (theme flips, snow toggles, sound presses + toast), the bar
+overlaps nothing (`hits: 0`), and the toast no longer collides with the bar.
