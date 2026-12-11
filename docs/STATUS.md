@@ -577,3 +577,41 @@ this pass were deleted afterwards — owner still 73 CC, 20 ledger rows, 6 redem
 Incident during the pass: the first `update_edge_function` call was sent with a placeholder body. It was
 caught immediately, the real source was deployed as version 3, the deployed body was re-read and
 verified, and the endpoint was exercised before any player could hit it. No placeholder survives.
+
+## Google sign-in — button shipped, provider not yet enabled (2026-12-11)
+
+Owner request: a “เข้าสู่ระบบโดย Google” button on the sign-in panel that links to the account's email.
+Shipped in `public/arcade-auth.js` (panel markup + styles + behaviour):
+
+- Button sits above the email form, with a divider (“หรือ”) and a Thai note explaining that a Google
+  address matching an existing account becomes the same account (coins and achievements stay).
+- Before handing off, the button reads `/auth/v1/settings`: if `external.google` is true it redirects to
+  `/auth/v1/authorize?provider=google&redirect_to=<page>`; if not, it shows a plain Thai message instead
+  of sending the player to a raw JSON error page.
+- The auth callback already parses the implicit hash fragment, so the return trip signs the player in
+  with no extra work; a failed hand-off is now reported as a Google-specific Thai message, and a
+  successful one says “เข้าสู่ระบบด้วย Google แล้ว”.
+
+**Blocker, and it is not a code one:** the Supabase project has `external_google_enabled = false`,
+`external_google_client_id = null`, `external_google_secret = null`, and
+`GET /auth/v1/authorize?provider=google` answers `400 {"msg":"Unsupported provider: provider is not
+enabled"}`. The connector's `update_auth_config` cannot set provider credentials, so this needs the owner:
+
+1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID → Web application.
+2. Authorised JavaScript origin: `https://arcade.sankroong-emchai-github.workers.dev` (add
+   `http://localhost:3000` only if the local preview is used).
+3. Authorised redirect URI: `https://vnjkultjmauforpfhjrl.supabase.co/auth/v1/callback`.
+4. Supabase dashboard → Authentication → Providers → Google → enable, paste Client ID + Client Secret.
+   (Or paste them here in chat and I will finish the enabling; a secret must never go into a repo file.)
+
+Once the provider is on, the button starts working with no further deploy — it checks the setting live.
+
+“Link to the email already in the system” is Supabase's default behaviour: same verified email → same
+user. Two caveats to decide on later: (a) an account created with an unconfirmed email will not be
+merged (Supabase refuses to auto-link unverified addresses) — the owner's own account is already
+confirmed, so it is fine; (b) optional hardening is Supabase's “manual linking” + a link-identity flow,
+which adds a confirmation step inside the signed-in profile page.
+
+Verified in Playwright at 1440/390, light/dark: the button renders with the Google mark, the click shows
+the honest provider-not-enabled note, no page errors, contrast 14.9:1 (button), 9.9:1 (note), 6.8:1
+(divider). Also fixed while testing: the light-theme error text was 4.12:1, now 5.72:1.

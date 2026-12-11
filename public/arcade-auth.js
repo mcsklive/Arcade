@@ -20,6 +20,14 @@
     #arcadeAuthPanel .auth-tabs{display:flex;gap:0;margin:0 0 16px;border-bottom:1px solid rgba(255,255,255,.09)}
     #arcadeAuthPanel .auth-tab{border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-3);border-radius:0;padding:8px 14px;margin-bottom:-1px;cursor:pointer;font:inherit;font-size:13px}
     #arcadeAuthPanel .auth-tab[aria-pressed="true"]{background:none;color:var(--ink);border-color:transparent;border-bottom-color:#c9a961}
+    #arcadeAuthPanel .auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:var(--ink-3);font-size:14.5px}
+    #arcadeAuthPanel .auth-divider::before,#arcadeAuthPanel .auth-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+    #arcadeAuthPanel .auth-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;
+      border:1px solid var(--line-2);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+    #arcadeAuthPanel .auth-google:hover{border-color:var(--accent)}
+    #arcadeAuthPanel .auth-google:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+    #arcadeAuthPanel .auth-google svg{width:20px;height:20px;flex:0 0 auto}
+    #arcadeAuthPanel .auth-google-note{margin:10px 0 0;font-size:14.5px;line-height:1.6;color:var(--ink-2)}
     #arcadeAuthPanel .auth-field{display:grid;gap:6px;margin:16px 0;color:var(--ink-2);font-weight:500;font-size:15.5px}
     #arcadeAuthPanel input{box-sizing:border-box;width:100%;min-height:40px;border:1px solid var(--line-2);border-radius:8px;padding:8px 12px;background:var(--sunken);color:var(--ink);font:inherit;font-size:14px;font-weight:400}
     #arcadeAuthPanel input:focus{outline:none;border-color:#c9a961}
@@ -28,6 +36,8 @@
     #arcadeAuthPanel .auth-secondary{border:1px solid var(--line-2);background:transparent;color:var(--ink-2);border-radius:8px;padding:9px 14px}
     #arcadeAuthPanel .auth-message{min-height:1.6em;margin:12px 0 0;color:var(--ink-2);font-size:15.5px;line-height:1.58}
     #arcadeAuthPanel .auth-message[data-kind="error"]{color:#e8897f}
+    [data-theme="light"] #arcadeAuthPanel .auth-message[data-kind="error"]{color:#9d3f36}
+    [data-theme="light"] #arcadeAuthPanel .auth-message[data-kind="success"]{color:#2f6b4f}
     #arcadeAuthPanel .auth-message[data-kind="success"]{color:#6fbf9a}
     #arcadeAuthPanel .auth-privacy{font-size:14.5px;color:var(--ink-3);line-height:1.6;margin:12px 0}
     #arcadeAuthPanel .auth-profile{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
@@ -103,6 +113,18 @@
         <button class="auth-tab" type="button" data-mode="signin" aria-pressed="true">เข้าสู่ระบบ</button>
         <button class="auth-tab" type="button" data-mode="signup" aria-pressed="false">สร้างบัญชี</button>
       </div>
+      <div class="auth-divider">หรือ</div>
+      <button class="auth-google" id="arcadeGoogleAuth" type="button">
+        <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"/>
+          <path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"/>
+          <path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34A21.99 21.99 0 0 0 2 24c0 3.55.85 6.91 2.34 9.88l7.35-5.7z"/>
+          <path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/>
+        </svg>
+        เข้าสู่ระบบโดย Google
+      </button>
+      <p class="auth-google-note" id="arcadeGoogleNote">ใช้อีเมล Google ที่ยืนยันแล้ว · ถ้าอีเมลตรงกับบัญชีที่เคยสมัครไว้ ระบบจะผูกให้เป็นบัญชีเดียวกัน (เหรียญและความสำเร็จยังอยู่ครบ)</p>
+      <div class="auth-divider">หรือใช้อีเมลและรหัสผ่าน</div>
       <form id="arcadeAuthForm" novalidate>
         <label class="auth-field">อีเมล
           <input id="arcadeAuthEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required>
@@ -126,6 +148,8 @@
   const passwordInput = panel.querySelector('#arcadeAuthPassword');
   const submitButton = panel.querySelector('#arcadeAuthSubmit');
   const forgotButton = panel.querySelector('#arcadeForgotPassword');
+  const googleButton = panel.querySelector('#arcadeGoogleAuth');
+  const googleNote = panel.querySelector('#arcadeGoogleNote');
   const message = panel.querySelector('#arcadeAuthMessage');
   const signupNote = panel.querySelector('#arcadeSignupNote');
   const signedIn = panel.querySelector('#arcadeSignedIn');
@@ -1558,7 +1582,10 @@
       if (params.has('error') || params.has('error_description')) {
         history.replaceState(null, '', `${location.pathname}${location.search}#profile`);
         showProfilePage();
-        setMessage('ยืนยันอีเมลหรือกู้คืนบัญชีไม่สำเร็จ ลิงก์อาจหมดอายุหรือไม่ถูกต้อง', 'error');
+        const why = String(params.get('error_description') || params.get('error') || '').toLowerCase();
+        setMessage(why.includes('provider') || why.includes('oauth') || why.includes('google')
+          ? 'เข้าสู่ระบบด้วย Google ไม่สำเร็จ · ลองอีกครั้ง หรือใช้วิธีอื่นแทน'
+          : 'ยืนยันอีเมลหรือกู้คืนบัญชีไม่สำเร็จ ลิงก์อาจหมดอายุหรือไม่ถูกต้อง', 'error');
         return true;
       }
       return false;
@@ -1571,7 +1598,8 @@
       const user = await request('/auth/v1/user', { token: access });
       const current = { access_token: access, refresh_token: refresh, expires_at: Date.now() + expiresIn * 1000, user, recoveryFlow: params.get('type') === 'recovery' };
       saveSession(current);
-      await loadProfile(current, type === 'signup' ? 'ยืนยันอีเมลและเข้าสู่ระบบแล้ว' : 'เข้าสู่ระบบแล้ว');
+      const viaGoogle = params.has('provider_token') || params.get('provider') === 'google';
+      await loadProfile(current, type === 'signup' ? 'ยืนยันอีเมลและเข้าสู่ระบบแล้ว' : (viaGoogle ? 'เข้าสู่ระบบด้วย Google แล้ว' : 'เข้าสู่ระบบแล้ว'));
     } catch {
       clearSession();
       setMessage('ยืนยันบัญชีแล้ว แต่เข้าสู่ระบบอัตโนมัติไม่ได้ กรุณาเข้าสู่ระบบอีกครั้ง', 'error');
@@ -1592,6 +1620,31 @@
   }
 
   tabs.forEach(button => button.addEventListener('click', () => setMode(button.dataset.mode)));
+  // Google sign-in. The provider has to be switched on in Supabase (Auth → Providers → Google)
+  // before /auth/v1/authorize will accept it, so the button asks the project first: enabled → we hand
+  // off to Google, not enabled → a plain Thai note instead of dumping raw JSON on the player.
+  let googleProvider = null;
+  async function googleAvailable() {
+    if (googleProvider !== null) return googleProvider;
+    try {
+      const response = await fetch(`${cfg.supabaseUrl}/auth/v1/settings`, { headers: { apikey: cfg.publishableKey }, cache: 'no-store' });
+      const data = await response.json();
+      googleProvider = data?.external?.google === true;
+    } catch { googleProvider = false; }
+    return googleProvider;
+  }
+  googleButton.addEventListener('click', async () => {
+    if (busy) return;
+    setMessage('กำลังเชื่อมต่อกับ Google…');
+    const ready = await googleAvailable();
+    if (!ready) {
+      setMessage('ยังไม่เปิดใช้ Google Sign-In ในระบบนี้ · ผู้ดูแลต้องใส่ Client ID และ Client Secret ของ Google ใน Supabase ก่อน แล้วปุ่มนี้จะใช้ได้ทันที', 'error');
+      return;
+    }
+    const redirectTo = `${location.origin}${location.pathname}`;
+    window.location.assign(`${cfg.supabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`);
+  });
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
