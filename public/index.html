@@ -922,6 +922,20 @@ body::after{
 /* secondary actions were transparent-on-card and read faint against the dark panels */
 :root[data-theme] .btn-secondary{background:rgba(255,255,255,.12);color:var(--ink);border-color:var(--line-2);font-weight:600}
 :root[data-theme="light"] .btn-secondary{background:#fff;color:var(--ink);border-color:var(--line-2)}
+/* Café page (owner request 2026-12-10): drink list with an order button per row. */
+:root[data-theme] .cafe-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}
+:root[data-theme] .cafe-balance{margin:0;font-size:16px;font-weight:600;color:var(--ink)}
+:root[data-theme] .cafe-list .cafe-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+:root[data-theme] .cafe-art{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;color:var(--accent);
+  background:rgba(127,167,116,.14);border:1px solid var(--line)}
+:root[data-theme] .cafe-art svg{width:26px;height:26px}
+:root[data-theme="light"] .cafe-art{background:#eef3e8;border-color:#d8e3d2}
+@media(max-width:640px){
+  :root[data-theme] .cafe-list .cafe-item{grid-template-columns:auto minmax(0,1fr);row-gap:10px}
+  :root[data-theme] .cafe-item .btn{grid-column:1 / -1;width:100%}
+  :root[data-theme] .cafe-art{width:40px;height:40px}
+}
+
 /* Thai vertical metrics: a tone mark with no upper vowel under it (เล่ / คริสต์) reaches higher
    than the font's cap height, and the headline was set at line-height .98-1.04. Measured ink for
    64px TH Sarabun New is ~75px, i.e. 1.17em, so the mark fell outside the line box. Headlines get

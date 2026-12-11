@@ -500,3 +500,42 @@ Production smoke test after the deploy (headless Chromium, signed out):
 - `docs/SMTP_AND_GO_LIVE.md` — manual SMTP runbook (dashboard-only steps) + what to re-test.
 
 For exact live checks and file hashes, see `arcade-foundation/DEPLOYMENT_STATUS.md`.
+
+## Café — "คาเฟ่นั่งชิลล์" (owner request 2026-12-10)
+
+A new nav entry (after “รางวัลของฉัน”) opens a page where players order drinks with Christmas Coins.
+Currency is in-game only; no emoji anywhere; Thai copy throughout.
+
+**Data (live).** `arcade_menu_items` (public read where `is_enabled`, RLS on) holds the 8 recommended
+drinks: อเมริกาโน่ 20 · เอสเปรสโซ่ 18 · ลาเต้ 30 · คาปูชิโน่ 30 · ชาไทย 28 · มัทฉะลาเต้ 35 · โกโก้ 32 ·
+ชามะนาว 22 CC. Café orders live in `reward_redemptions` with `kind='cafe'`, `menu_item_id` set and
+`reward_id` null, and are excluded from the reward one-per-account index, so **repeats are unlimited**
+(owner decision). Ledger rows use `transaction_type='reward_purchase'`, a negative `delta_cc`,
+`related_menu_item_id`, description `คาเฟ่: <drink>` and idempotency key `cafe:<key>`.
+
+**Server.** `arcade_order_drink(player, menu_item, idem_key)` (SECURITY DEFINER, `service_role` only)
+locks the profile row, locks the menu row, re-reads `sum(delta_cc)`, rejects with
+`Insufficient Christmas Coins` below the price, then inserts the order and the ledger row together, so
+the browser can never choose a price, mint coins or leave a balance negative. The Edge Function
+`arcade-order-drink` (active, `verify_jwt=false`, rate limit `order_drink` 12/60s) wraps it with the
+same bearer-token/origin/idempotency machinery as `arcade-redeem-reward` and maps failures to
+401/402/409/429. Consolidated SQL: `supabase/migrations/20261211_cafe_menu_and_order.sql`.
+
+**Frontend.** `public/arcade-auth.js` gained the café module: menu + own orders + balance are read with
+the player's own token, each row has a “สั่งเครื่องดื่ม” button, an insufficient balance is refused
+locally with a Thai message *before* any request, and confirmation reuses the shared confirm dialog
+with café wording (“ราคา / คงเหลือหลังสั่ง”). After a successful order the menu, wallet and order list
+reload from the server and the toast carries the reference code.
+
+**Verified (Playwright + curl, 2026-12-11).** Order 201 with reference + balance; identical
+`Idempotency-Key` replays the same order (`replayed: true`, no double debit); a second key buys a second
+cup (unlimited repeats); 0 CC → 402 and no row; negative balance refused after the guard was restored;
+anonymous POST → 401. UI: signed out shows sign-in prompts, signed in renders 8 drinks with icons,
+19 CC/dark/small-screen layouts have no AA failures and no page errors, and the 390px breakpoint puts
+the order button full width under each drink.
+
+**Test-data hygiene.** Two bugs were found and fixed while testing: `reward_id`/`related_reward_id`
+were being pointed at menu items (both FKs reference `rewards`), and `gen_random_bytes` is not on the
+function's `search_path`. All throwaway accounts, ledger rows and café orders created during the test
+were deleted afterwards; the owner's 73 CC, the 20 ledger rows and the 6 pre-existing redemptions
+(including smoke row `591AE9704A3A`) are unchanged.

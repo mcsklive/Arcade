@@ -454,6 +454,8 @@
   const achievementList = document.getElementById('achievementList');
   const rewardCatalogPanel = document.getElementById('rewardCatalogPanel');
   const redemptionHistoryPanel = document.getElementById('redemptionHistoryPanel');
+  const cafeMenuPanel = document.getElementById('cafeMenuPanel');
+  const cafeOrdersPanel = document.getElementById('cafeOrdersPanel');
   const serverEventsList = document.getElementById('serverEventsList');
   const bangkokDate = iso => new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' }).format(new Date(iso));
   const emptyState = (icon, title, detail) => { const wrap = make('div', 'empty-state'); wrap.append(make('div', 'empty-ico', icon), make('strong', '', title), make('p', '', detail)); return wrap; };
@@ -587,6 +589,10 @@
     confirmEls.balance = document.getElementById('redeemConfirmBalance');
     confirmEls.note = document.getElementById('redeemConfirmNote');
     confirmEls.ok = document.getElementById('redeemConfirmOk');
+    confirmEls.title = document.getElementById('redeemConfirmTitle');
+    confirmEls.body = document.getElementById('redeemConfirmBody');
+    confirmEls.costLabel = document.getElementById('redeemConfirmCostLabel');
+    confirmEls.balanceLabel = document.getElementById('redeemConfirmBalanceLabel');
     confirmEls.cancel = document.getElementById('redeemConfirmCancel');
     const close = (answer) => {
       if (!confirmResolve) return;
@@ -612,11 +618,21 @@
     confirmEls.onKey = onKey;
     return confirmEls;
   }
+  // The confirm dialog is shared by the reward shop and the café; each flow sets its own wording.
+  const CONFIRM_COPY = {
+    reward: { body: 'เมื่อยืนยัน ระบบจะตัด CC ทันทีและใส่รางวัลเข้ากระเป๋าของคุณ · แลกรางวัลเดิมได้ครั้งเดียว · CC ไม่มีมูลค่าเป็นเงินจริง' },
+    cafe: { body: 'เมื่อยืนยัน ระบบจะตัด CC ทันทีและบันทึกออเดอร์พร้อมรหัสอ้างอิง · สั่งเมนูเดิมซ้ำได้ไม่จำกัด · CC ไม่มีมูลค่าเป็นเงินจริง' },
+  };
+
   function askRedeem(reward, balance) {
     const ui = confirmDialog();
     const nf = new Intl.NumberFormat('th-TH');
     const price = Number(reward.coin_price || 0);
     if (!ui.box) return Promise.resolve(false);
+    if (ui.title) ui.title.textContent = 'ยืนยันการแลกรางวัล';
+    if (ui.body) ui.body.textContent = CONFIRM_COPY.reward.body;
+    if (ui.costLabel) ui.costLabel.textContent = 'ใช้คะแนน';
+    if (ui.balanceLabel) ui.balanceLabel.textContent = 'คงเหลือหลังแลก';
     ui.reward.textContent = reward.name_th || 'รางวัล';
     ui.cost.textContent = `${nf.format(price)} CC`;
     ui.balance.textContent = typeof balance === 'number' ? `${nf.format(Math.max(0, balance - price))} CC` : '—';
@@ -804,10 +820,170 @@
   }
   function resetEvents() { if (serverEventsList) serverEventsList.replaceChildren(signInPrompt('อีเวนต์ที่จัดตามกำหนดแสดงหลังเข้าสู่ระบบเท่านั้น · ยังไม่มีการเข้าร่วมหรือให้รางวัลจากหน้านี้')); }
 
-  function loadReadOnlySections(current) {
-    return Promise.allSettled([loadMissions(current), loadAchievements(current), loadRewards(current), loadRedemptions(current), loadEvents(current)]);
+  /* ---- Café (2026-12-10) ---------------------------------------------------------------------
+     Drinks come from arcade_menu_items and every order goes through the arcade-order-drink Edge
+     Function, which calls arcade_order_drink: the price, the balance check and the debit all happen
+     under a row lock on the server. This code never sends a price and never writes coins. Café
+     orders reuse reward_redemptions with kind='cafe', so they are one-per-account exempt. */
+  // Icon per drink, keyed by menu slug (the categories are only coffee/tea/cocoa).
+  const CAFE_ICONS = {
+    'americano': 'cup', 'espresso': 'cup', 'latte': 'latte', 'cappuccino': 'latte',
+    'thai-tea': 'tea', 'matcha': 'tea', 'cocoa': 'cocoa', 'lemon-tea': 'tea',
+  };
+  function cafeIcon(item) {
+    const key = CAFE_ICONS[item?.slug] || item?.icon_key || 'cup';
+    return window.arcadeIcons?.svg?.(key, 26) || '';
   }
-  function resetReadOnlySections() { resetMissions(); resetAchievements(); resetRewards(); resetRedemptions(); resetEvents(); }
+  async function loadCafe(current) {
+    if (!cafeMenuPanel) return;
+    if (!current?.access_token || !current.user?.id) {
+      cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เมนูและราคาจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · ยังไม่มีการตัดเหรียญจากหน้านี้'));
+      if (cafeOrdersPanel) cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์ของคุณ'));
+      return;
+    }
+    try {
+      const [items, orders, ledger] = await Promise.all([
+        request('/rest/v1/arcade_menu_items?select=id,slug,name_th,description_th,price_cc,category,icon_key&is_enabled=eq.true&order=sort_order.asc', { token: current.access_token }),
+        request(`/rest/v1/reward_redemptions?select=reference_code,coin_cost,status,requested_at,menu_item_id&player_id=eq.${encodeURIComponent(current.user.id)}&kind=eq.cafe&order=requested_at.desc&limit=20`, { token: current.access_token }).catch(() => []),
+        request(`/rest/v1/coin_transactions?select=delta_cc&player_id=eq.${encodeURIComponent(current.user.id)}&limit=1000`, { token: current.access_token }).catch(() => []),
+      ]);
+      if (session?.access_token !== current.access_token) return;
+      if (!Array.isArray(items)) throw new Error('menu-response');
+      const balance = Array.isArray(ledger) ? ledger.reduce((sum, row) => sum + Number(row.delta_cc || 0), 0) : null;
+      const nf = new Intl.NumberFormat('th-TH');
+
+      if (!items.length) {
+        cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), emptyState('cup', 'ยังไม่มีเมนูที่เปิดขาย', 'ผู้ดูแลยังไม่ได้เปิดเมนู · หน้านี้จะไม่สร้างเมนูหรือราคาเอง'));
+      } else {
+        const head = make('div', 'cafe-head');
+        head.append(make('p', 'cafe-balance', typeof balance === 'number' ? `คงเหลือ ${nf.format(balance)} CC` : 'ยังอ่านยอดคงเหลือไม่ได้'));
+        const list = make('ul', 'list cafe-list');
+        list.style.cssText = 'list-style:none;padding:0';
+        for (const item of items) {
+          const row = make('li', 'list-row cafe-item');
+          row.dataset.menuId = item.id;
+          const art = make('span', 'cafe-art');
+          art.innerHTML = cafeIcon(item);
+          const copy = make('div', 'list-copy');
+          copy.append(make('strong', '', item.name_th), rr(`${item.description_th || 'ไม่มีคำอธิบาย'} · ${nf.format(item.price_cc)} CC`));
+          const action = make('button', 'btn btn-primary', 'สั่งเครื่องดื่ม');
+          action.type = 'button';
+          action.style.cssText = 'padding:8px 16px;font-size:15px;white-space:nowrap';
+          action.addEventListener('click', () => orderDrink(item, action, balance));
+          row.append(art, copy, action);
+          list.append(row);
+        }
+        cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), head, list,
+          make('p', 'muted', 'ราคาและยอดคงเหลืออ่านจากฐานข้อมูลจริง · กดสั่งแล้วยืนยัน ระบบจะตัด CC ที่เซิร์ฟเวอร์ทันที · สั่งเมนูเดิมซ้ำได้ไม่จำกัด · CC ไม่มีมูลค่าเป็นเงินจริง'));
+      }
+
+      if (cafeOrdersPanel) {
+        const mine = Array.isArray(orders) ? orders : [];
+        if (!mine.length) {
+          cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), emptyState('receipt', 'ยังไม่มีออเดอร์', 'เมื่อคุณสั่งเครื่องดื่ม รายการและรหัสออเดอร์จะแสดงที่นี่'));
+        } else {
+          const nameById = new Map(items.map(i => [i.id, i.name_th]));
+          const ol = make('ul', 'list');
+          ol.style.cssText = 'list-style:none;padding:0';
+          for (const row of mine) {
+            const li = make('li', 'list-row');
+            const copy = make('div', 'list-copy');
+            copy.append(make('strong', '', nameById.get(row.menu_item_id) || 'เครื่องดื่ม'),
+              rr(`${row.status === 'cancelled' ? 'ยกเลิกแล้ว ไม่ได้ตัด CC' : `ตัด ${new Intl.NumberFormat('th-TH').format(Math.abs(Number(row.coin_cost || 0)))} CC`} · รหัส ${row.reference_code} · ${bangkokDate(row.requested_at)}`));
+            li.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
+            ol.append(li);
+          }
+          cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), ol,
+            make('p', 'muted', 'รายการอ่านจากฐานข้อมูล · ออเดอร์ตัด CC จากบัญชีของคุณแบบทันที'));
+        }
+      }
+    } catch {
+      if (session?.access_token === current.access_token) {
+        cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), emptyState('alert', 'โหลดเมนูไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงเมนูหรือราคาสมมติแทน'));
+      }
+    }
+  }
+
+  function askOrder(item, balance) {
+    const ui = confirmDialog();
+    const nf = new Intl.NumberFormat('th-TH');
+    const price = Number(item.price_cc || 0);
+    if (!ui.box) return Promise.resolve(false);
+    if (ui.title) ui.title.textContent = 'ยืนยันการสั่งเครื่องดื่ม';
+    if (ui.body) ui.body.textContent = CONFIRM_COPY.cafe.body;
+    if (ui.costLabel) ui.costLabel.textContent = 'ราคา';
+    if (ui.balanceLabel) ui.balanceLabel.textContent = 'คงเหลือหลังสั่ง';
+    ui.reward.textContent = item.name_th || 'เครื่องดื่ม';
+    ui.cost.textContent = `${nf.format(price)} CC`;
+    ui.balance.textContent = typeof balance === 'number' ? `${nf.format(Math.max(0, balance - price))} CC` : '—';
+    ui.note.hidden = true;
+    ui.note.textContent = '';
+    ui.ok.disabled = false;
+    ui.ok.textContent = 'ยืนยันออเดอร์';
+    ui.box.hidden = false;
+    document.addEventListener('keydown', ui.onKey);
+    ui.ok.focus();
+    return new Promise((resolve) => { confirmResolve = resolve; });
+  }
+
+  async function orderDrink(item, button, balance) {
+    if (!item?.id) return;
+    const nf = new Intl.NumberFormat('th-TH');
+    const price = Number(item.price_cc || 0);
+    if (typeof balance === 'number' && balance < price) {
+      toastLine(`CC ไม่พอ · ต้องใช้ ${nf.format(price)} CC แต่มี ${nf.format(balance)} CC · เล่นเกมหรือทำภารกิจเพิ่มก่อน`, 'error');
+      return;
+    }
+    const ok = await askOrder(item, balance);
+    if (!ok) return;
+    let current;
+    try { current = await validSession(); } catch { toastLine('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'error'); return; }
+    if (button) button.disabled = true;
+    const ui = confirmDialog();
+    if (ui.ok) { ui.ok.disabled = true; ui.ok.textContent = 'กำลังสั่ง…'; }
+    try {
+      const response = await fetch(`${cfg.supabaseUrl}/functions/v1/arcade-order-drink`, {
+        method: 'POST',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: {
+          apikey: cfg.publishableKey,
+          Authorization: `Bearer ${current.access_token}`,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `cafe-web-${String(current.user.id).slice(0, 8)}-${Date.now()}`,
+        },
+        body: JSON.stringify({ menuItemId: item.id }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        toastLine(payload?.error || `สั่งไม่สำเร็จ (HTTP ${response.status})`, 'error');
+        if (ui.box) ui.box.hidden = true;
+        if (button) button.disabled = false;
+        await loadCafe(safeSession());
+        return;
+      }
+      if (ui.box) ui.box.hidden = true;
+      const after = Number(payload?.balance ?? NaN);
+      const done = `สั่งสำเร็จ · ${payload?.itemName || item.name_th}${Number.isFinite(after) ? ` · คงเหลือ ${nf.format(after)} CC` : ''}`;
+      const fresh = safeSession();
+      await Promise.all([loadProfile(fresh), loadCafe(fresh)]);
+      toastLine(`${done}${payload?.referenceCode ? ` · รหัส ${payload.referenceCode}` : ''}`, 'ok');
+    } catch {
+      toastLine('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่', 'error');
+      if (ui.box) ui.box.hidden = true;
+      if (button) button.disabled = false;
+    }
+  }
+
+  function resetCafe() {
+    if (cafeMenuPanel) cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เมนูและราคาจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · ยังไม่มีการตัดเหรียญจากหน้านี้'));
+    if (cafeOrdersPanel) cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์ของคุณ'));
+  }
+
+  function loadReadOnlySections(current) {
+    return Promise.allSettled([loadMissions(current), loadAchievements(current), loadRewards(current), loadCafe(current), loadRedemptions(current), loadEvents(current)]);
+  }
+  function resetReadOnlySections() { resetMissions(); resetAchievements(); resetRewards(); resetCafe(); resetRedemptions(); resetEvents(); }
 
   /* ---- identity: avatar presets + unlockable frames -------------------------------------------
      The catalogues live in the database (arcade_avatar_presets / arcade_avatar_frames) and the

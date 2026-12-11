@@ -922,6 +922,20 @@ body::after{
 /* secondary actions were transparent-on-card and read faint against the dark panels */
 :root[data-theme] .btn-secondary{background:rgba(255,255,255,.12);color:var(--ink);border-color:var(--line-2);font-weight:600}
 :root[data-theme="light"] .btn-secondary{background:#fff;color:var(--ink);border-color:var(--line-2)}
+/* Café page (owner request 2026-12-10): drink list with an order button per row. */
+:root[data-theme] .cafe-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}
+:root[data-theme] .cafe-balance{margin:0;font-size:16px;font-weight:600;color:var(--ink)}
+:root[data-theme] .cafe-list .cafe-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+:root[data-theme] .cafe-art{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;color:var(--accent);
+  background:rgba(127,167,116,.14);border:1px solid var(--line)}
+:root[data-theme] .cafe-art svg{width:26px;height:26px}
+:root[data-theme="light"] .cafe-art{background:#eef3e8;border-color:#d8e3d2}
+@media(max-width:640px){
+  :root[data-theme] .cafe-list .cafe-item{grid-template-columns:auto minmax(0,1fr);row-gap:10px}
+  :root[data-theme] .cafe-item .btn{grid-column:1 / -1;width:100%}
+  :root[data-theme] .cafe-art{width:40px;height:40px}
+}
+
 /* Thai vertical metrics: a tone mark with no upper vowel under it (เล่ / คริสต์) reaches higher
    than the font's cap height, and the headline was set at line-height .98-1.04. Measured ink for
    64px TH Sarabun New is ~75px, i.e. 1.17em, so the mark fell outside the line box. Headlines get
@@ -988,6 +1002,7 @@ body::after{
         <button class="nav-btn" data-page="missions" data-nav="missions"><span class="nav-ico" data-icon="target"></span>ภารกิจประจำวัน<span class="nav-count" data-count="missions" hidden></span></button>
         <button class="nav-btn" data-page="wallet" data-nav="wallet"><span class="nav-ico" data-icon="coin"></span>กระเป๋าเหรียญ</button>
         <button class="nav-btn" data-page="rewards"><span class="nav-ico" data-icon="gift"></span>รางวัลของฉัน</button>
+        <button class="nav-btn" data-page="cafe"><span class="nav-ico" data-icon="cup"></span>คาเฟ่นั่งชิลล์</button>
         <button class="nav-btn" data-page="achievements"><span class="nav-ico" data-icon="medal"></span>ความสำเร็จ<span class="nav-count" hidden>0</span></button>
         <button class="nav-btn" data-page="leaderboard"><span class="nav-ico" data-icon="trophy"></span>ตารางคะแนน</button>
         <button class="nav-btn" data-page="profile"><span class="nav-ico" data-icon="user"></span>โปรไฟล์ของฉัน</button>
@@ -1049,6 +1064,19 @@ body::after{
 
       <section class="page" id="page-rewards" aria-labelledby="rewards-title"><h1 class="page-title" id="rewards-title">รางวัลของฉัน</h1><p class="page-lead">แลกรางวัลด้วย Christmas Coins · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริงและแลกเป็นเงินสดไม่ได้</p><div class="service-banner"><div><strong>แลกแล้วได้ทันที · 1 รางวัลแลกได้ 1 ครั้งต่อบัญชี</strong>กด “แลกเลย” แล้วยืนยันในหน้าต่างยืนยัน ระบบจะตัด CC และใส่รางวัลเข้ากระเป๋าของคุณทันที ไม่มีขั้นตอนรอเจ้าหน้าที่อนุมัติ · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง</div></div><div class="two-col"><div class="panel" id="rewardCatalogPanel"><h3>ร้านรางวัล</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>เข้าสู่ระบบเพื่อดูรางวัลที่เปิดให้แลก</p></div></div><div class="panel" id="redemptionHistoryPanel"><h3>ประวัติการแลก</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>คำขอที่คุณแลกจะแสดงที่นี่พร้อมสถานะจากเซิร์ฟเวอร์</p></div></div></div></section>
 
+      <section class="page" id="page-cafe" aria-labelledby="cafe-title"><h1 class="page-title" id="cafe-title">คาเฟ่นั่งชิลล์</h1><p class="page-lead">สั่งเครื่องดื่มด้วย Christmas Coins จากกระเป๋าของคุณ · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง และไม่ได้แลกเป็นเครื่องดื่มจริงในหน้านี้</p>
+        <div class="service-banner"><div><strong>กดออเดอร์แล้วตัด CC ทันที · สั่งเมนูเดิมซ้ำได้ไม่จำกัด</strong>ราคาและการตัดเหรียญทำที่เซิร์ฟเวอร์เท่านั้น · ยอดคงเหลือและรหัสออเดอร์จะแสดงหลังสั่งสำเร็จ · ถ้า CC ไม่พอ ระบบจะไม่ตัดเงินและแจ้งเตือน</div></div>
+        <div class="two-col">
+          <div class="panel" id="cafeMenuPanel">
+            <h3>เมนูเครื่องดื่ม</h3>
+            <div class="empty-state"><strong>ยังไม่มีเมนู</strong><p>เข้าสู่ระบบเพื่อดูเมนูและราคาจริงจากเซิร์ฟเวอร์</p></div>
+          </div>
+          <div class="panel" id="cafeOrdersPanel">
+            <h3>ออเดอร์ของฉัน</h3>
+            <div class="empty-state"><strong>ยังไม่มีออเดอร์</strong><p>เมื่อคุณสั่งเครื่องดื่ม รายการและรหัสออเดอร์จะแสดงที่นี่</p></div>
+          </div>
+        </div>
+      </section>
       <section class="page" id="page-achievements" aria-labelledby="achievements-title"><h1 class="page-title" id="achievements-title">ความสำเร็จ</h1><p class="page-lead">รายการอ่านจากฐานข้อมูลเซิร์ฟเวอร์ · สถานะปลดล็อกแสดงจากบัญชีของผู้เล่นที่เข้าสู่ระบบเท่านั้น</p><div class="list" id="achievementList"></div></section>
 
       <section class="page" id="page-leaderboard" aria-labelledby="leader-title"><h1 class="page-title" id="leader-title">ตารางคะแนน</h1><p class="page-lead">จัดอันดับผู้เล่นรายบุคคล โดยแยกคะแนนรวม คะแนนรายวัน รายสัปดาห์ และคะแนนสูงสุดรายเกม</p><div class="filter-row" id="leaderFilters"><button class="filter-chip active" type="button">โดยรวม</button><button class="filter-chip" type="button">วันนี้</button><button class="filter-chip" type="button">สัปดาห์นี้</button><button class="filter-chip" type="button">คะแนนเกมเดียว</button></div><div class="panel"><div class="empty-state"><strong>ยังไม่มีอันดับ</strong><p>เข้าสู่ระบบเพื่อดูตารางคะแนนที่เซิร์ฟเวอร์ยืนยันแล้ว</p></div></div></section>
@@ -1075,8 +1103,8 @@ body::after{
     <h2 class="confirm-title" id="redeemConfirmTitle">ยืนยันการแลกรางวัล</h2>
     <p class="confirm-reward" id="redeemConfirmReward"></p>
     <dl class="confirm-facts">
-      <div><dt>ใช้คะแนน</dt><dd id="redeemConfirmCost">—</dd></div>
-      <div><dt>คงเหลือหลังแลก</dt><dd id="redeemConfirmBalance">—</dd></div>
+      <div><dt id="redeemConfirmCostLabel">ใช้คะแนน</dt><dd id="redeemConfirmCost">—</dd></div>
+      <div><dt id="redeemConfirmBalanceLabel">คงเหลือหลังแลก</dt><dd id="redeemConfirmBalance">—</dd></div>
     </dl>
     <p class="confirm-body" id="redeemConfirmBody">เมื่อยืนยัน ระบบจะตัด CC ทันทีและใส่รางวัลเข้ากระเป๋าของคุณ ไม่มีขั้นตอนรออนุมัติ · รางวัลนี้แลกได้เพียง 1 ครั้งต่อบัญชี · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง</p>
     <p class="confirm-note" id="redeemConfirmNote" hidden></p>
@@ -1115,7 +1143,7 @@ body::after{
   filters.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;filters.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===b));renderGames()});
   document.getElementById('gameSearch').addEventListener('input',renderGames);
   renderGames();
-  const pages=['home','games','missions','wallet','rewards','achievements','leaderboard','profile','staff','extras'];
+  const pages=['home','games','missions','wallet','rewards','cafe','achievements','leaderboard','profile','staff','extras'];
   function go(name){if(!pages.includes(name))return;if(name!=='extras')stopCamera();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));history.replaceState(null,'',`#${name}`);document.getElementById('main').focus({preventScroll:true});
     // Keep the active tab visible: on phones the nav is a horizontal strip, and the later tabs
     // sit off-screen, so a tap on them (or a jump from a game result) left the highlight out of sight.

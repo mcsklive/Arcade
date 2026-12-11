@@ -6,3 +6,6 @@ node_modules/
 .deploy-stage/
 .wrangler/
 .wrangler/
+
+# Supabase CLI scratch dir (never commit)
+supabase/.temp/
