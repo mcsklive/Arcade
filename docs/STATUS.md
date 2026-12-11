@@ -651,3 +651,29 @@ twice in a row because wrangler happily reported “already uploaded” for the 
 went through end to end — balance 100 → 87 with the first-cup bonus (+5) and barista tip (+2) shown in the
 receipt toast, reference code `6C15A66C14AB`; a second order at 390px debited 18 and returned a tip.
 0 page errors on both viewports.
+
+## Chrome rework 2026-12-11 — no top bar, collapsible left menu
+
+Owner asked for two things: remove the bar across the top of the page, and give the left
+menu a button that collapses/expands its labels and icons.
+
+**What changed (both entry points, `arcade.html` + `index.html`, identical markup):**
+- `header.topbar` is gone. The wordmark, the connection dot, the theme switch and the sound
+  switch moved into a `side-head` / `side-actions` block at the top of the left rail, so the
+  menu bar is the only chrome left on the page. All the now-dead `.topbar` CSS was deleted.
+- `#navToggle` (new `panel` icon in `arcade-icons.js`) sits at the right of the rail header:
+  `aria-expanded`, `aria-label`/`title` swap between ย่อเมนู / ขยายเมนู, and it writes the
+  choice to `localStorage['arcade-rail']`.
+- Collapsed state is driven by `:root[data-rail="collapsed"]` (narrow the grid column to
+  76/72px) plus `.sidebar.is-collapsed` (hide labels, centre the icons, fold the wordmark and
+  the status line away). Each nav button gets its Thai label back as a `title` while folded.
+- Rail starts **open** on every visit until the visitor picks a side — the app name lives there.
+- Phones (≤760px): the open menu is now a two-column grid of labelled buttons instead of a
+  horizontally scrolling strip that clipped the later entries; collapsed is a 5-up icon grid.
+
+**Verified locally (Chromium, 1440 / 1024 / 390, light + dark):** 0 page errors, 0 `topbar`
+nodes, 10 icons hydrate, toggle 34×34 (32 on phones) always inside the rail, collapse →
+76px / 72px column, state survives reload, every nav page still switches (café opened while
+collapsed, then expanded).
+
+Commit `04792e5`. **Not deployed yet** — the Cloudflare token has to be re-supplied.
