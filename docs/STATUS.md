@@ -547,3 +547,33 @@ The owner's “content text must be noticeably larger” pass had three leftover
 `.fortune-disclaimer` 12px → 15.5px/1.6 in the body colour, `.tag` and `.filter-chip` 13px → 14px,
 `.map-caption` 13.5px → 14.5px. A full sweep of every page at 1440 and 390 now reports **no text node
 below 14px**, no horizontal overflow, and the contrast check still passes AA in both themes.
+
+## Café extras — barista rewards (2026-12-11)
+
+Owner asked for “more ลูกเล่น” before going live and chose the café thread with 2–3 additions. Shipped:
+
+1. **Daily streak + first-cup bonus.** The first approved café order of each Bangkok day pays a barista
+   bonus (`arcade_menu_items.streak_bonus_cc`, +0–7 for an unbroken streak, capped at 20 CC). The
+   streak itself is computed from approved café orders only, so it cannot be gamed from the browser.
+2. **Barista tip.** Every cup returns `floor(price × tip_ratio)` CC (5–15% per drink), capped so the
+   cheapest cup still costs something.
+3. **Stamp card.** Every 10th cup is refunded once (`cafe-stamp:<idempotency key>`); the card shows
+   1…10 in the café page and on the profile.
+4. **เมนูลับ + แนะนำวันนี้.** One drink is flagged `is_secret` (server flag, visible to signed-in players
+   only; the anonymous catalogue policy still hides it). “แนะนำวันนี้” is a date-seeded client pick —
+   cosmetic, no coins involved — so everyone sees the same cup each day.
+5. **Achievement showcase + profile trophy shelf.** Achievements page gained a progress shelf; the
+   profile gained “ตู้โชว์ของฉัน” (unlocked badges + the café stamp card), built from rows the page
+   already fetched. No new tables, no writes.
+
+Verified end to end (curl + Playwright): first cup of the day paid +6 streak bonus and +2 tip, second
+cup paid tip only, stamps advanced 1 → 2, `cafe-status` reported streak 1 day / 2 cups / 8 to a free
+cup; ordering from the UI debited 18 CC (94 → 76 → 58), the toast carried the reference code and tip,
+the balance line, board and profile shelf all refreshed from the server. 168 contrast samples across
+café, achievements and profile pass AA in both themes; no text under 14px; no horizontal overflow at
+1440 or 390; zero page errors. All test accounts, orders, ledger rows and rate-limit rows created for
+this pass were deleted afterwards — owner still 73 CC, 20 ledger rows, 6 redemptions, smoke row intact.
+
+Incident during the pass: the first `update_edge_function` call was sent with a placeholder body. It was
+caught immediately, the real source was deployed as version 3, the deployed body was re-read and
+verified, and the endpoint was exercised before any player could hit it. No placeholder survives.

@@ -109,3 +109,28 @@ insert into public.arcade_menu_items (slug, name_th, description_th, price_cc, c
   ('cocoa','โกโก้','โกโก้ร้อนหอมมัน หวานกลมกล่อม',32,'cocoa','cocoa',70),
   ('lemon-tea','ชามะนาว','ชาดำมะนาว กลิ่นมะนาวสด สดชื่น',22,'tea','tea',80)
 on conflict (slug) do nothing;
+
+-- ---------------------------------------------------------------------------------------------
+-- Follow-up (2026-12-11): barista extras. Applied live as cafe_daily_feature_and_tip.
+--   streak bonus : first cup of a Bangkok day, +streak_bonus_cc (max +7 for the streak), cap 20
+--   barista tip  : floor(price * tip_ratio) comes back on every cup
+--   stamp card   : every 10th cup is refunded once (kind='cafe' count, server side)
+--   daily pick   : is_secret marks the "เมนูลับ" cup; the "แนะนำวันนี้" pick is cosmetic in the client
+-- ---------------------------------------------------------------------------------------------
+alter table public.arcade_menu_items
+  add column if not exists streak_bonus_cc integer not null default 0 check (streak_bonus_cc between 0 and 20),
+  add column if not exists tip_ratio numeric(4,3) not null default 0.100 check (tip_ratio between 0 and 0.5),
+  add column if not exists is_secret boolean not null default false;
+
+drop policy if exists arcade_menu_items_authed_read on public.arcade_menu_items;
+create policy arcade_menu_items_authed_read on public.arcade_menu_items for select to authenticated using (true);
+
+-- arcade_cafe_status(p_player_id) returns today's cups, total cups, streak, the secret item id and the
+-- stamp card position. arcade_order_drink(p_player_id, p_menu_item_id, p_idempotency_key) inserts the
+-- order plus up to three ledger rows in the same transaction:
+--   cafe:<key>            -price          (reward_purchase)
+--   cafe-streak:<key>     +streak_bonus   (admin_adjustment, first cup of the day only)
+--   cafe-tip:<key>        +tip            (admin_adjustment)
+--   cafe-stamp:<key>      +price          (admin_adjustment, every 10th cup)
+-- Both are service_role only; see supabase/functions/arcade-order-drink for the HTTP surface
+-- ({action:"cafe-status"} or {menuItemId}).

@@ -556,12 +556,32 @@
         article.append(statusBadge(badge));
         nodes.push(article);
       }
-      setNavCount('achievements', achievements.filter(a => Boolean(mineMap.get(a.id)?.unlocked_at)).length);
-      achievementList.replaceChildren(...nodes);
+      const unlockedCount = achievements.filter(a => Boolean(mineMap.get(a.id)?.unlocked_at)).length;
+      setNavCount('achievements', unlockedCount);
+      achievementList.replaceChildren(buildAchievementShowcase(unlockedCount, achievements.length), ...nodes);
     } catch {
       if (session?.access_token === current.access_token) achievementList.replaceChildren(emptyState('alert', 'โหลดความสำเร็จไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้ · ไม่แสดงข้อมูลสมมติแทน'));
     }
   }
+  // A calm trophy shelf built from the same rows the list already renders. No new data source.
+  let achievementShowcase = null;
+  function buildAchievementShowcase(unlocked, total) {
+    const wrap = make('div', 'showcase');
+    const pct = total > 0 ? Math.round((unlocked / total) * 100) : 0;
+    const head = make('div', 'showcase-head');
+    head.append(make('strong', '', 'ตู้โชว์ความสำเร็จ'), make('span', '', `${unlocked}/${total} · ${pct}%`));
+    const bar = make('div', 'showcase-bar');
+    const fill = make('span', 'showcase-fill');
+    fill.style.width = `${pct}%`;
+    bar.append(fill);
+    const saved = Number(localStorage.getItem('arcadeShowcasePick.v1') || 0);
+    const caption = make('small', '', pct >= 100 ? 'เก็บครบทุกความสำเร็จแล้ว' : (unlocked === 0 ? 'เริ่มเก็บความสำเร็จแรกได้เลย' : 'แสดงบนการ์ดโปรไฟล์ของคุณ'));
+    wrap.append(head, bar, caption);
+    wrap.dataset.unlocked = String(saved);
+    achievementShowcase = { unlocked, total, pct };
+    return wrap;
+  }
+
   function resetAchievements() { if (achievementList) achievementList.replaceChildren(signInPrompt('ความสำเร็จและความคืบหน้าของคุณอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบเท่านั้น')); }
 
   /* Redeem flow (2026-12-10). Confirming the dialog is the whole decision: the server debits CC and
@@ -834,29 +854,84 @@
     const key = CAFE_ICONS[item?.slug] || item?.icon_key || 'cup';
     return window.arcadeIcons?.svg?.(key, 26) || '';
   }
+  // "แนะนำวันนี้" is cosmetic only — a date-seeded pick so everyone sees the same cup each day.
+  function cafePickOfDay(items) {
+    const plain = items.filter(i => !i.is_secret);
+    if (!plain.length) return null;
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+    let h = 7;
+    for (const ch of day + 'barista') h = (h * 31 + ch.charCodeAt(0)) % 100000;
+    return plain[h % plain.length];
+  }
+  const nfTH = new Intl.NumberFormat('th-TH');
+
+  async function cafeStatus(current) {
+    const response = await fetch(`${cfg.supabaseUrl}/functions/v1/arcade-order-drink`, {
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { apikey: cfg.publishableKey, Authorization: `Bearer ${current.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'cafe-status' }),
+    });
+    if (!response.ok) throw new Error(`status-${response.status}`);
+    return response.json();
+  }
+
+  function cafeBoard(status) {
+    const wrap = make('div', 'cafe-board');
+    const streak = Number(status?.streakDays || 0);
+    const cupsToday = Number(status?.cupsToday || 0);
+    const total = Number(status?.cupsTotal || 0);
+    const size = Number(status?.stampThreshold || 10);
+    const filled = total > 0 && total % size === 0 ? size : total % size;
+
+    const stats = make('div', 'cafe-stats');
+    const stat = (label, value, hint) => {
+      const cell = make('div', 'cafe-stat');
+      cell.append(make('strong', '', value), make('span', '', label), make('small', '', hint));
+      return cell;
+    };
+    stats.append(
+      stat('สตรีคต่อเนื่อง', `${nfTH.format(streak)} วัน`, streak >= 2 ? 'ดื่มต่อเนื่อง รับโบนัสเพิ่ม' : 'ดื่มทุกวันเพื่อสะสมสตรีค'),
+      stat('แก้ววันนี้', `${nfTH.format(cupsToday)} แก้ว`, cupsToday === 0 ? 'แก้วแรกของวันมีโบนัสจากบาริสต้า' : 'แก้วถัดไปยังได้ทิปคืน'),
+      stat('แก้วสะสม', `${nfTH.format(total)} แก้ว`, `อีก ${nfTH.format(Number(status?.stampsToFree || size))} แก้ว รับฟรี 1 แก้ว`),
+    );
+
+    const card = make('div', 'cafe-stampcard');
+    const head = make('div', 'cafe-stamphead');
+    head.append(make('strong', '', 'บัตรสะสมแก้ว'), make('span', '', `${filled}/${size}`));
+    const dots = make('div', 'cafe-stamps');
+    for (let i = 0; i < size; i += 1) {
+      const dot = make('span', `cafe-stamp${i < filled ? ' is-on' : ''}`, String(i + 1));
+      dots.append(dot);
+    }
+    card.append(head, dots, make('small', '', filled >= size ? 'ครบแล้ว · แก้วถัดไปฟรี' : `อีก ${size - filled} แก้ว ครบ ${size} ฟรี 1 แก้ว`));
+
+    wrap.append(stats, card);
+    return wrap;
+  }
+
   async function loadCafe(current) {
     if (!cafeMenuPanel) return;
     if (!current?.access_token || !current.user?.id) {
-      cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เมนูและราคาจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · ยังไม่มีการตัดเหรียญจากหน้านี้'));
-      if (cafeOrdersPanel) cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์ของคุณ'));
+      cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), signInPrompt('เมนู ราคา และโบนัสจริงอ่านจากเซิร์ฟเวอร์หลังเข้าสู่ระบบ · ยังไม่มีการตัดเหรียญจากหน้านี้'));
+      if (cafeOrdersPanel) cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), signInPrompt('เข้าสู่ระบบเพื่อดูออเดอร์และบัตรสะสมแก้วของคุณ'));
       return;
     }
     try {
-      const [items, orders, ledger] = await Promise.all([
-        request('/rest/v1/arcade_menu_items?select=id,slug,name_th,description_th,price_cc,category,icon_key&is_enabled=eq.true&order=sort_order.asc', { token: current.access_token }),
+      const [items, orders, status] = await Promise.all([
+        request('/rest/v1/arcade_menu_items?select=id,slug,name_th,description_th,price_cc,category,icon_key,is_secret&is_enabled=eq.true&order=sort_order.asc', { token: current.access_token }),
         request(`/rest/v1/reward_redemptions?select=reference_code,coin_cost,status,requested_at,menu_item_id&player_id=eq.${encodeURIComponent(current.user.id)}&kind=eq.cafe&order=requested_at.desc&limit=20`, { token: current.access_token }).catch(() => []),
-        request(`/rest/v1/coin_transactions?select=delta_cc&player_id=eq.${encodeURIComponent(current.user.id)}&limit=1000`, { token: current.access_token }).catch(() => []),
+        cafeStatus(current).catch(() => null),
       ]);
       if (session?.access_token !== current.access_token) return;
       if (!Array.isArray(items)) throw new Error('menu-response');
-      const balance = Array.isArray(ledger) ? ledger.reduce((sum, row) => sum + Number(row.delta_cc || 0), 0) : null;
-      const nf = new Intl.NumberFormat('th-TH');
+      const balance = Number.isFinite(Number(status?.balance)) ? Number(status.balance) : null;
+      const pick = cafePickOfDay(items);
 
       if (!items.length) {
         cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), emptyState('cup', 'ยังไม่มีเมนูที่เปิดขาย', 'ผู้ดูแลยังไม่ได้เปิดเมนู · หน้านี้จะไม่สร้างเมนูหรือราคาเอง'));
       } else {
         const head = make('div', 'cafe-head');
-        head.append(make('p', 'cafe-balance', typeof balance === 'number' ? `คงเหลือ ${nf.format(balance)} CC` : 'ยังอ่านยอดคงเหลือไม่ได้'));
+        head.append(make('p', 'cafe-balance', typeof balance === 'number' ? `คงเหลือ ${nfTH.format(balance)} CC` : 'ยังอ่านยอดคงเหลือไม่ได้'));
         const list = make('ul', 'list cafe-list');
         list.style.cssText = 'list-style:none;padding:0';
         for (const item of items) {
@@ -865,16 +940,27 @@
           const art = make('span', 'cafe-art');
           art.innerHTML = cafeIcon(item);
           const copy = make('div', 'list-copy');
-          copy.append(make('strong', '', item.name_th), rr(`${item.description_th || 'ไม่มีคำอธิบาย'} · ${nf.format(item.price_cc)} CC`));
+          const flags = [];
+          if (pick && pick.id === item.id) flags.push('แนะนำวันนี้');
+          if (item.is_secret) flags.push('เมนูลับ');
+          const title = make('strong', '', item.name_th);
+          for (const f of flags) {
+            const chip = make('span', `cafe-flag${f === 'เมนูลับ' ? ' is-secret' : ''}`, f);
+            title.append(chip);
+          }
+          copy.append(title, rr(`${item.description_th || 'ไม่มีคำอธิบาย'} · ${nfTH.format(item.price_cc)} CC`));
           const action = make('button', 'btn btn-primary', 'สั่งเครื่องดื่ม');
           action.type = 'button';
           action.style.cssText = 'padding:8px 16px;font-size:15px;white-space:nowrap';
-          action.addEventListener('click', () => orderDrink(item, action, balance));
+          action.addEventListener('click', () => orderDrink(item, action, balance, status));
           row.append(art, copy, action);
           list.append(row);
         }
-        cafeMenuPanel.replaceChildren(make('h3', '', 'เมนูเครื่องดื่ม'), head, list,
-          make('p', 'muted', 'ราคาและยอดคงเหลืออ่านจากฐานข้อมูลจริง · กดสั่งแล้วยืนยัน ระบบจะตัด CC ที่เซิร์ฟเวอร์ทันที · สั่งเมนูเดิมซ้ำได้ไม่จำกัด · CC ไม่มีมูลค่าเป็นเงินจริง'));
+        const parts = [make('h3', '', 'เมนูเครื่องดื่ม')];
+        if (status) parts.push(cafeBoard(status));
+        parts.push(head, list,
+          make('p', 'muted', 'ราคา โบนัส และยอดคงเหลือตัดสินที่เซิร์ฟเวอร์ทั้งหมด · แก้วแรกของวันรับโบนัสจากบาริสต้า · ทุกแก้วได้ทิปคืน · ครบ 10 แก้วฟรี 1 แก้ว · สั่งซ้ำได้ไม่จำกัด · CC ไม่มีมูลค่าเป็นเงินจริง'));
+        cafeMenuPanel.replaceChildren(...parts);
       }
 
       if (cafeOrdersPanel) {
@@ -889,12 +975,12 @@
             const li = make('li', 'list-row');
             const copy = make('div', 'list-copy');
             copy.append(make('strong', '', nameById.get(row.menu_item_id) || 'เครื่องดื่ม'),
-              rr(`${row.status === 'cancelled' ? 'ยกเลิกแล้ว ไม่ได้ตัด CC' : `ตัด ${new Intl.NumberFormat('th-TH').format(Math.abs(Number(row.coin_cost || 0)))} CC`} · รหัส ${row.reference_code} · ${bangkokDate(row.requested_at)}`));
+              rr(`${row.status === 'cancelled' ? 'ยกเลิกแล้ว ไม่ได้ตัด CC' : `ตัด ${nfTH.format(Math.abs(Number(row.coin_cost || 0)))} CC`} · รหัส ${row.reference_code} · ${bangkokDate(row.requested_at)}`));
             li.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
             ol.append(li);
           }
           cafeOrdersPanel.replaceChildren(make('h3', '', 'ออเดอร์ของฉัน'), ol,
-            make('p', 'muted', 'รายการอ่านจากฐานข้อมูล · ออเดอร์ตัด CC จากบัญชีของคุณแบบทันที'));
+            make('p', 'muted', `ดื่มมาแล้ว ${nfTH.format(Number(status?.cupsTotal || mine.length))} แก้ว · รายการอ่านจากฐานข้อมูล · ออเดอร์ตัด CC จากบัญชีของคุณแบบทันที`));
         }
       }
     } catch {
@@ -906,7 +992,6 @@
 
   function askOrder(item, balance) {
     const ui = confirmDialog();
-    const nf = new Intl.NumberFormat('th-TH');
     const price = Number(item.price_cc || 0);
     if (!ui.box) return Promise.resolve(false);
     if (ui.title) ui.title.textContent = 'ยืนยันการสั่งเครื่องดื่ม';
@@ -914,8 +999,8 @@
     if (ui.costLabel) ui.costLabel.textContent = 'ราคา';
     if (ui.balanceLabel) ui.balanceLabel.textContent = 'คงเหลือหลังสั่ง';
     ui.reward.textContent = item.name_th || 'เครื่องดื่ม';
-    ui.cost.textContent = `${nf.format(price)} CC`;
-    ui.balance.textContent = typeof balance === 'number' ? `${nf.format(Math.max(0, balance - price))} CC` : '—';
+    ui.cost.textContent = `${nfTH.format(price)} CC`;
+    ui.balance.textContent = typeof balance === 'number' ? `${nfTH.format(Math.max(0, balance - price))} CC` : '—';
     ui.note.hidden = true;
     ui.note.textContent = '';
     ui.ok.disabled = false;
@@ -928,10 +1013,9 @@
 
   async function orderDrink(item, button, balance) {
     if (!item?.id) return;
-    const nf = new Intl.NumberFormat('th-TH');
     const price = Number(item.price_cc || 0);
     if (typeof balance === 'number' && balance < price) {
-      toastLine(`CC ไม่พอ · ต้องใช้ ${nf.format(price)} CC แต่มี ${nf.format(balance)} CC · เล่นเกมหรือทำภารกิจเพิ่มก่อน`, 'error');
+      toastLine(`CC ไม่พอ · ต้องใช้ ${nfTH.format(price)} CC แต่มี ${nfTH.format(balance)} CC · เล่นเกมหรือทำภารกิจเพิ่มก่อน`, 'error');
       return;
     }
     const ok = await askOrder(item, balance);
@@ -964,14 +1048,79 @@
       }
       if (ui.box) ui.box.hidden = true;
       const after = Number(payload?.balance ?? NaN);
-      const done = `สั่งสำเร็จ · ${payload?.itemName || item.name_th}${Number.isFinite(after) ? ` · คงเหลือ ${nf.format(after)} CC` : ''}`;
+      const extras = [];
+      if (Number(payload?.streakBonus) > 0) extras.push(`บาริสต้าแถม +${nfTH.format(payload.streakBonus)} CC`);
+      if (Number(payload?.tipCc) > 0) extras.push(`ทิปคืน +${nfTH.format(payload.tipCc)} CC`);
+      if (payload?.stampFull) extras.push('ครบ 10 แก้ว · แก้วนี้ฟรี');
+      const done = [
+        `สั่งสำเร็จ · ${payload?.itemName || item.name_th}`,
+        Number.isFinite(after) ? `คงเหลือ ${nfTH.format(after)} CC` : '',
+        ...extras,
+        payload?.referenceCode ? `รหัส ${payload.referenceCode}` : '',
+      ].filter(Boolean).join(' · ');
+      // Show the receipt straight away, then refresh from the server. allSettled so a hiccup in one
+      // panel can never swallow the confirmation or block the other panel from updating.
+      toastLine(done, 'ok');
+      if (Number.isFinite(after)) {
+        const line = cafeMenuPanel?.querySelector('.cafe-balance');
+        if (line) line.textContent = `คงเหลือ ${nfTH.format(after)} CC`;
+      }
       const fresh = safeSession();
-      await Promise.all([loadProfile(fresh), loadCafe(fresh)]);
-      toastLine(`${done}${payload?.referenceCode ? ` · รหัส ${payload.referenceCode}` : ''}`, 'ok');
+      await Promise.allSettled([loadProfile(fresh), loadCafe(fresh)]);
     } catch {
       toastLine('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่', 'error');
       if (ui.box) ui.box.hidden = true;
       if (button) button.disabled = false;
+    }
+  }
+
+  /* ---- Fun extras (2026-12-11): trophy shelf on the profile + café stamp card ------------------
+     Both read data the page already fetched (achievements, café status). Nothing here writes. */
+  const trophyTitles = new Map();
+  async function loadTrophyShelf(current) {
+    const host = document.getElementById('profileTrophies');
+    if (!host) return;
+    if (!current?.access_token || !current.user?.id) {
+      host.replaceChildren(make('h3', '', 'ตู้โชว์ของฉัน'), signInPrompt('ความสำเร็จที่ปลดล็อกและการ์ดคาเฟ่จะแสดงหลังเข้าสู่ระบบ'));
+      return;
+    }
+    try {
+      const [ach, mine, status] = await Promise.all([
+        request('/rest/v1/achievements?select=id,title_th&is_enabled=eq.true&limit=100', { token: current.access_token }).catch(() => []),
+        request(`/rest/v1/player_achievements?select=achievement_id,unlocked_at&player_id=eq.${encodeURIComponent(current.user.id)}&limit=200`, { token: current.access_token }).catch(() => []),
+        cafeStatus(current).catch(() => null),
+      ]);
+      if (session?.access_token !== current.access_token) return;
+      for (const a of Array.isArray(ach) ? ach : []) trophyTitles.set(a.id, a.title_th);
+      const unlocked = (Array.isArray(mine) ? mine : []).filter(r => r.unlocked_at).map(r => trophyTitles.get(r.achievement_id)).filter(Boolean);
+      const total = Array.isArray(ach) ? ach.length : 0;
+      const wrap = make('div', 'profile-shelf');
+
+      const shelf = make('div', 'shelf-block');
+      shelf.append(make('strong', '', `ความสำเร็จ ${unlocked.length}/${total}`));
+      if (unlocked.length) {
+        const chips = make('div', 'shelf-chips');
+        for (const title of unlocked.slice(0, 12)) chips.append(make('span', 'shelf-chip', title));
+        shelf.append(chips);
+      } else {
+        shelf.append(make('small', '', 'ยังไม่มีป้าย · เล่นเกมและทำภารกิจเพื่อปลดล็อก'));
+      }
+      wrap.append(shelf);
+
+      if (status) {
+        const size = Number(status.stampThreshold || 10);
+        const totalCups = Number(status.cupsTotal || 0);
+        const filled = totalCups > 0 && totalCups % size === 0 ? size : totalCups % size;
+        const card = make('div', 'shelf-block');
+        card.append(make('strong', '', `บัตรคาเฟ่ ${filled}/${size}`));
+        const dots = make('div', 'cafe-stamps');
+        for (let i = 0; i < size; i += 1) dots.append(make('span', `cafe-stamp${i < filled ? ' is-on' : ''}`, String(i + 1)));
+        card.append(dots, make('small', '', `สตรีค ${Number(status.streakDays || 0)} วัน · ดื่มมาแล้ว ${totalCups} แก้ว`));
+        wrap.append(card);
+      }
+      host.replaceChildren(make('h3', '', 'ตู้โชว์ของฉัน'), wrap);
+    } catch {
+      host.replaceChildren(make('h3', '', 'ตู้โชว์ของฉัน'), emptyState('alert', 'โหลดตู้โชว์ไม่ได้', 'อ่านข้อมูลไม่สำเร็จในขณะนี้'));
     }
   }
 
@@ -981,7 +1130,7 @@
   }
 
   function loadReadOnlySections(current) {
-    return Promise.allSettled([loadMissions(current), loadAchievements(current), loadRewards(current), loadCafe(current), loadRedemptions(current), loadEvents(current)]);
+    return Promise.allSettled([loadMissions(current), loadAchievements(current), loadRewards(current), loadCafe(current), loadTrophyShelf(current), loadRedemptions(current), loadEvents(current)]);
   }
   function resetReadOnlySections() { resetMissions(); resetAchievements(); resetRewards(); resetCafe(); resetRedemptions(); resetEvents(); }
 

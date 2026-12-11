@@ -126,9 +126,32 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return responseJson(req, { error: "รองรับเฉพาะคำขอ POST" }, 405);
   try {
     const { user, admin } = await requirePlayer(req);
+    const body = await parseJson(req);
+
+    // GET-style read for the streak board: cups today, streak, stamps and today's secret cup.
+    if (body.action === "cafe-status") {
+      await rateLimit(admin, user.id, "cafe_status", 40, 60);
+      const { data: status, error: se } = await admin.rpc("arcade_cafe_status", { p_player_id: user.id });
+      if (se) {
+        console.error("arcade_cafe_status RPC failed", se.code, se.message);
+        throw new HttpError(503, "ระบบคาเฟ่ยังไม่พร้อม โปรดลองอีกครั้งภายหลัง");
+      }
+      const st = (status ?? {}) as Record<string, unknown>;
+      return responseJson(req, {
+        cupsToday: st.cups_today ?? 0,
+        cupsTotal: st.cups_total ?? 0,
+        streakDays: st.streak_days ?? 0,
+        firstCupToday: st.first_cup_today === true,
+        secretItemId: st.secret_item_id ?? null,
+        stampThreshold: st.stamp_threshold ?? 10,
+        stampsToFree: st.stamps_to_free ?? 0,
+        balance: (await admin.from("coin_transactions").select("delta_cc").eq("player_id", user.id).limit(1000)).data
+          ?.reduce((sum, row) => sum + Number(row.delta_cc ?? 0), 0) ?? 0,
+      });
+    }
+
     // A café order is a small, repeatable purchase: allow a few per minute but not a flood.
     await rateLimit(admin, user.id, "order_drink", 12, 60);
-    const body = await parseJson(req);
     const itemId = body.menuItemId ?? body.itemId;
     if (typeof itemId !== "string" || !UUID.test(itemId)) throw new HttpError(400, "รหัสเมนูไม่ถูกต้อง");
     const key = idempotencyKey(req, body);
@@ -156,6 +179,13 @@ Deno.serve(async (req: Request) => {
       balance: payload.balance,
       itemName: payload.item_name ?? null,
       replayed: payload.replayed === true,
+      streakBonus: payload.streak_bonus ?? 0,
+      tipCc: payload.tip_cc ?? 0,
+      stamp: payload.stamp ?? 0,
+      stampFull: payload.stamp_full === true,
+      cupsTotal: payload.cups_total ?? 0,
+      firstCupToday: payload.first_cup_today === true,
+      streakDays: payload.streak_days ?? 0,
     }, 201);
   } catch (error) { return errorResponse(req, error); }
 });

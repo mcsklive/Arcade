@@ -930,6 +930,43 @@ body::after{
   background:rgba(127,167,116,.14);border:1px solid var(--line)}
 :root[data-theme] .cafe-art svg{width:26px;height:26px}
 :root[data-theme="light"] .cafe-art{background:#eef3e8;border-color:#d8e3d2}
+/* Trophy shelf (profile) + achievements showcase. */
+:root[data-theme] .showcase{margin:0 0 14px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(127,167,116,.08)}
+:root[data-theme] .showcase-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15.5px;color:var(--ink)}
+:root[data-theme] .showcase-head strong{font-size:16px}
+:root[data-theme] .showcase-bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin:8px 0 6px}
+:root[data-theme] .showcase-fill{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .4s ease}
+:root[data-theme] .showcase small{font-size:14px;color:var(--ink-2)}
+:root[data-theme] .profile-shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+:root[data-theme] .shelf-block{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(127,167,116,.06)}
+:root[data-theme] .shelf-block strong{font-size:16px;color:var(--ink)}
+:root[data-theme] .shelf-block small{font-size:14px;color:var(--ink-2);line-height:1.5}
+:root[data-theme] .shelf-chips{display:flex;flex-wrap:wrap;gap:6px}
+:root[data-theme] .shelf-chip{padding:3px 10px;border-radius:999px;font-size:14px;font-weight:600;color:var(--accent);border:1px solid var(--line-2);background:var(--surface)}
+:root[data-theme="light"] .shelf-chip{background:#fff}
+:root[data-theme="light"] .showcase,:root[data-theme="light"] .shelf-block{background:#f1f5ec}
+@media(prefers-reduced-motion:reduce){:root[data-theme] .showcase-fill{transition:none}}
+/* Café extras (2026-12-11): streak board, stamp card, drink badges. */
+:root[data-theme] .cafe-board{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 16px}
+:root[data-theme] .cafe-stats{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+:root[data-theme] .cafe-stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"val lab" "val hint";gap:0 12px;
+  padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(127,167,116,.08)}
+:root[data-theme] .cafe-stat strong{grid-area:val;align-self:center;font-size:22px;line-height:1.2;color:var(--ink);min-width:74px}
+:root[data-theme] .cafe-stat span{grid-area:lab;font-size:15.5px;color:var(--ink);font-weight:600;line-height:1.4}
+:root[data-theme] .cafe-stat small{grid-area:hint;font-size:14px;color:var(--ink-2);line-height:1.45}
+:root[data-theme] .cafe-stampcard{padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(127,167,116,.08);display:flex;flex-direction:column;gap:10px}
+:root[data-theme] .cafe-stamphead{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;color:var(--ink-2)}
+:root[data-theme] .cafe-stamphead strong{color:var(--ink);font-size:16px}
+:root[data-theme] .cafe-stamps{display:flex;flex-wrap:wrap;gap:6px}
+:root[data-theme] .cafe-stamp{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:13.5px;font-weight:600;
+  border:1px solid var(--line-2);color:var(--ink-2);background:transparent}
+:root[data-theme] .cafe-stamp.is-on{background:var(--accent);color:#fff;border-color:var(--accent)}
+:root[data-theme="dark"] .cafe-stamp.is-on{color:#12211a}
+:root[data-theme] .cafe-stampcard small{font-size:14px;color:var(--ink-2)}
+:root[data-theme] .cafe-flag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:13.5px;font-weight:600;line-height:1.5;
+  color:var(--accent);border:1px solid var(--line-2);vertical-align:2px;white-space:nowrap}
+:root[data-theme] .cafe-flag.is-secret{color:var(--ink);border-style:dashed}
+:root[data-theme="light"] .cafe-stat,:root[data-theme="light"] .cafe-stampcard{background:#f1f5ec}
 @media(max-width:640px){
   :root[data-theme] .cafe-list .cafe-item{grid-template-columns:auto minmax(0,1fr);row-gap:10px}
   :root[data-theme] .cafe-item .btn{grid-column:1 / -1;width:100%}
@@ -1067,7 +1104,9 @@ body::after{
 
       <section class="page" id="page-leaderboard" aria-labelledby="leader-title"><h1 class="page-title" id="leader-title">ตารางคะแนน</h1><p class="page-lead">จัดอันดับผู้เล่นรายบุคคล โดยแยกคะแนนรวม คะแนนรายวัน รายสัปดาห์ และคะแนนสูงสุดรายเกม</p><div class="filter-row" id="leaderFilters"><button class="filter-chip active" type="button">โดยรวม</button><button class="filter-chip" type="button">วันนี้</button><button class="filter-chip" type="button">สัปดาห์นี้</button><button class="filter-chip" type="button">คะแนนเกมเดียว</button></div><div class="panel"><div class="empty-state"><strong>ยังไม่มีอันดับ</strong><p>เข้าสู่ระบบเพื่อดูตารางคะแนนที่เซิร์ฟเวอร์ยืนยันแล้ว</p></div></div></section>
 
-      <section class="page" id="page-profile" aria-labelledby="profile-title"><h1 class="page-title" id="profile-title">โปรไฟล์ของฉัน</h1><p class="page-lead">บัญชี Arcade ผูกกับอีเมลของคุณ บัญชีเดียวใช้ได้ทุกอุปกรณ์</p><div class="profile-card"><div class="profile-avatar" data-icon="user"></div><div><h3>ยังไม่ได้เข้าสู่ระบบ</h3><p>ชื่อเล่น สถิติ และประวัติการเล่นจะแสดงหลังเข้าสู่ระบบ</p></div></div></section>
+      <section class="page" id="page-profile" aria-labelledby="profile-title"><h1 class="page-title" id="profile-title">โปรไฟล์ของฉัน</h1><p class="page-lead">บัญชี Arcade ผูกกับอีเมลของคุณ บัญชีเดียวใช้ได้ทุกอุปกรณ์</p><div class="profile-card"><div class="profile-avatar" data-icon="user"></div><div><h3>ยังไม่ได้เข้าสู่ระบบ</h3><p>ชื่อเล่น สถิติ และประวัติการเล่นจะแสดงหลังเข้าสู่ระบบ</p></div></div>
+        <section class="panel" id="profileTrophies" style="margin-top:14px" aria-live="polite"><h3>ตู้โชว์ของฉัน</h3></section>
+      </section>
 
       <section class="page" id="page-extras" aria-labelledby="extras-title">
         <h1 class="page-title" id="extras-title">คริสต์มาสพิเศษ</h1><p class="page-lead">ประสบการณ์ที่เล่นได้โดยไม่ส่งข้อมูลออกจากอุปกรณ์นี้</p>
