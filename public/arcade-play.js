@@ -390,6 +390,8 @@
   let lastDraw = -1;
   const drawPairs = [];
   function luckyDraw() {
+    $('#heroDrawClose')?.addEventListener('click', closeHeroDraw);
+    addEventListener('keydown', (event) => { if (event.key === 'Escape') closeHeroDraw(); });
     const pairs = [
       [$('#playDrawBtn'), $('#playDrawOut')],
       [$('#heroDrawBtn'), $('#heroDrawOut')],
@@ -398,24 +400,43 @@
     for (const [button, out] of pairs) bindDraw(button, out);
     drawPairs.push(...pairs);
   }
+  // The hero shows its result as a card centred over the hero itself; the extras panel keeps
+  // its inline line. One class decides which: .hero-draw-overlay.
+  function showResult(out, text) {
+    out.hidden = false;
+    out.classList.add('is-result');
+    if (out.classList.contains('hero-draw-overlay')) {
+      const target = out.querySelector('[data-draw-text]');
+      if (target) target.textContent = text;
+      out.dataset.open = '1';
+    } else {
+      out.textContent = text;
+    }
+  }
+  function closeHeroDraw() {
+    const out = $('#heroDrawOut');
+    if (!out) return;
+    out.hidden = true;
+    delete out.dataset.open;
+  }
   function bindDraw(button, out) {
     button.addEventListener('click', () => {
       if (button.dataset.spinning === '1') return;
       button.dataset.spinning = '1';
       button.disabled = true;
       let step = 0;
+      const overlay = out.classList.contains('hero-draw-overlay');
+      if (overlay) out.hidden = false;   // reveal the stage so the roll is visible in place
       const spin = setInterval(() => {
-        out.textContent = DRAWS[Math.floor(Math.random() * DRAWS.length)];
+        showResult(out, DRAWS[Math.floor(Math.random() * DRAWS.length)]);
         step += 1;
         if (step > 7) {
           clearInterval(spin);
           lastDraw = (lastDraw + 1 + Math.floor(Math.random() * (DRAWS.length - 1))) % DRAWS.length;
-          out.hidden = false;
-          out.textContent = DRAWS[lastDraw];
-          out.classList.add('is-result');
+          showResult(out, DRAWS[lastDraw]);
           button.dataset.spinning = '0';
           button.disabled = false;
-          confetti(button, 20);
+          confetti(overlay ? out.querySelector('.hero-draw-card') : button, 20);
           marqueeTitle('สุ่มได้แล้ว');
         }
       }, 90);
