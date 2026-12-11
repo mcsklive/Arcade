@@ -624,3 +624,30 @@ same day: the button markup, its styles, the `/auth/v1/settings` probe, the hand
 occurrence of "google" at all and the sign-in panel is back to email + password only.
 Kept from that pass because it is a general fix: the light-theme auth error text colour (4.12:1 → 5.72:1).
 No auth provider was ever enabled in Supabase, so nothing had to be rolled back on the server side.
+
+## Deploy 2026-12-11 — café, extras, typography and QA fixes are live
+
+Pushed `16e3dd2..f959f00` to GitHub and deployed with `node scripts/deploy.mjs`
+(`christmas-arcade` version `8334e753`, `arcade` version `38ec364c`).
+
+**Two real deploy bugs were found and fixed while verifying production, not before:**
+
+1. **`index.html` still had no café.** The host serves `index.html` at `/`, and the café nav entry,
+   its `<section id="page-cafe">`, `pages[]` and the profile trophy panel had only ever been added to
+   `arcade.html`. Production served `/` with 9 nav entries while `arcade.html` had 10.
+   Fixed by porting all four pieces to `index.html`; both entry points now have identical nav/pages/panels
+   (checked structurally and in the browser).
+2. **The café nav button rendered its icon but no label.** The button carried `data-icon="cup"` on the
+   `<button>` itself, and `arcadeIcons.hydrate()` replaces the innerHTML of any `[data-icon]` node — so the
+   icon overwrote the Thai label. Fixed by using the same `<span class="nav-ico" data-icon="cup">` markup
+   the other nine buttons use.
+
+**Guard added:** `scripts/deploy.mjs` now refuses to deploy when `index.html` is missing any page id or
+`data-page` entry that `arcade.html` has, and prints exactly what is missing. This class of bug shipped
+twice in a row because wrangler happily reported “already uploaded” for the unchanged file.
+
+**Production verification (headless Chromium + curl against `https://arcade.sankroong-emchai-github.workers.dev`):**
+10 nav entries with all labels, café page renders 8 drinks, streak board and stamp card; a real order
+went through end to end — balance 100 → 87 with the first-cup bonus (+5) and barista tip (+2) shown in the
+receipt toast, reference code `6C15A66C14AB`; a second order at 390px debited 18 and returned a tip.
+0 page errors on both viewports.

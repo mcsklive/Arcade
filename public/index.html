@@ -1053,6 +1053,7 @@ body::after{
         <button class="nav-btn" data-page="missions" data-nav="missions"><span class="nav-ico" data-icon="target"></span>ภารกิจประจำวัน<span class="nav-count" data-count="missions" hidden></span></button>
         <button class="nav-btn" data-page="wallet" data-nav="wallet"><span class="nav-ico" data-icon="coin"></span>กระเป๋าเหรียญ</button>
         <button class="nav-btn" data-page="rewards"><span class="nav-ico" data-icon="gift"></span>รางวัลของฉัน</button>
+        <button class="nav-btn" data-page="cafe"><span class="nav-ico" data-icon="cup"></span>คาเฟ่นั่งชิลล์</button>
         <button class="nav-btn" data-page="achievements"><span class="nav-ico" data-icon="medal"></span>ความสำเร็จ<span class="nav-count" hidden>0</span></button>
         <button class="nav-btn" data-page="leaderboard"><span class="nav-ico" data-icon="trophy"></span>ตารางคะแนน</button>
         <button class="nav-btn" data-page="profile"><span class="nav-ico" data-icon="user"></span>โปรไฟล์ของฉัน</button>
@@ -1114,6 +1115,19 @@ body::after{
 
       <section class="page" id="page-rewards" aria-labelledby="rewards-title"><h1 class="page-title" id="rewards-title">รางวัลของฉัน</h1><p class="page-lead">แลกรางวัลด้วย Christmas Coins · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริงและแลกเป็นเงินสดไม่ได้</p><div class="service-banner"><div><strong>แลกแล้วได้ทันที · 1 รางวัลแลกได้ 1 ครั้งต่อบัญชี</strong>กด “แลกเลย” แล้วยืนยันในหน้าต่างยืนยัน ระบบจะตัด CC และใส่รางวัลเข้ากระเป๋าของคุณทันที ไม่มีขั้นตอนรอเจ้าหน้าที่อนุมัติ · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง</div></div><div class="two-col"><div class="panel" id="rewardCatalogPanel"><h3>ร้านรางวัล</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>เข้าสู่ระบบเพื่อดูรางวัลที่เปิดให้แลก</p></div></div><div class="panel" id="redemptionHistoryPanel"><h3>ประวัติการแลก</h3><div class="empty-state"><strong>ยังไม่มีรายการ</strong><p>คำขอที่คุณแลกจะแสดงที่นี่พร้อมสถานะจากเซิร์ฟเวอร์</p></div></div></div></section>
 
+      <section class="page" id="page-cafe" aria-labelledby="cafe-title"><h1 class="page-title" id="cafe-title">คาเฟ่นั่งชิลล์</h1><p class="page-lead">สั่งเครื่องดื่มด้วย Christmas Coins จากกระเป๋าของคุณ · CC เป็นเหรียญในเกม ไม่มีมูลค่าเป็นเงินจริง และไม่ได้แลกเป็นเครื่องดื่มจริงในหน้านี้</p>
+        <div class="service-banner"><div><strong>กดออเดอร์แล้วตัด CC ทันที · สั่งเมนูเดิมซ้ำได้ไม่จำกัด</strong>ราคาและการตัดเหรียญทำที่เซิร์ฟเวอร์เท่านั้น · ยอดคงเหลือและรหัสออเดอร์จะแสดงหลังสั่งสำเร็จ · ถ้า CC ไม่พอ ระบบจะไม่ตัดเงินและแจ้งเตือน</div></div>
+        <div class="two-col">
+          <div class="panel" id="cafeMenuPanel">
+            <h3>เมนูเครื่องดื่ม</h3>
+            <div class="empty-state"><strong>ยังไม่มีเมนู</strong><p>เข้าสู่ระบบเพื่อดูเมนูและราคาจริงจากเซิร์ฟเวอร์</p></div>
+          </div>
+          <div class="panel" id="cafeOrdersPanel">
+            <h3>ออเดอร์ของฉัน</h3>
+            <div class="empty-state"><strong>ยังไม่มีออเดอร์</strong><p>เมื่อคุณสั่งเครื่องดื่ม รายการและรหัสออเดอร์จะแสดงที่นี่</p></div>
+          </div>
+        </div>
+      </section>
       <section class="page" id="page-achievements" aria-labelledby="achievements-title"><h1 class="page-title" id="achievements-title">ความสำเร็จ</h1><p class="page-lead">รายการอ่านจากฐานข้อมูลเซิร์ฟเวอร์ · สถานะปลดล็อกแสดงจากบัญชีของผู้เล่นที่เข้าสู่ระบบเท่านั้น</p><div class="list" id="achievementList"></div></section>
 
       <section class="page" id="page-leaderboard" aria-labelledby="leader-title"><h1 class="page-title" id="leader-title">ตารางคะแนน</h1><p class="page-lead">จัดอันดับผู้เล่นรายบุคคล โดยแยกคะแนนรวม คะแนนรายวัน รายสัปดาห์ และคะแนนสูงสุดรายเกม</p><div class="filter-row" id="leaderFilters"><button class="filter-chip active" type="button">โดยรวม</button><button class="filter-chip" type="button">วันนี้</button><button class="filter-chip" type="button">สัปดาห์นี้</button><button class="filter-chip" type="button">คะแนนเกมเดียว</button></div><div class="panel"><div class="empty-state"><strong>ยังไม่มีอันดับ</strong><p>เข้าสู่ระบบเพื่อดูตารางคะแนนที่เซิร์ฟเวอร์ยืนยันแล้ว</p></div></div></section>
@@ -1182,7 +1196,7 @@ body::after{
   filters.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;filters.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===b));renderGames()});
   document.getElementById('gameSearch').addEventListener('input',renderGames);
   renderGames();
-  const pages=['home','games','missions','wallet','rewards','achievements','leaderboard','profile','staff','extras'];
+  const pages=['home','games','missions','wallet','rewards','cafe','achievements','leaderboard','profile','staff','extras'];
   function go(name){if(!pages.includes(name))return;if(name!=='extras')stopCamera();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));history.replaceState(null,'',`#${name}`);document.getElementById('main').focus({preventScroll:true});
     // Keep the active tab visible: on phones the nav is a horizontal strip, and the later tabs
     // sit off-screen, so a tap on them (or a jump from a game result) left the highlight out of sight.

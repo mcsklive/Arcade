@@ -41,6 +41,25 @@ const hashOf = (rel) => {
   return createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8);
 };
 
+// Guard: index.html is what the host serves at "/", so it must carry every page and nav entry that
+// arcade.html has. Twice now a feature was added to arcade.html only, wrangler reported
+// "(N already uploaded)", and production kept serving the old index.html. Fail the deploy instead.
+function entryPointsMatch() {
+  const read = (page) => readFileSync(join(stage, page), 'utf8');
+  const pagesOf = (html) => new Set([...html.matchAll(/id="page-([a-z-]+)"/g)].map((m) => m[1]));
+  const navsOf = (html) => new Set([...html.matchAll(/data-page="([a-z-]+)"/g)].map((m) => m[1]));
+  const a = read('arcade.html');
+  const b = read('index.html');
+  const missingPages = [...pagesOf(a)].filter((p) => !pagesOf(b).has(p));
+  const missingNavs = [...navsOf(a)].filter((p) => !navsOf(b).has(p));
+  if (missingPages.length || missingNavs.length) {
+    console.error('index.html is out of sync with arcade.html — it is what the host serves at "/".');
+    if (missingPages.length) console.error('  pages missing from index.html:', missingPages.join(', '));
+    if (missingNavs.length) console.error('  nav entries missing from index.html:', missingNavs.join(', '));
+    process.exit(1);
+  }
+}
+
 for (const page of ['arcade.html', 'index.html']) {
   const path = join(stage, page);
   const before = readFileSync(path, 'utf8');
@@ -48,6 +67,8 @@ for (const page of ['arcade.html', 'index.html']) {
   writeFileSync(path, after);
   console.log(`${page}: ${(after.match(/\?v=/g) || []).length} asset references stamped`);
 }
+
+entryPointsMatch();
 
 writeFileSync(join(stage, 'wrangler.toml'),
   'compatibility_date = "2026-12-09"\n[assets]\ndirectory = "./"\nnot_found_handling = "single-page-application"\n');
