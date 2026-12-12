@@ -834,3 +834,17 @@ POST. `arcade-order-drink` and `arcade-cafe-notify-test` now try **relay → Res
 (the order is already committed). `keepReachable()` skips the Resend sandbox filtering whenever the
 relay is configured, so the real owner addresses are used. `GET arcade-cafe-notify-test` reports
 `channel: "gmail" | "resend" | "none"`.
+
+### Café owner panel error handling (2026-12-12)
+
+The owner page could show a bare “อ่านเมนูไม่สำเร็จ” with no buttons when the gateway rejected the
+request and every later poll hit the same gate, so the email status line and the test button never
+rendered. Now:
+
+- the GET sends `Accept: application/json` so a rejected token reads as 401 rather than an opaque
+  non-JSON body;
+- a non-JSON failure explains itself (“เซิร์ฟเวอร์ปฏิเสธคำขอ (HTTP n) · ลองออกแล้วเข้าสู่ระบบใหม่”)
+  and always offers a **ลองอีกครั้ง** button;
+- 5xx answers retry quietly three times (5 s apart) before asking, then fall back to the 20 s poll;
+- the menu editor lives in its own slot, so a failed save re-enables **เพิ่มเมนูใหม่** and clears
+  the form instead of leaving the panel wedged.

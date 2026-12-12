@@ -29,6 +29,8 @@
 
   let state = { role: null, orders: [], menu: [], pending: 0, mailState: 'unknown' };
   let loading = false;
+  let retryTimer = 0;
+  let retryCount = 0;
   let busy = false;
   let pollTimer = 0;
 
@@ -278,13 +280,17 @@
     add.addEventListener('click', () => {
       if (menuPanel.querySelector('.cafe-editor')) return;
       const form = menuEditor(null);
-      menuPanel.append(form);
+      editorSlot.replaceChildren(form);
       form.querySelector('input')?.focus();
       add.disabled = true;
-      form.addEventListener('submit', () => { add.disabled = false; }, { once: true });
       form.querySelector('.cafe-cancel')?.addEventListener('click', () => { add.disabled = false; });
     });
     menuPanel.append(add);
+
+    // The editor is inserted here (not appended last) so it sits above the list and the add button
+    // always re-enables itself once the editor closes, even if the save failed.
+    const editorSlot = el('div', 'cafe-editor-slot');
+    menuPanel.append(editorSlot);
 
     const ul = el('ul', 'cafe-menu-admin');
     for (const item of state.menu) {
@@ -370,7 +376,8 @@
     try {
       await post({ action: 'item', item });
       toast(isNew ? `เพิ่มเมนู “${item.name_th}” แล้ว` : `บันทึก “${item.name_th}” แล้ว`, 'ok');
-      menuPanel.querySelector('.cafe-editor')?.remove();
+      menuPanel.querySelector('.cafe-editor-slot')?.replaceChildren();
+      menuPanel.querySelector('.cafe-add')?.removeAttribute('disabled');
       await load({ silent: true });
     } catch (error) {
       toast(error.message === 'signed-out' ? 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' : String(error.message), 'error');
@@ -395,9 +402,15 @@
       ordersPanel.replaceChildren(el('h3', '', 'ออเดอร์รอยืนยัน'), el('p', 'sub', 'กำลังโหลดออเดอร์…'));
     }
     try {
+      // `apikey` plus `Accept: application/json` keeps the gateway from answering with raw JSON text
+      // and makes a rejected token read as 401 instead of an opaque non-JSON error page.
       const response = await fetch(ENDPOINT, {
         method: 'GET', credentials: 'omit', cache: 'no-store',
-        headers: { apikey: cfg.publishableKey, Authorization: `Bearer ${current.access_token}` },
+        headers: {
+          apikey: cfg.publishableKey,
+          Authorization: `Bearer ${current.access_token}`,
+          Accept: 'application/json',
+        },
       });
       if (response.status === 401 || response.status === 403) {
         const body = await response.json().catch(() => null);
@@ -408,7 +421,20 @@
       }
       const body = await response.json().catch(() => null);
       if (!response.ok) {
-        ordersPanel.replaceChildren(el('h3', '', 'ออเดอร์รอยืนยัน'), el('p', 'staff-note', body?.error || `โหลดออเดอร์ไม่สำเร็จ (HTTP ${response.status})`));
+        // A non-JSON body means the edge gateway refused before our code ran (expired or rotated key).
+        const reason = body?.error || (body ? `โหลดออเดอร์ไม่สำเร็จ (HTTP ${response.status})`
+          : `เซิร์ฟเวอร์ปฏิเสธคำขอ (HTTP ${response.status}) · ลองออกแล้วเข้าสู่ระบบใหม่`);
+        const retry = el('button', 'btn btn-secondary cafe-retry', retryCount < 3 ? 'ลองอีกครั้ง' : 'โหลดใหม่');
+        retry.type = 'button';
+        retry.addEventListener('click', () => { retryCount = 0; load(); });
+        ordersPanel.replaceChildren(el('h3', '', 'ออเดอร์รอยืนยัน'), el('p', 'staff-note', reason), retry);
+        menuPanel.replaceChildren(el('h3', '', 'จัดการเมนู'), el('p', 'sub', 'โหลดเมนูไม่สำเร็จในรอบนี้'));
+        // A 5xx here is usually a brief PostgREST hiccup, so retry quietly a few times before asking.
+        if (response.status >= 500 && retryCount < 3) {
+          retryCount += 1;
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => { if (session()?.access_token) load(); }, 5000);
+        }
         return;
       }
       state = {
@@ -418,6 +444,8 @@
         pending: Number(body?.pending || 0),
         mailState: state.mailState,
       };
+      retryCount = 0;
+      clearTimeout(retryTimer);
       showNav(true, state.pending);
       paintOrders();
       paintMenu();
