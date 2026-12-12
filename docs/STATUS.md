@@ -811,3 +811,16 @@ audited, second decision on the same order rejected (`order already resolved`). 
 1440 light, 390 dark: nav hidden when signed out, confirm + toggle + add flows POST the expected
 bodies, toasts correct, min font 14px, no overflow, no page errors. `arcade-cafe-owner` and
 `arcade-order-drink` return 401 without a token.
+
+### Email self-test (2026-12-12)
+
+Email stays optional, so the owner page now says which mode it is in rather than promising mail that
+may never come. `arcade-cafe-notify-test` (new Edge Function, v2) answers both questions:
+
+- `GET` → `{ emailEnabled, recipients }` — read-only status, no mail, no rate limit.
+- `POST` → sends one sample message to the same recipients `arcade-order-drink` uses
+  (`not_configured` / `no_recipient` / `sent` / `failed`); limited to 3 per hour per account.
+
+Both paths require a café-manager account (role read from `profiles`, not the browser); without a
+token the function gateway returns 401. The owner panel shows one of three lines —
+เปิดอยู่ / ยังไม่มีผู้รับ / ยังไม่เปิด — plus a “ส่งอีเมลทดสอบ” button only when it can actually send.

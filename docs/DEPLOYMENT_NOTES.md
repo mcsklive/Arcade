@@ -31,6 +31,7 @@
 | `arcade-admin-rewards` | คิวอนุมัติ + ตัดสินใจ (admin เท่านั้น) |
 | `arcade-admin-players` | ตั้งบทบาท/สถานะบัญชีจากหน้า “ผู้ดูแล” (admin เท่านั้น, เขียน audit log) |
 | `arcade-cafe-owner` | คาเฟ่ของฉัน: ยืนยัน/ปฏิเสธออเดอร์ + จัดการเมนู (cafe_owner และ admin) |
+| `arcade-cafe-notify-test` | ตรวจ/ทดสอบอีเมลแจ้งเตือนเจ้าของคาเฟ่ (GET = สถานะ, POST = ส่งทดสอบ) |
 
 ## งานอัตโนมัติ (pg_cron, UTC)
 

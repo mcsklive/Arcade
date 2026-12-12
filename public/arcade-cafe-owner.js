@@ -15,6 +15,7 @@
 
   const STORE = 'christmasArcadeAuth.v1';
   const ENDPOINT = `${cfg.supabaseUrl}/functions/v1/arcade-cafe-owner`;
+  const MAIL_ENDPOINT = `${cfg.supabaseUrl}/functions/v1/arcade-cafe-notify-test`;
   const nf = new Intl.NumberFormat('th-TH');
   const STATUS = {
     pending: 'รอยืนยัน',
@@ -26,7 +27,7 @@
   };
   const CATEGORY = { coffee: 'กาแฟ', tea: 'ชา', cocoa: 'โกโก้', other: 'อื่น ๆ' };
 
-  let state = { role: null, orders: [], menu: [], pending: 0 };
+  let state = { role: null, orders: [], menu: [], pending: 0, mailState: 'unknown' };
   let loading = false;
   let busy = false;
   let pollTimer = 0;
@@ -128,6 +129,50 @@
       ordersPanel.append(ul);
     }
     ordersPanel.append(el('p', 'staff-foot', 'ยืนยัน = นับแก้วให้ผู้เล่น · ไม่อนุมัติ = คืน CC เต็มจำนวนให้ผู้เล่นอัตโนมัติ · ทุกครั้งถูกบันทึกในประวัติผู้ดูแล'));
+
+    // Email is optional; say plainly whether it is switched on instead of promising mail that will not come.
+    const MAIL_COPY = {
+      on: 'อีเมลแจ้งเตือนเปิดอยู่ · ส่งถึงเจ้าของร้านและผู้ดูแลที่ยืนยันอีเมลแล้ว',
+      no_recipient: 'อีเมลเปิดอยู่แต่ยังไม่มีผู้รับ · บัญชีเจ้าของร้านต้องยืนยันอีเมลก่อน',
+      off: 'อีเมลแจ้งเตือนยังไม่เปิด · ตอนนี้แจ้งเตือนในแอปเท่านั้น',
+      unknown: 'กำลังตรวจสอบการแจ้งเตือนทางอีเมล…',
+    };
+    const mail = el('div', 'cafe-mail');
+    mail.append(
+      el('span', state.mailState === 'on' ? 'cafe-mail-dot is-on' : 'cafe-mail-dot'),
+      el('span', '', MAIL_COPY[state.mailState] || MAIL_COPY.unknown),
+    );
+    if (state.mailState === 'on') {
+      const testBtn = el('button', 'btn btn-secondary cafe-mail-test', 'ส่งอีเมลทดสอบ');
+      testBtn.type = 'button';
+      testBtn.addEventListener('click', async () => {
+        testBtn.disabled = true;
+        testBtn.textContent = 'กำลังส่ง…';
+        try {
+          const live = session();
+          const response = await fetch(MAIL_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${live?.access_token || ''}` },
+            body: '{}',
+          });
+          const body = await response.json().catch(() => null);
+          const map = {
+            sent: 'ส่งอีเมลทดสอบแล้ว · เช็กกล่องจดหมายของเจ้าของร้าน',
+            no_recipient: 'ไม่พบบัญชีเจ้าของร้านที่ยืนยันอีเมลแล้ว',
+            not_configured: 'ยังไม่ได้ตั้งค่า RESEND_API_KEY',
+            failed: 'ผู้ให้บริการอีเมลปฏิเสธ · ลองอีกครั้งภายหลัง',
+          };
+          toast(map[body?.ownerNotify] || body?.error || 'ส่งอีเมลทดสอบไม่สำเร็จ');
+        } catch {
+          toast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');
+        } finally {
+          testBtn.disabled = false;
+          testBtn.textContent = 'ส่งอีเมลทดสอบ';
+        }
+      });
+      mail.append(testBtn);
+    }
+    ordersPanel.append(mail);
   }
 
   /* ---- rendering: menu editor ------------------------------------------------------------- */
@@ -371,16 +416,37 @@
         orders: Array.isArray(body?.orders) ? body.orders : [],
         menu: Array.isArray(body?.menu) ? body.menu : [],
         pending: Number(body?.pending || 0),
+        mailState: state.mailState,
       };
       showNav(true, state.pending);
       paintOrders();
       paintMenu();
+      refreshMailStatus();
       scheduleNextPoll();
     } catch {
       ordersPanel.replaceChildren(el('h3', '', 'ออเดอร์รอยืนยัน'), el('p', 'staff-note', 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'));
     } finally {
       loading = false;
     }
+  }
+
+  // Ask the mail function whether email is switched on, then repaint the status line if it changed.
+  // A failure here is never fatal: the page simply keeps showing the in-app-only wording.
+  async function refreshMailStatus() {
+    const live = session();
+    if (!live?.access_token) return;
+    try {
+      const response = await fetch(MAIL_ENDPOINT, {
+        headers: { Authorization: `Bearer ${live.access_token}` },
+      });
+      if (!response.ok) return;
+      const body = await response.json().catch(() => null);
+      if (typeof body?.emailEnabled !== 'boolean') return;
+      const next = !body.emailEnabled ? 'off' : (Number(body.recipients || 0) > 0 ? 'on' : 'no_recipient');
+      if (next === state.mailState) return;
+      state.mailState = next;
+      if (document.getElementById('page-cafestaff')?.classList.contains('active')) paintOrders();
+    } catch { /* offline: keep the last known state */ }
   }
 
   // A quiet refresh keeps the queue honest while the owner keeps the tab open. It never touches the
@@ -404,7 +470,7 @@
     if (next === lastAuth) return;
     lastAuth = next;
     if (next === 'in') load();
-    else { showNav(false, 0); state = { role: null, orders: [], menu: [], pending: 0 }; }
+    else { showNav(false, 0); state = { role: null, orders: [], menu: [], pending: 0, mailState: 'unknown' }; }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-auth'] });
   load();
 })();

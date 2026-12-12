@@ -189,15 +189,25 @@ async function cafeOwnerEmails(admin: SupabaseClient): Promise<{ to: string[]; m
 
 async function notifyNewOrder(order: {
   referenceCode: string; playerName: string; itemName: string | null; coinCost: number; count: number;
-}, admin: SupabaseClient): Promise<string> {
+}, admin: SupabaseClient, options: { test?: boolean; requestedBy?: string } = {}): Promise<string> {
   const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
   const from = Deno.env.get("CAFE_OWNER_FROM") ?? "Christmas Arcade <onboarding@resend.dev>";
   const site = Deno.env.get("ARCADE_SITE_URL") ?? "https://arcade.sankroong-emchai-github.workers.dev/arcade#cafe";
   if (!apiKey) return "not_configured";
   const { to, missing } = await cafeOwnerEmails(admin);
   if (missing || !to.length) return "no_recipient";
-  const subject = `ออเดอร์คาเฟ่ใหม่ · ${order.itemName ?? "เครื่องดื่ม"} · ${order.referenceCode}`;
-  const html = `<div style="font-family:system-ui,'Noto Sans Thai',sans-serif;line-height:1.6;color:#1c2b24">
+  const subject = options.test
+    ? "ทดสอบการแจ้งเตือน · Christmas Arcade Café"
+    : `ออเดอร์คาเฟ่ใหม่ · ${order.itemName ?? "เครื่องดื่ม"} · ${order.referenceCode}`;
+  const html = options.test
+    ? `<div style="font-family:system-ui,'Noto Sans Thai',sans-serif;line-height:1.6;color:#1c2b24">
+  <h2 style="margin:0 0 8px">อีเมลแจ้งเตือนทำงานแล้ว</h2>
+  <p style="margin:0 0 8px">นี่คือข้อความทดสอบจากหน้า “คาเฟ่ของฉัน” ของ Christmas Office Arcade</p>
+  <p style="margin:0 0 8px">เมื่อมีผู้เล่นสั่งเครื่องดื่ม คุณจะได้รับอีเมลแบบเดียวกับฉบับนี้ พร้อมชื่อเมนู รหัสออเดอร์ และปุ่มเปิดหน้าจัดการ</p>
+  <p style="margin:0 0 16px"><a href="${site}" style="background:#1f6f4d;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">เปิดหน้าจัดการคาเฟ่</a></p>
+  <p style="margin:0;font-size:13px;color:#5a564f">ผู้ขอทดสอบ: ${escapeHtml(options.requestedBy ?? "ผู้ดูแล")} · ส่งถึงเจ้าของคาเฟ่และผู้ดูแลที่อีเมลยืนยันแล้ว</p>
+</div>`
+    : `<div style="font-family:system-ui,'Noto Sans Thai',sans-serif;line-height:1.6;color:#1c2b24">
   <h2 style="margin:0 0 8px">มีออเดอร์คาเฟ่รอยืนยัน ${order.count} รายการ</h2>
   <p style="margin:0 0 4px"><strong>${escapeHtml(order.itemName ?? "เครื่องดื่ม")}</strong> · ${Number(order.coinCost).toLocaleString("th-TH")} CC</p>
   <p style="margin:0 0 4px">ผู้สั่ง: ${escapeHtml(order.playerName)}</p>
@@ -292,11 +302,25 @@ Deno.serve(async (req: Request) => {
         pending: items.filter((row) => row.status === "pending").length,
         orders: items,
         menu: menu ?? [],
+        emailEnabled: Boolean(Deno.env.get("RESEND_API_KEY")),
       }, 200);
     }
 
     const body = await parseJson(req);
     const action = String(body.action ?? "");
+
+    // Lets the owner prove the email path works without waiting for a player to order.
+    if (action === "notify-test") {
+      await enforceRateLimit(admin, user.id, "cafe_owner_notify_test", 3, 3600);
+      const outcome = await notifyNewOrder({
+        referenceCode: "TEST-" + new Date().toISOString().slice(11, 19).replace(/:/g, ""),
+        playerName: me.nickname ?? "ผู้เล่นตัวอย่าง",
+        itemName: "ลาเต้ร้อน (ตัวอย่าง)",
+        coinCost: 30,
+        count: 1,
+      }, admin, { test: true, requestedBy: me.nickname ?? "ผู้ดูแล" });
+      return responseJson(req, { ownerNotify: outcome, ok: outcome === "sent" }, 200);
+    }
 
     if (action === "order") {
       await enforceRateLimit(admin, user.id, "cafe_owner_decision", 60, 60);

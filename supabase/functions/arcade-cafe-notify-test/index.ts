@@ -1,0 +1,127 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+/* Christmas Office Arcade 2026 — café owner email self-test (2026-12-12).
+   The owner asked for an email on every new order. Email is optional infrastructure, so this tiny
+   function exists to answer one question from the UI: "does a notification email actually arrive?"
+   It sends one sample message to the same recipients arcade-order-drink uses — active `cafe_owner`
+   and `admin` accounts whose email is already confirmed — and reports the outcome as plain text:
+     not_configured | no_recipient | sent | failed
+   Only a café manager may call it (checked against `profiles`, not the browser), and it is rate
+   limited so it cannot be used to spam a mailbox. */
+
+const URL = Deno.env.get("SUPABASE_URL") ?? "";
+const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY") ?? "";
+const ALLOWED = (Deno.env.get("ARCADE_ALLOWED_ORIGIN") ?? "*").split(",").map((o) => o.trim()).filter(Boolean);
+const RESEND_ENDPOINT = "https://api.resend.com";
+
+function cors(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") ?? "";
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json; charset=utf-8",
+    Vary: "Origin",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "600",
+  };
+  if (ALLOWED.includes("*")) headers["Access-Control-Allow-Origin"] = "*";
+  else if (origin && ALLOWED.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+
+function json(req: Request, body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: cors(req) });
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] ?? ch));
+}
+
+const SITE = Deno.env.get("ARCADE_SITE_URL") ?? "https://arcade.sankroong-emchai-github.workers.dev/arcade";
+
+/* GET  -> { emailEnabled, recipients }  status only, nothing is sent (used by the owner page)
+   POST -> one test email, { ownerNotify, ok }                                        */
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return json(req, { ok: true });
+  const method = req.method;
+  if (method !== "GET" && method !== "POST") return json(req, { error: "รับเฉพาะ GET หรือ POST" }, 405);
+  if (!URL || !PUBLIC_KEY || !SERVICE_KEY) return json(req, { error: "ถังซัพพอร์ตยังตั้งค่าไม่ครบ" }, 503);
+
+  try {
+    const auth = req.headers.get("authorization") ?? "";
+    if (!auth.startsWith("Bearer ")) return json(req, { error: "กรุณาเข้าสู่ระบบก่อน" }, 401);
+    const token = auth.slice(7).trim();
+
+    const asUser = createClient(URL, PUBLIC_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: who, error: authError } = await asUser.auth.getUser(token);
+    if (authError || !who.user) return json(req, { error: "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่" }, 401);
+
+    const admin = createClient(URL, SERVICE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: me } = await admin.from("profiles").select("role,nickname,account_status").eq("user_id", who.user.id).maybeSingle();
+    if (!me || me.account_status !== "active" || !["admin", "cafe_owner"].includes(me.role)) {
+      return json(req, { error: "เฉพาะเจ้าของคาเฟ่หรือผู้ดูแลระบบเท่านั้น" }, 403);
+    }
+
+    const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
+
+    const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+    if (listError) {
+      console.error("notify-test user list failed", listError.message);
+      return json(req, { ownerNotify: "failed", ok: false }, 200);
+    }
+    const confirmed = (listed?.users ?? []).filter((u) => u.email && u.email_confirmed_at);
+    const ids = confirmed.map((u) => u.id);
+    let recipients: string[] = [];
+    if (ids.length) {
+      const { data: profiles } = await admin.from("profiles").select("user_id,role,account_status").in("user_id", ids);
+      const ownerIds = new Set((profiles ?? [])
+        .filter((row) => row.account_status === "active" && ["admin", "cafe_owner"].includes(row.role))
+        .map((row) => row.user_id));
+      recipients = [...new Set(confirmed.filter((u) => ownerIds.has(u.id)).map((u) => String(u.email)))];
+    }
+    if (method === "GET") {
+      return json(req, { emailEnabled: Boolean(apiKey), recipients: recipients.length }, 200);
+    }
+
+    // Only the send path is rate limited; the status read is free.
+    const { data: allowed, error: rlError } = await admin.rpc("arcade_consume_rate_limit", {
+      p_player_id: who.user.id,
+      p_action: "cafe_notify_test",
+      p_limit: 3,
+      p_window_seconds: 3600,
+    });
+    if (rlError) return json(req, { error: "ระบบยังไม่พร้อม ลองใหม่ภายหลัง" }, 503);
+    if (allowed !== true) return json(req, { error: "ทดสอบบ่อยเกินไป รอสักครู่แล้วลองใหม่" }, 429);
+
+    if (!apiKey) return json(req, { ownerNotify: "not_configured", ok: false }, 200);
+    if (!recipients.length) return json(req, { ownerNotify: "no_recipient", ok: false }, 200);
+
+    const from = Deno.env.get("CAFE_OWNER_FROM") ?? "Christmas Arcade <onboarding@resend.dev>";
+    const html = `<div style="font-family:system-ui,'Noto Sans Thai',sans-serif;line-height:1.6;color:#1c2b24">
+  <h2 style="margin:0 0 8px">อีเมลแจ้งเตือนทำงานแล้ว</h2>
+  <p style="margin:0 0 8px">นี่คือข้อความทดสอบจากหน้า “คาเฟ่ของฉัน” ของ Christmas Office Arcade</p>
+  <p style="margin:0 0 8px">เมื่อมีผู้เล่นสั่งเครื่องดื่ม คุณจะได้รับอีเมลลักษณะเดียวกัน พร้อมชื่อเมนู รหัสออเดอร์ และปุ่มเปิดหน้าจัดการ</p>
+  <p style="margin:0 0 16px"><a href="${escapeHtml(SITE)}" style="background:#1f6f4d;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">เปิดหน้าจัดการคาเฟ่</a></p>
+  <p style="margin:0;font-size:13px;color:#5a564f">ผู้ขอทดสอบ: ${escapeHtml(me.nickname ?? "ผู้ดูแล")} · ส่งถึงเจ้าของคาเฟ่และผู้ดูแลที่ยืนยันอีเมลแล้ว</p>
+</div>`;
+
+    const response = await fetch(`${RESEND_ENDPOINT}/emails`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from,
+        to: recipients,
+        subject: "ทดสอบการแจ้งเตือน · Christmas Arcade Café",
+        html,
+      }),
+    });
+    if (!response.ok) {
+      const text = await response.text();
+      console.error("notify-test resend failed", response.status, text.slice(0, 300));
+      return json(req, { ownerNotify: "failed", ok: false, status: response.status }, 200);
+    }
+    return json(req, { ownerNotify: "sent", ok: true, recipients: recipients.length }, 200);
+  } catch (error) {
+    console.error("notify-test threw", error);
+    return json(req, { error: "ระบบขัดข้องชั่วคราว" }, 500);
+  }
+});
