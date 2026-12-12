@@ -33,6 +33,8 @@
 | `arcade-cafe-owner` | คาเฟ่ของฉัน: ยืนยัน/ปฏิเสธออเดอร์ + จัดการเมนู (cafe_owner และ admin) |
 | `arcade-cafe-notify-test` | ตรวจ/ทดสอบอีเมลแจ้งเตือนเจ้าของคาเฟ่ (GET = สถานะ, POST = ส่งทดสอบ) |
 
+Secrets ที่เกี่ยวกับอีเมล: `RESEND_API_KEY`, `ARCADE_OWNER_EMAILS`, `RESEND_ACCOUNT_OWNER`, `TEST_EMAIL_TO` (ใช้ชั่วคราว), `CAFE_OWNER_FROM` / `CAFE_OWNER_FROM_VERIFIED` (หลังยืนยันโดเมน)
+
 ## งานอัตโนมัติ (pg_cron, UTC)
 
 | งาน | เวลา | ไทย |

@@ -36,6 +36,26 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] ?? ch));
 }
 
+/* ---- Resend sandbox delivery -------------------------------------------------------------
+   Resend refuses any recipient except the account owner until a domain is verified, so the
+   notification would always fail except for one person. ARCADE_OWNER_EMAILS pins the real
+   owner recipients (and honours the sandbox restriction); TEST_EMAIL_TO overrides everything
+   for a one-off verification send. Both are comma-separated.
+------------------------------------------------------------------------------ */
+function configuredEmails(name: string): string[] {
+  return (Deno.env.get(name) ?? "").split(",").map((v) => v.trim()).filter((v) => v.includes("@"));
+}
+
+function keepReachable(addresses: string[]): string[] {
+  const unique = [...new Set(addresses.map((a) => a.toLowerCase()))];
+  const stillAddresses = [...new Set(addresses)];
+  const hasVerifiedDomain = Deno.env.get("CAFE_OWNER_FROM_VERIFIED") === "true";
+  if (hasVerifiedDomain) return stillAddresses;
+  // Testing sender: every recipient except the Resend account owner will be refused with a 403.
+  const onlyOwner = stillAddresses.filter((a) => configuredEmails("RESEND_ACCOUNT_OWNER").includes(a.toLowerCase()));
+  return onlyOwner.length ? onlyOwner : stillAddresses;
+}
+
 const SITE = Deno.env.get("ARCADE_SITE_URL") ?? "https://arcade.sankroong-emchai-github.workers.dev/arcade";
 
 /* GET  -> { emailEnabled, recipients }  status only, nothing is sent (used by the owner page)
@@ -63,20 +83,26 @@ Deno.serve(async (req: Request) => {
 
     const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
 
-    const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-    if (listError) {
-      console.error("notify-test user list failed", listError.message);
-      return json(req, { ownerNotify: "failed", ok: false }, 200);
-    }
-    const confirmed = (listed?.users ?? []).filter((u) => u.email && u.email_confirmed_at);
-    const ids = confirmed.map((u) => u.id);
+    const pinned = configuredEmails("ARCADE_OWNER_EMAILS");
+    const override = configuredEmails("TEST_EMAIL_TO");
     let recipients: string[] = [];
-    if (ids.length) {
-      const { data: profiles } = await admin.from("profiles").select("user_id,role,account_status").in("user_id", ids);
-      const ownerIds = new Set((profiles ?? [])
-        .filter((row) => row.account_status === "active" && ["admin", "cafe_owner"].includes(row.role))
-        .map((row) => row.user_id));
-      recipients = [...new Set(confirmed.filter((u) => ownerIds.has(u.id)).map((u) => String(u.email)))];
+    if (pinned.length || override.length) {
+      recipients = keepReachable(pinned.length ? pinned : override);
+    } else {
+      const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+      if (listError) {
+        console.error("notify-test user list failed", listError.message);
+        return json(req, { ownerNotify: "failed", ok: false }, 200);
+      }
+      const confirmed = (listed?.users ?? []).filter((u) => u.email && u.email_confirmed_at);
+      const ids = confirmed.map((u) => u.id);
+      if (ids.length) {
+        const { data: profiles } = await admin.from("profiles").select("user_id,role,account_status").in("user_id", ids);
+        const ownerIds = new Set((profiles ?? [])
+          .filter((row) => row.account_status === "active" && ["admin", "cafe_owner"].includes(row.role))
+          .map((row) => row.user_id));
+        recipients = keepReachable(confirmed.filter((u) => ownerIds.has(u.id)).map((u) => String(u.email)));
+      }
     }
     if (method === "GET") {
       return json(req, { emailEnabled: Boolean(apiKey), recipients: recipients.length }, 200);

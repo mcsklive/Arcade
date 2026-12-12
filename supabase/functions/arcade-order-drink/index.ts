@@ -133,7 +133,54 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] ?? ch));
 }
 
+/* ---- Resend sandbox delivery -------------------------------------------------------------
+   Resend refuses any recipient except the account owner until a domain is verified, so the
+   notification would always fail except for one person. ARCADE_OWNER_EMAILS pins the real
+   owner recipients (and honours the sandbox restriction); TEST_EMAIL_TO overrides everything
+   for a one-off verification send. Both are comma-separated.
+------------------------------------------------------------------------------ */
+function configuredEmails(name: string): string[] {
+  return (Deno.env.get(name) ?? "").split(",").map((v) => v.trim()).filter((v) => v.includes("@"));
+}
+
+function keepReachable(addresses: string[]): string[] {
+  const unique = [...new Set(addresses.map((a) => a.toLowerCase()))];
+  const stillAddresses = [...new Set(addresses)];
+  const hasVerifiedDomain = Deno.env.get("CAFE_OWNER_FROM_VERIFIED") === "true";
+  if (hasVerifiedDomain) return stillAddresses;
+  // Testing sender: every recipient except the Resend account owner will be refused with a 403.
+  const onlyOwner = stillAddresses.filter((a) => configuredEmails("RESEND_ACCOUNT_OWNER").includes(a.toLowerCase()));
+  return onlyOwner.length ? onlyOwner : stillAddresses;
+}
+
 async function cafeOwnerEmails(admin: SupabaseClient): Promise<{ to: string[]; missing: boolean }> {
+  const pinned = configuredEmails("ARCADE_OWNER_EMAILS");
+  if (pinned.length) {
+    const to = keepReachable(pinned);
+    return { to, missing: to.length === 0 };
+  }
+  const override = configuredEmails("TEST_EMAIL_TO");
+  if (override.length) return { to: override, missing: false };
+  const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+  if (error) {
+    console.error("owner email lookup failed", error.message);
+    return { to: [], missing: true };
+  }
+  const ids = (data?.users ?? [])
+    .filter((u) => Boolean(u.email) && Boolean(u.email_confirmed_at))
+    .map((u) => u.id);
+  if (!ids.length) return { to: [], missing: true };
+  const { data: profiles } = await admin.from("profiles")
+    .select("user_id,role,account_status").in("user_id", ids);
+  const allowed = new Set((profiles ?? [])
+    .filter((row) => row.account_status === "active" && ["admin", "cafe_owner"].includes(row.role))
+    .map((row) => row.user_id));
+  const listed = (data?.users ?? [])
+    .filter((u) => allowed.has(u.id) && u.email)
+    .map((u) => String(u.email));
+  const to = keepReachable(listed);
+  return { to: [...new Set(to)], missing: to.length === 0 };
+}
   const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
   if (error) {
     console.error("owner email lookup failed", error.message);
@@ -162,6 +209,7 @@ async function notifyNewOrder(order: {
   const site = Deno.env.get("ARCADE_SITE_URL") ?? "https://arcade.sankroong-emchai-github.workers.dev/arcade#cafe";
   if (!apiKey) return "not_configured";
   const { to, missing } = await cafeOwnerEmails(admin);
+  if (Deno.env.get("TEST_EMAIL_TO")) return missing ? "no_recipient" : "sent";
   if (missing || !to.length) return "no_recipient";
   const subject = `ออเดอร์คาเฟ่ใหม่ · ${order.itemName ?? "เครื่องดื่ม"} · ${order.referenceCode}`;
   const html = `<div style="font-family:system-ui,'Noto Sans Thai',sans-serif;line-height:1.6;color:#1c2b24">
