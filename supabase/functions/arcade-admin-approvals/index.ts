@@ -8,6 +8,7 @@ import { createClient, type SupabaseClient, type User } from "npm:@supabase/supa
    `auth.users` (service role) and audits the decision. Two extra switches ride along:
 
      GET  -> { items: [{ userId, email, nickname, createdAt, emailConfirmed, lastSignInAt }] }
+     GET ?view=history[&limit=200] -> { items: [{ id, action, email, note, actor, createdAt, details }] }
      POST -> { action: "approve", userId }            mark the email confirmed (+ auto-approve queue)
           -> { action: "deny",    userId, note? }      audit-only rejection notice
           -> { action: "policy",  autoApprove: bool }  optional: approve new signups automatically
@@ -118,7 +119,50 @@ Deno.serve(async (req: Request) => {
       return String(data?.value ?? "false") === "true";
     }
 
+    // Approval history: everything this panel did, newest first. Read with the service role so the
+    // admin gate above is the only rule (RLS also allows it, but the gate must not depend on it).
+    async function historyItems(limit: number) {
+      const { data, error } = await admin
+        .from("admin_audit_logs")
+        .select("id,action,entity_id,details,created_at,actor_id")
+        .in("action", ["signup_approved", "signup_approval_denied", "signup_auto_approve"])
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) {
+        console.error("history read failed", error.code, error.message);
+        throw new HttpError(503, "อ่านประวัติการอนุมัติไม่สำเร็จ");
+      }
+      const rows = data ?? [];
+      const actors = [...new Set(rows.map((r) => r.actor_id).filter(Boolean))] as string[];
+      const names = new Map<string, string>();
+      if (actors.length) {
+        const { data: profiles } = await admin.from("profiles").select("user_id,nickname").in("user_id", actors);
+        for (const p of profiles ?? []) names.set(p.user_id, p.nickname ?? "");
+      }
+      return rows.map((r) => {
+        const details = (r.details ?? {}) as Record<string, unknown>;
+        return {
+          id: r.id,
+          action: r.action,
+          email: typeof details.email === "string" ? details.email : null,
+          note: typeof details.note === "string" && details.note ? details.note : null,
+          via: typeof details.via === "string" ? details.via : null,
+          autoApprove: typeof details.autoApprove === "boolean" ? details.autoApprove : null,
+          approvedBy: typeof details.approvedBy === "string" ? details.approvedBy : null,
+          actor: r.actor_id ? (names.get(r.actor_id) ?? null) : null,
+          createdAt: iso(r.created_at),
+        };
+      });
+    }
+
     if (req.method === "GET") {
+      // NOTE: this file's module constant `URL` shadows the global URL class — use globalThis.
+      const url = new globalThis.URL(req.url);
+      if (url.searchParams.get("view") === "history") {
+        const raw = Number(url.searchParams.get("limit") ?? 200);
+        const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), 500) : 200;
+        return responseJson(req, { items: await historyItems(limit) }, 200);
+      }
       const items = await pendingItems();
       return responseJson(req, { items, autoApprove: await autoApproveFlag() }, 200);
     }

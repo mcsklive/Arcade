@@ -10,6 +10,8 @@
   const cfg = window.ARCADE_CONFIG;
   const panel = document.getElementById('staffPlayersPanel');
   const nav = document.getElementById('staffNav');
+  const historyNav = document.getElementById('staffHistoryNav');
+  const historyPanel = document.getElementById('staffHistoryPanel');
   if (!cfg?.supabaseUrl || !panel || !nav) return;
 
   const STORE = 'christmasArcadeAuth.v1';
@@ -39,6 +41,7 @@
 
   function showNav(show) {
     nav.hidden = !show;
+    if (!show) showHistoryNav(false);
     if (!show && document.querySelector('.nav-btn.active') === nav) {
       document.querySelector('.nav-btn[data-page="home"]')?.click();
     }
@@ -368,6 +371,7 @@
         ? `อนุมัติ ${item.email} แล้ว · เข้าสู่ระบบได้ทันที${payload?.alsoApproved ? ` · อนุมัติเพิ่มอีก ${payload.alsoApproved} บัญชี` : ''}`
         : `บันทึกการไม่อนุมัติ ${item.email} แล้ว`, 'ok');
       await loadApprovals();
+      if (!historyNav?.hidden) await loadHistory();
     } catch (error) {
       toast(String(error.message || 'ดำเนินการไม่สำเร็จ'), 'error');
       button.disabled = false;
@@ -395,6 +399,124 @@
   }
 
   nav.addEventListener('click', () => { load(); loadApprovals(); });
+
+  /* ---- approval history -------------------------------------------------------------------
+     Every approve / deny / auto-approve flip, newest first, with who did it. Read-only. */
+  const HIST_KIND = {
+    signup_approved: { kind: 'approve', label: 'อนุมัติ' },
+    signup_approval_denied: { kind: 'deny', label: 'ไม่อนุมัติ' },
+    signup_auto_approve: { kind: 'policy', label: 'สวิตช์อัตโนมัติ' },
+  };
+  let histFilter = 'all';
+  let histRows = [];
+
+  function showHistoryNav(show) {
+    if (!historyNav) return;
+    historyNav.hidden = !show;
+    if (!show && document.querySelector('.nav-btn.active') === historyNav) {
+      document.querySelector('.nav-btn[data-page="home"]')?.click();
+    }
+  }
+
+  function histWhen(value) {
+    if (!value) return '—';
+    return new Date(value).toLocaleString('th-TH', {
+      dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok',
+    });
+  }
+
+  function histRow(item) {
+    const meta = HIST_KIND[item.action] || { kind: 'policy', label: item.action };
+    const li = el('li', 'hist-row');
+    const main = el('div', 'hist-main');
+    if (item.action === 'signup_auto_approve') {
+      main.append(
+        el('div', 'hist-mail', item.autoApprove ? 'เปิดอนุมัติบัญชีใหม่อัตโนมัติ' : 'ปิดอนุมัติบัญชีใหม่อัตโนมัติ'),
+        el('div', 'hist-meta', `${histWhen(item.createdAt)}${item.actor ? ` · โดย ${item.actor}` : ''}`),
+      );
+    } else {
+      main.append(
+        el('div', 'hist-mail', item.email || 'ไม่ทราบอีเมล'),
+        el('div', 'hist-meta', [
+          histWhen(item.createdAt),
+          item.actor ? `โดย ${item.actor}` : (item.approvedBy ? `โดย ${item.approvedBy}` : null),
+          item.via === 'auto_approve_queue' ? 'ผ่านคิวอัตโนมัติ' : null,
+          item.note ? `หมายเหตุ: ${item.note}` : null,
+        ].filter(Boolean).join(' · ')),
+      );
+    }
+    const tag = el('span', 'hist-tag', meta.label);
+    tag.dataset.kind = meta.kind;
+    li.append(main, tag);
+    return li;
+  }
+
+  function paintHistory() {
+    if (!historyPanel) return;
+    historyPanel.replaceChildren(el('h3', '', 'บันทึกการอนุมัติ'));
+
+    const counts = histRows.reduce((acc, r) => {
+      const k = (HIST_KIND[r.action] || {}).kind || 'policy';
+      acc[k] = (acc[k] || 0) + 1;
+      return acc;
+    }, {});
+    historyPanel.append(el('p', 'sub', histRows.length
+      ? `${histRows.length} รายการ · อนุมัติ ${counts.approve || 0} · ไม่อนุมัติ ${counts.deny || 0} · เปลี่ยนสวิตช์ ${counts.policy || 0}`
+      : 'ยังไม่มีประวัติ — เมื่อมีการอนุมัติหรือปฏิเสธบัญชี รายการจะมาแสดงที่นี่'));
+
+    const bar = el('div', 'hist-filters');
+    for (const [key, label] of [['all', 'ทั้งหมด'], ['approve', 'อนุมัติ'], ['deny', 'ไม่อนุมัติ'], ['policy', 'สวิตช์อัตโนมัติ']]) {
+      const btn = el('button', '', `${label}${key === 'all' ? ` (${histRows.length})` : ` (${counts[key] || 0})`}`);
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(histFilter === key));
+      btn.addEventListener('click', () => { histFilter = key; paintHistory(); });
+      bar.append(btn);
+    }
+    historyPanel.append(bar);
+
+    const shown = histRows.filter((r) => histFilter === 'all' || ((HIST_KIND[r.action] || {}).kind || 'policy') === histFilter);
+    if (!shown.length) {
+      historyPanel.append(el('p', 'staff-foot', 'ไม่มีรายการในหมวดนี้'));
+      return;
+    }
+    const ul = el('ul', 'hist-list');
+    for (const item of shown) ul.append(histRow(item));
+    historyPanel.append(ul, el('p', 'staff-foot', 'ประวัตินี้แก้ไขหรือลบจากหน้าเว็บไม่ได้ · เก็บใน admin_audit_logs'));
+  }
+
+  async function loadHistory() {
+    if (!historyPanel) return;
+    const current = session();
+    if (!current) {
+      showHistoryNav(false);
+      historyPanel.replaceChildren(el('h3', '', 'บันทึกการอนุมัติ'), el('p', 'sub', 'เข้าสู่ระบบด้วยบัญชีผู้ดูแลเพื่อดูประวัติ'));
+      return;
+    }
+    historyPanel.replaceChildren(el('h3', '', 'บันทึกการอนุมัติ'), el('p', 'sub', 'กำลังโหลดประวัติ…'));
+    try {
+      const response = await fetch(`${APPROVALS}?view=history&limit=200`, {
+        method: 'GET', credentials: 'omit', cache: 'no-store',
+        headers: { apikey: cfg.publishableKey, Authorization: `Bearer ${current.access_token}`, Accept: 'application/json' },
+      });
+      const payload = await response.json().catch(() => null);
+      if (response.status === 401 || response.status === 403) {
+        showHistoryNav(false);
+        historyPanel.replaceChildren(el('h3', '', 'บันทึกการอนุมัติ'), el('p', 'sub', payload?.error || 'บัญชีนี้ไม่มีสิทธิ์ผู้ดูแล'));
+        return;
+      }
+      if (!response.ok) {
+        historyPanel.replaceChildren(el('h3', '', 'บันทึกการอนุมัติ'), message(payload?.error || `โหลดประวัติไม่สำเร็จ (HTTP ${response.status})`, 'error'));
+        return;
+      }
+      histRows = Array.isArray(payload?.items) ? payload.items : [];
+      showHistoryNav(true);
+      paintHistory();
+    } catch {
+      historyPanel.replaceChildren(el('h3', '', 'บันทึกการอนุมัติ'), message('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error'));
+    }
+  }
+
+  historyNav?.addEventListener('click', () => loadHistory());
   // Paint the entry on load only after the server confirms the role, so a player never sees it.
   load();
   // arcade-auth.js has no auth event, so watch the <html data-auth> flag it flips on sign-in /

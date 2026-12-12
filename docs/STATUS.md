@@ -875,3 +875,29 @@ no token `401`, malformed uuid `400`, unknown uuid `404`.
 
 **Note for the next migration:** `auth.users` is only reachable for DDL/DML through the connector or
 service role — that is why the QA admin needed a temporary `profiles` row with `role='admin'`.
+
+### Approval history page (2026-12-12)
+
+New **ประวัติการอนุมัติ** page (`#page-staffhistory`, nav entry `staffHistoryNav`, admin-only like
+ผู้ดูแล) lists every `signup_approved` / `signup_approval_denied` / `signup_auto_approve` row from
+`admin_audit_logs`, newest first, with the actor's nickname, a Bangkok timestamp, the deny note and
+the `via: "auto_approve_queue"` marker. Filter chips (ทั้งหมด / อนุมัติ / ไม่อนุมัติ / สวิตช์อัตโนมัติ)
+plus per-kind counts. Read-only — the page cannot edit or delete the trail.
+
+- Server: `GET …/arcade-admin-approvals?view=history&limit=200` (limit clamped 1–500), same admin
+  gate as the rest of the function (`sql` reads via service role, so RLS is not the only guard).
+  Function now at **v3**.
+- Router note: `arcade.html` / `index.html` keep a hardcoded page list for `go(name)`; a page with no
+  entry there never becomes visible even when its nav button exists. `staffhistory` was added to both.
+- Icon `clipboard` does not exist in `arcade-icons.js` (it silently renders nothing); the nav uses
+  `receipt`.
+
+**Live proof (2026-12-12, temporary QA admin, all cleaned up afterwards):** signed up a throwaway
+account → could not log in (`email_not_confirmed`) → admin list showed it → `deny` then `approve` →
+account logged in immediately → history returned all three rows in order with the actor nickname and
+the deny note. `401` without a token, limit clamping verified.
+
+**Bug fixed on the way:** the function's module constant `const URL = Deno.env.get("SUPABASE_URL")`
+shadows the global `URL` class, so `new URL(req.url)` threw `TypeError: URL is not a constructor`
+and *every* GET returned 500 after v2. Now `new globalThis.URL(req.url)`. Any future function that
+reads the query string must do the same.

@@ -1612,6 +1612,18 @@ body::after{
 #staffApprovalsPanel{margin-bottom:16px}
 .staff-auto{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;color:var(--ink-2)}
 .staff-auto input{width:16px;height:16px;flex:none}
+#staffHistoryPanel .hist-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#staffHistoryPanel .hist-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+#staffHistoryPanel .hist-main{min-width:0;flex:1 1 320px}
+#staffHistoryPanel .hist-mail{font-weight:600;word-break:break-all}
+#staffHistoryPanel .hist-meta{font-size:13px;color:var(--ink-3);margin-top:2px}
+#staffHistoryPanel .hist-tag{flex:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+#staffHistoryPanel .hist-tag[data-kind="approve"]{border-color:#1f7a4d;color:#1f7a4d}
+#staffHistoryPanel .hist-tag[data-kind="deny"]{border-color:#a8382f;color:#a8382f}
+#staffHistoryPanel .hist-tag[data-kind="policy"]{border-color:var(--line-strong, var(--line));color:var(--ink-2)}
+#staffHistoryPanel .hist-filters{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+#staffHistoryPanel .hist-filters button{font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);cursor:pointer}
+#staffHistoryPanel .hist-filters button[aria-pressed="true"]{background:var(--leaf,#1f7a4d);border-color:var(--leaf,#1f7a4d);color:#fff}
 </style>
 </head>
 <body>
@@ -1637,6 +1649,7 @@ body::after{
         <button class="nav-btn" data-page="profile"><span class="nav-ico" data-icon="user"></span>โปรไฟล์ของฉัน</button>
         <button class="nav-btn" data-page="extras"><span class="nav-ico" data-icon="snowflake"></span>คริสต์มาสพิเศษ</button>
         <button class="nav-btn" data-page="staff" id="staffNav" hidden><span class="nav-ico" data-icon="shield"></span>ผู้ดูแล</button>
+        <button class="nav-btn" data-page="staffhistory" id="staffHistoryNav" hidden><span class="nav-ico" data-icon="receipt"></span>ประวัติการอนุมัติ</button>
         <button class="nav-btn" data-page="cafestaff" id="cafeOwnerNav" hidden><span class="nav-ico" data-icon="cup"></span>คาเฟ่ของฉัน<span class="nav-count" hidden></span></button>
       </nav>
     </aside>
@@ -1779,6 +1792,15 @@ body::after{
         </div>
       </section>
 
+      <section class="page" id="page-staffhistory" aria-labelledby="staffhistory-title">
+        <h1 class="page-title" id="staffhistory-title">ประวัติการอนุมัติ</h1>
+        <p class="page-lead">ทุกครั้งที่ผู้ดูแลอนุมัติหรือปฏิเสธบัญชีใหม่ รวมถึงการเปลี่ยนสวิตช์อนุมัติอัตโนมัติ — ดูย้อนหลังได้ที่นี่</p>
+        <div class="panel" id="staffHistoryPanel" aria-live="polite">
+          <h3>บันทึกการอนุมัติ</h3>
+          <p class="sub">กำลังโหลดประวัติ…</p>
+        </div>
+      </section>
+
       <section class="page" id="page-cafestaff" aria-labelledby="cafeowner-title">
         <h1 class="page-title" id="cafeowner-title">คาเฟ่ของฉัน</h1>
         <p class="page-lead">ยืนยันออเดอร์ที่ผู้เล่นสั่ง และจัดการเมนูเครื่องดื่ม · สิทธิ์ของเจ้าของคาเฟ่และผู้ดูแลระบบ</p>
@@ -1847,7 +1869,7 @@ body::after{
   filters.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;filters.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===b));renderGames()});
   document.getElementById('gameSearch').addEventListener('input',renderGames);
   renderGames();
-  const pages=['home','games','missions','wallet','rewards','cafe','achievements','leaderboard','profile','staff','cafestaff','extras'];
+  const pages=['home','games','missions','wallet','rewards','cafe','achievements','leaderboard','profile','staff','staffhistory','cafestaff','extras'];
   function go(name){if(!pages.includes(name))return;if(name!=='extras')stopCamera();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));history.replaceState(null,'',`#${name}`);document.getElementById('main').focus({preventScroll:true});
     // Keep the active tab visible: on phones the nav is a horizontal strip, and the later tabs
     // sit off-screen, so a tap on them (or a jump from a game result) left the highlight out of sight.
