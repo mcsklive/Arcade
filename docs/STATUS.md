@@ -824,3 +824,13 @@ may never come. `arcade-cafe-notify-test` (new Edge Function, v2) answers both q
 Both paths require a café-manager account (role read from `profiles`, not the browser); without a
 token the function gateway returns 401. The owner panel shows one of three lines —
 เปิดอยู่ / ยังไม่มีผู้รับ / ยังไม่เปิด — plus a “ส่งอีเมลทดสอบ” button only when it can actually send.
+
+### Free delivery path (2026-12-12)
+
+Resend's sandbox sender only delivers to the account owner's own address, so a paid/verified domain
+was the only way to mail a second person. Added a free alternative: a ~120-line Google Apps Script
+(`tools/apps-script/cafe-mail-relay.gs`) that runs in the owner's Gmail and accepts a token-signed
+POST. `arcade-order-drink` and `arcade-cafe-notify-test` now try **relay → Resend**; both fail soft
+(the order is already committed). `keepReachable()` skips the Resend sandbox filtering whenever the
+relay is configured, so the real owner addresses are used. `GET arcade-cafe-notify-test` reports
+`channel: "gmail" | "resend" | "none"`.

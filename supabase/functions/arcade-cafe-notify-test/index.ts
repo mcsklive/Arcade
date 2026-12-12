@@ -56,6 +56,39 @@ function keepReachable(addresses: string[]): string[] {
   return onlyOwner.length ? onlyOwner : stillAddresses;
 }
 
+/* ---- delivery: Gmail relay first, Resend as fallback --------------------------------
+   ARCADE_MAIL_RELAY_URL + ARCADE_MAIL_RELAY_TOKEN point at a tiny Google Apps Script web app
+   (tools/apps-script/cafe-mail-relay.gs) that sends from the owner's own Gmail. That path needs
+   no verified domain and no card, so it is preferred. Resend stays as the fallback for when a
+   domain is eventually verified. Every failure stays non-fatal: the caller already committed.
+   Outcomes: not_configured | no_recipient | sent | failed
+------------------------------------------------------------------------------ */
+function relayConfig(): { url: string; token: string } {
+  return {
+    url: (Deno.env.get("ARCADE_MAIL_RELAY_URL") ?? "").trim(),
+    token: (Deno.env.get("ARCADE_MAIL_RELAY_TOKEN") ?? "").trim(),
+  };
+}
+
+async function sendViaRelay(to: string[], subject: string, html: string): Promise<string> {
+  const { url, token } = relayConfig();
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, to, subject, html }),
+    });
+    // Apps Script always answers 200 with a JSON envelope, so read the body before trusting it.
+    const body = await response.json().catch(() => null);
+    if (response.ok && body?.ok === true) return "sent";
+    console.error("relay send refused", response.status, String(body?.error ?? "").slice(0, 200));
+    return "failed";
+  } catch (error) {
+    console.error("relay send threw", error);
+    return "failed";
+  }
+}
+
 const SITE = Deno.env.get("ARCADE_SITE_URL") ?? "https://arcade.sankroong-emchai-github.workers.dev/arcade";
 
 /* GET  -> { emailEnabled, recipients }  status only, nothing is sent (used by the owner page)
@@ -82,6 +115,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
+    const relay = relayConfig();
 
     const pinned = configuredEmails("ARCADE_OWNER_EMAILS");
     const override = configuredEmails("TEST_EMAIL_TO");
@@ -105,7 +139,11 @@ Deno.serve(async (req: Request) => {
       }
     }
     if (method === "GET") {
-      return json(req, { emailEnabled: Boolean(apiKey), recipients: recipients.length }, 200);
+      return json(req, {
+        emailEnabled: Boolean(relay.url) || Boolean(apiKey),
+        channel: relay.url ? "gmail" : (apiKey ? "resend" : "none"),
+        recipients: recipients.length,
+      }, 200);
     }
 
     // Only the send path is rate limited; the status read is free.
@@ -118,7 +156,7 @@ Deno.serve(async (req: Request) => {
     if (rlError) return json(req, { error: "ระบบยังไม่พร้อม ลองใหม่ภายหลัง" }, 503);
     if (allowed !== true) return json(req, { error: "ทดสอบบ่อยเกินไป รอสักครู่แล้วลองใหม่" }, 429);
 
-    if (!apiKey) return json(req, { ownerNotify: "not_configured", ok: false }, 200);
+    if (!relay.url && !apiKey) return json(req, { ownerNotify: "not_configured", ok: false }, 200);
     if (!recipients.length) return json(req, { ownerNotify: "no_recipient", ok: false }, 200);
 
     const from = Deno.env.get("CAFE_OWNER_FROM") ?? "Christmas Arcade <onboarding@resend.dev>";
@@ -129,6 +167,14 @@ Deno.serve(async (req: Request) => {
   <p style="margin:0 0 16px"><a href="${escapeHtml(SITE)}" style="background:#1f6f4d;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">เปิดหน้าจัดการคาเฟ่</a></p>
   <p style="margin:0;font-size:13px;color:#5a564f">ผู้ขอทดสอบ: ${escapeHtml(me.nickname ?? "ผู้ดูแล")} · ส่งถึงเจ้าของคาเฟ่และผู้ดูแลที่ยืนยันอีเมลแล้ว</p>
 </div>`;
+
+    if (relay.url) {
+      const relayed = await sendViaRelay(recipients, "ทดสอบการแจ้งเตือน · Christmas Arcade Café", html);
+      if (relayed === "sent") {
+        return json(req, { ownerNotify: "sent", ok: true, channel: "gmail", recipients: recipients.length }, 200);
+      }
+      if (!apiKey) return json(req, { ownerNotify: relayed, ok: false, channel: "gmail" }, 200);
+    }
 
     const response = await fetch(`${RESEND_ENDPOINT}/emails`, {
       method: "POST",

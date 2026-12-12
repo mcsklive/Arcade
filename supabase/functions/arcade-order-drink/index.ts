@@ -120,6 +120,39 @@ function errorResponse(req: Request, error: unknown): Response {
   return responseJson(req, { error: "ระบบขัดข้องชั่วคราว โปรดลองอีกครั้งภายหลัง" }, 500);
 }
 
+/* ---- delivery: Gmail relay first, Resend as fallback --------------------------------
+   ARCADE_MAIL_RELAY_URL + ARCADE_MAIL_RELAY_TOKEN point at a tiny Google Apps Script web app
+   (tools/apps-script/cafe-mail-relay.gs) that sends from the owner's own Gmail. That path needs
+   no verified domain and no card, so it is preferred. Resend stays as the fallback for when a
+   domain is eventually verified. Every failure stays non-fatal: the caller already committed.
+   Outcomes: not_configured | no_recipient | sent | failed
+------------------------------------------------------------------------------ */
+function relayConfig(): { url: string; token: string } {
+  return {
+    url: (Deno.env.get("ARCADE_MAIL_RELAY_URL") ?? "").trim(),
+    token: (Deno.env.get("ARCADE_MAIL_RELAY_TOKEN") ?? "").trim(),
+  };
+}
+
+async function sendViaRelay(to: string[], subject: string, html: string): Promise<string> {
+  const { url, token } = relayConfig();
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, to, subject, html }),
+    });
+    // Apps Script always answers 200 with a JSON envelope, so read the body before trusting it.
+    const body = await response.json().catch(() => null);
+    if (response.ok && body?.ok === true) return "sent";
+    console.error("relay send refused", response.status, String(body?.error ?? "").slice(0, 200));
+    return "failed";
+  } catch (error) {
+    console.error("relay send threw", error);
+    return "failed";
+  }
+}
+
 /* ---- owner notification ----------------------------------------------------------------
    The owner asked for an email whenever a new order lands. Email is best effort: the order is
    already in the database, so a mail failure must never surface as a failed order. The provider
@@ -144,13 +177,15 @@ function configuredEmails(name: string): string[] {
 }
 
 function keepReachable(addresses: string[]): string[] {
-  const unique = [...new Set(addresses.map((a) => a.toLowerCase()))];
-  const stillAddresses = [...new Set(addresses)];
+  const unique = [...new Set(addresses)];
   const hasVerifiedDomain = Deno.env.get("CAFE_OWNER_FROM_VERIFIED") === "true";
-  if (hasVerifiedDomain) return stillAddresses;
-  // Testing sender: every recipient except the Resend account owner will be refused with a 403.
-  const onlyOwner = stillAddresses.filter((a) => configuredEmails("RESEND_ACCOUNT_OWNER").includes(a.toLowerCase()));
-  return onlyOwner.length ? onlyOwner : stillAddresses;
+  if (hasVerifiedDomain) return unique;
+  // The Gmail relay can mail anyone, so the Resend sandbox restriction only applies without it.
+  if ((Deno.env.get("ARCADE_MAIL_RELAY_URL") ?? "").trim()) return unique;
+  const owners = configuredEmails("RESEND_ACCOUNT_OWNER").map((a) => a.toLowerCase());
+  if (!owners.length) return unique;
+  const reachable = unique.filter((a) => owners.includes(a.toLowerCase()));
+  return reachable.length ? reachable : unique;
 }
 
 async function cafeOwnerEmails(admin: SupabaseClient): Promise<{ to: string[]; missing: boolean }> {
@@ -188,7 +223,8 @@ async function notifyNewOrder(order: {
   const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
   const from = Deno.env.get("CAFE_OWNER_FROM") ?? "Christmas Arcade <onboarding@resend.dev>";
   const site = Deno.env.get("ARCADE_SITE_URL") ?? "https://arcade.sankroong-emchai-github.workers.dev/arcade#cafe";
-  if (!apiKey) return "not_configured";
+  const relay = relayConfig();
+  if (!relay.url && !apiKey) return "not_configured";
   const { to, missing } = await cafeOwnerEmails(admin);
   if (missing || !to.length) return "no_recipient";
   const subject = `ออเดอร์คาเฟ่ใหม่ · ${order.itemName ?? "เครื่องดื่ม"} · ${order.referenceCode}`;
@@ -200,6 +236,12 @@ async function notifyNewOrder(order: {
   <p style="margin:0 0 16px"><a href="${site}" style="background:#1f6f4d;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">เปิดหน้าจัดการคาเฟ่</a></p>
   <p style="margin:0;font-size:13px;color:#5a564f">กดยืนยันในหน้า “คาเฟ่ของฉัน” · ถ้าไม่อนุมัติ ระบบจะคืน CC ให้ผู้เล่นอัตโนมัติ</p>
 </div>`;
+  if (relay.url) {
+    const relayed = await sendViaRelay(to, subject, html);
+    if (relayed === "sent") return "sent";
+    if (!apiKey) return relayed;
+    // fall through to Resend only when the relay did not deliver
+  }
   try {
     const response = await fetch(`${RESEND_ENDPOINT}/emails`, {
       method: "POST",

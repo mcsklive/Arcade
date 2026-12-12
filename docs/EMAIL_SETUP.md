@@ -60,3 +60,11 @@
 
 1. ยืนยันโดเมนฟรีจาก Cloudflare (ซื้อโดเมนใหม่ ~300–400 บาท/ปี) แล้วชี้ nameserver มาที่ Cloudflare
 2. หรือเปลี่ยนผู้ให้บริการอีเมลเป็น SMTP ของ Gmail ที่มีอยู่ (ต้องใช้ App Password)
+
+## ทางเลือกฟรี: Gmail relay (แนะนำถ้าไม่ซื้อโดเมน)
+
+ใช้ Apps Script ในบัญชี Gmail ของคุณเป็นตัวส่ง — ฟรี ไม่ต้องยืนยันโดเมน ส่งถึงใครก็ได้ ~100 เมล/วัน
+รายละเอียดอยู่ใน `tools/apps-script/README.md` (ไฟล์ `.gs` พร้อมแปะ)
+
+ลำดับการส่งในโค้ด: **Gmail relay → Resend** ถ้า relay ยังไม่ได้ตั้งค่า ระบบใช้ Resend ตามเดิม
+secret ที่ต้องใส่: `ARCADE_MAIL_RELAY_URL`, `ARCADE_MAIL_RELAY_TOKEN`
