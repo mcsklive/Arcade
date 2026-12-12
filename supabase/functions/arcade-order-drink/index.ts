@@ -120,6 +120,76 @@ function errorResponse(req: Request, error: unknown): Response {
   return responseJson(req, { error: "ระบบขัดข้องชั่วคราว โปรดลองอีกครั้งภายหลัง" }, 500);
 }
 
+/* ---- owner notification ----------------------------------------------------------------
+   The owner asked for an email whenever a new order lands. Email is best effort: the order is
+   already in the database, so a mail failure must never surface as a failed order. The provider
+   key lives in Edge Function secrets (RESEND_API_KEY); when it is absent the function simply skips
+   sending and says so, so the in-app queue stays the source of truth.
+   Recipients are the owner accounts (a cafe_owner or admin) whose email is already confirmed.
+------------------------------------------------------------------------------ */
+const RESEND_ENDPOINT = "https://api.resend.com";
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] ?? ch));
+}
+
+async function cafeOwnerEmails(admin: SupabaseClient): Promise<{ to: string[]; missing: boolean }> {
+  const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+  if (error) {
+    console.error("owner email lookup failed", error.message);
+    return { to: [], missing: true };
+  }
+  const ids = (data?.users ?? [])
+    .filter((u) => Boolean(u.email) && Boolean(u.email_confirmed_at))
+    .map((u) => u.id);
+  if (!ids.length) return { to: [], missing: true };
+  const { data: profiles } = await admin.from("profiles")
+    .select("user_id,role,account_status").in("user_id", ids);
+  const allowed = new Set((profiles ?? [])
+    .filter((row) => row.account_status === "active" && ["admin", "cafe_owner"].includes(row.role))
+    .map((row) => row.user_id));
+  const to = (data?.users ?? [])
+    .filter((u) => allowed.has(u.id) && u.email)
+    .map((u) => String(u.email));
+  return { to: [...new Set(to)], missing: to.length === 0 };
+}
+
+async function notifyNewOrder(order: {
+  referenceCode: string; playerName: string; itemName: string | null; coinCost: number; count: number;
+}, admin: SupabaseClient): Promise<string> {
+  const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
+  const from = Deno.env.get("CAFE_OWNER_FROM") ?? "Christmas Arcade <onboarding@resend.dev>";
+  const site = Deno.env.get("ARCADE_SITE_URL") ?? "https://arcade.sankroong-emchai-github.workers.dev/arcade#cafe";
+  if (!apiKey) return "not_configured";
+  const { to, missing } = await cafeOwnerEmails(admin);
+  if (missing || !to.length) return "no_recipient";
+  const subject = `ออเดอร์คาเฟ่ใหม่ · ${order.itemName ?? "เครื่องดื่ม"} · ${order.referenceCode}`;
+  const html = `<div style="font-family:system-ui,'Noto Sans Thai',sans-serif;line-height:1.6;color:#1c2b24">
+  <h2 style="margin:0 0 8px">มีออเดอร์คาเฟ่รอยืนยัน ${order.count} รายการ</h2>
+  <p style="margin:0 0 4px"><strong>${escapeHtml(order.itemName ?? "เครื่องดื่ม")}</strong> · ${Number(order.coinCost).toLocaleString("th-TH")} CC</p>
+  <p style="margin:0 0 4px">ผู้สั่ง: ${escapeHtml(order.playerName)}</p>
+  <p style="margin:0 0 16px">รหัสออเดอร์: ${escapeHtml(order.referenceCode)}</p>
+  <p style="margin:0 0 16px"><a href="${site}" style="background:#1f6f4d;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">เปิดหน้าจัดการคาเฟ่</a></p>
+  <p style="margin:0;font-size:13px;color:#5a564f">กดยืนยันในหน้า “คาเฟ่ของฉัน” · ถ้าไม่อนุมัติ ระบบจะคืน CC ให้ผู้เล่นอัตโนมัติ</p>
+</div>`;
+  try {
+    const response = await fetch(`${RESEND_ENDPOINT}/emails`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to, subject, html }),
+    });
+    if (!response.ok) {
+      const text = await response.text();
+      console.error("resend send failed", response.status, text.slice(0, 300));
+      return "failed";
+    }
+    return "sent";
+  } catch (error) {
+    console.error("resend send threw", error);
+    return "failed";
+  }
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return preflight(req);
@@ -171,10 +241,31 @@ Deno.serve(async (req: Request) => {
       throw new HttpError(409, "สั่งเครื่องดื่มไม่สำเร็จ กรุณาลองใหม่");
     }
     const payload = (data ?? {}) as Record<string, unknown>;
+
+    // Tell the café owner a new order is waiting. Best effort: the order and its debit are already
+    // committed, so a mail problem is logged, never turned into an error for the player.
+    let ownerNotify = "skipped";
+    try {
+      const { data: playerProfile } = await admin.from("profiles").select("nickname").eq("user_id", user.id).maybeSingle();
+      const { data: pendingRows } = await admin.from("reward_redemptions")
+        .select("id", { count: "exact", head: true }).eq("kind", "cafe").eq("status", "pending");
+      ownerNotify = await notifyNewOrder({
+        referenceCode: String(payload.reference_code ?? ""),
+        playerName: String(playerProfile?.nickname ?? "ผู้เล่น"),
+        itemName: payload.item_name ? String(payload.item_name) : null,
+        coinCost: Number(payload.coin_cost ?? 0),
+        count: Number(pendingRows?.length ?? 0) || 1,
+      }, admin);
+    } catch (notifyError) {
+      console.error("owner notification skipped", notifyError);
+      ownerNotify = "failed";
+    }
+
     return responseJson(req, {
+      ownerNotify,
       orderId: payload.order_id,
       referenceCode: payload.reference_code,
-      status: payload.status ?? "approved",
+      status: payload.status ?? "pending",
       coinCost: payload.coin_cost,
       balance: payload.balance,
       itemName: payload.item_name ?? null,

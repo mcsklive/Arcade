@@ -14,7 +14,7 @@
 
   const STORE = 'christmasArcadeAuth.v1';
   const ENDPOINT = `${cfg.supabaseUrl}/functions/v1/arcade-admin-players`;
-  const ROLE_LABEL = { player: 'ผู้เล่น', admin: 'ผู้ดูแล' };
+  const ROLE_LABEL = { player: 'ผู้เล่น', cafe_owner: 'เจ้าของคาเฟ่', admin: 'ผู้ดูแลระบบ' };
   const STATUS_LABEL = { active: 'ใช้งานได้', suspended: 'ระงับการใช้งาน' };
   let loading = false;
   let busy = false;
@@ -81,7 +81,7 @@
     const roleSelect = el('select', 'staff-select');
     roleSelect.id = roleId;
     roleGroup.firstChild.setAttribute('for', roleId);
-    for (const value of ['player', 'admin']) {
+    for (const value of ['player', 'cafe_owner', 'admin']) {
       const option = el('option', '', ROLE_LABEL[value]);
       option.value = value;
       option.selected = item.role === value;

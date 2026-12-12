@@ -768,3 +768,46 @@ Roles are now assignable from the site instead of the dashboard.
    layer outright, so pressing the switch could never show anything. Flakes are always built (42);
    reduced-motion visitors still start with snow **off**, and if they switch it on it falls slowly
    (34s, `!important` beats the global reduced-motion duration clamp) at 32% opacity.
+
+## Phase 12 — café owner role (2026-12-11)
+
+Owner request: a `cafe_owner` role that manages the drink menu and confirms player orders, with the
+owner told about every new order.
+
+**Roles are now `player` | `cafe_owner` | `admin`** (`profiles_role_check` widened;
+`arcade_admin_set_player_access` accepts the third value). `arcade_is_cafe_manager(uid)` = active
+profile with role in (`admin`,`cafe_owner`) and drives the new RLS policies on
+`arcade_menu_items` (write) and `reward_redemptions` (read every café order).
+
+**Order flow changed to "debit now, owner confirms"** (owner's choice):
+- `arcade_order_drink` inserts the order as **`pending`** and still debits the price + pays the
+  barista tip / first-cup bonus / stamp exactly as before; `resolved_at` stays null.
+- `arcade_cafe_status` counts only confirmed cups (`approved`/`collected`) and returns
+  `pending_orders`, so the streak/stamp card no longer counts a drink before the owner accepts.
+- `arcade_cafe_resolve_order(actor, order, 'confirm'|'reject')`: confirm → `approved`;
+  reject → `rejected` **plus a full refund row** (`refund`, idempotency `cafe-refund:<id>`). Both
+  write `admin_audit_logs` (`cafe_order_confirm` / `cafe_order_reject`).
+- `arcade_cafe_save_item(actor, item)` creates/updates a menu item (name, description, price 0–999
+  CC, category, icon, sort order, enabled, secret flag) and audits before/after.
+
+**Surface:** `arcade-cafe-owner` Edge Function (v2, JWT on) — `GET` = role + pending count + orders +
+menu, `POST` = `{action:'order',orderId,decision}` or `{action:'item',item}`. 401 unauthenticated,
+403 for players. `arcade-admin-players` v2 accepts the third role.
+
+**Email notification:** `arcade-order-drink` v5 calls `notifyNewOrder()` after a committed order
+(best effort — a mail failure never fails the order). Recipients are the active `cafe_owner`/`admin`
+accounts with a **confirmed** email, resolved server-side. Needs Edge Function secrets
+`RESEND_API_KEY` (and optionally `CAFE_OWNER_FROM`, `ARCADE_SITE_URL`); without the key it returns
+`ownerNotify: "not_configured"` and the in-app queue remains the source of truth.
+
+**UI:** new rail entry `คาเฟ่ของฉัน` (`#cafeOwnerNav`, hidden until the server confirms the role, with
+a pending count) and `#page-cafestaff`: pending orders with ยืนยันออเดอร์ / ไม่อนุมัติ + คืน CC, a
+"จัดการล่าสุด" list, and a menu editor (add, edit, open/close sale). The admin page's role select now
+offers ผู้เล่น / เจ้าของคาเฟ่ / ผู้ดูแลระบบ.
+
+**Verified:** SQL — create + edit item as admin *and* as cafe_owner, short name rejected, player
+rejected, place order → `pending`, confirm → `approved`, reject → `rejected` + 18 CC refunded and
+audited, second decision on the same order rejected (`order already resolved`). Browser — 1440 dark,
+1440 light, 390 dark: nav hidden when signed out, confirm + toggle + add flows POST the expected
+bodies, toasts correct, min font 14px, no overflow, no page errors. `arcade-cafe-owner` and
+`arcade-order-drink` return 401 without a token.

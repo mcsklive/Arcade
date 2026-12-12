@@ -823,7 +823,7 @@
   // The confirm dialog is shared by the reward shop and the café; each flow sets its own wording.
   const CONFIRM_COPY = {
     reward: { body: 'เมื่อยืนยัน ระบบจะตัด CC ทันทีและใส่รางวัลเข้ากระเป๋าของคุณ · แลกรางวัลเดิมได้ครั้งเดียว · CC ไม่มีมูลค่าเป็นเงินจริง' },
-    cafe: { body: 'เมื่อยืนยัน ระบบจะตัด CC ทันทีและบันทึกออเดอร์พร้อมรหัสอ้างอิง · สั่งเมนูเดิมซ้ำได้ไม่จำกัด · CC ไม่มีมูลค่าเป็นเงินจริง' },
+    cafe: { body: 'เมื่อยืนยัน ระบบจะตัด CC ทันทีและส่งออเดอร์ให้เจ้าของร้านยืนยัน · ถ้าไม่ได้รับอนุมัติ ระบบคืน CC ให้เต็มจำนวน · สั่งเมนูเดิมซ้ำได้ไม่จำกัด · CC ไม่มีมูลค่าเป็นเงินจริง' },
   };
 
   function askRedeem(reward, balance) {
@@ -1116,6 +1116,10 @@
       } else {
         const head = make('div', 'cafe-head');
         head.append(make('p', 'cafe-balance', typeof balance === 'number' ? `คงเหลือ ${nfTH.format(balance)} CC` : 'ยังอ่านยอดคงเหลือไม่ได้'));
+        const waiting = Number(status?.pendingOrders || 0);
+        if (waiting > 0) {
+          head.append(make('p', 'cafe-waiting', `มี ${nfTH.format(waiting)} ออเดอร์รอเจ้าของร้านยืนยัน · ตัด CC แล้ว จะเริ่มนับแก้วเมื่อยืนยัน`));
+        }
         const list = make('ul', 'list cafe-list');
         list.style.cssText = 'list-style:none;padding:0';
         for (const item of items) {
@@ -1175,7 +1179,10 @@
               const li = make('li', 'list-row');
               const copy = make('div', 'list-copy');
               copy.append(make('strong', '', nameById.get(row.menu_item_id) || 'เครื่องดื่ม'),
-                rr(`${row.status === 'cancelled' ? 'ยกเลิกแล้ว ไม่ได้ตัด CC' : `ตัด ${nfTH.format(Math.abs(Number(row.coin_cost || 0)))} CC`} · รหัส ${row.reference_code} · ${bangkokDate(row.requested_at)}`));
+                rr(`${row.status === 'cancelled' ? 'ยกเลิกแล้ว ไม่ได้ตัด CC'
+                  : row.status === 'pending' ? `ตัด ${nfTH.format(Math.abs(Number(row.coin_cost || 0)))} CC · รอเจ้าของร้านยืนยัน`
+                  : row.status === 'rejected' ? 'ไม่อนุมัติ · คืน CC แล้ว'
+                  : `ตัด ${nfTH.format(Math.abs(Number(row.coin_cost || 0)))} CC`} · รหัส ${row.reference_code} · ${bangkokDate(row.requested_at)}`));
               li.append(copy, statusBadge(REDEMPTION_LABELS[row.status] || row.status));
               ol.append(li);
             }
@@ -1256,7 +1263,9 @@
       if (Number(payload?.tipCc) > 0) extras.push(`ทิปคืน +${nfTH.format(payload.tipCc)} CC`);
       if (payload?.stampFull) extras.push('ครบ 10 แก้ว · แก้วนี้ฟรี');
       const done = [
-        `สั่งสำเร็จ · ${payload?.itemName || item.name_th}`,
+        payload?.status === 'pending'
+          ? `ส่งออเดอร์แล้ว · ${payload?.itemName || item.name_th} · รอเจ้าของร้านยืนยัน`
+          : `สั่งสำเร็จ · ${payload?.itemName || item.name_th}`,
         Number.isFinite(after) ? `คงเหลือ ${nfTH.format(after)} CC` : '',
         ...extras,
         payload?.referenceCode ? `รหัส ${payload.referenceCode}` : '',

@@ -1554,6 +1554,50 @@ body::after{
   .staff-field{flex:1 1 140px}
   .staff-apply{flex:1 0 100%}
 }
+/* --- café owner desk (เจ้าของคาเฟ่) ------------------------------------------------------- */
+.cafe-orders{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.cafe-order{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  border:1px solid var(--line-2);border-radius:var(--r-ctl);padding:12px 14px;background:var(--raised)}
+.cafe-order-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cafe-order-copy strong{font-size:15px;color:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cafe-order-copy small{font-size:14px;color:var(--ink-2)}
+.cafe-order-state{font-size:14px;border:1px solid var(--line-2);border-radius:999px;padding:2px 10px;color:var(--ink-2)}
+.cafe-order-state.is-pending{color:var(--accent);border-color:var(--accent)}
+.cafe-order-state.is-off{color:#e8857f;border-color:#e8857f66}
+.cafe-order-state.is-secret{color:#8f9fd9;border-color:#8f9fd966}
+.cafe-order-actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.cafe-order-actions .btn{font-size:14px;padding:7px 14px}
+.cafe-order-when{font-size:14px;color:var(--ink-2)}
+.cafe-orders-history{margin:18px 0 0;font-size:15px;color:var(--ink)}
+.cafe-orders.is-history .cafe-order{opacity:.85}
+.cafe-add{margin:4px 0 12px;font-size:14px;padding:7px 16px}
+.cafe-menu-admin{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cafe-menu-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;
+  border:1px solid var(--line-2);border-radius:var(--r-ctl);padding:10px 14px;background:var(--raised)}
+.cafe-menu-art{display:grid;place-items:center;width:40px;height:40px;flex:0 0 auto;border-radius:50%;
+  border:2px solid var(--line-2);color:var(--ink)}
+.cafe-menu-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 200px}
+.cafe-menu-copy strong{font-size:15px;color:var(--ink);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cafe-menu-copy small{font-size:14px;color:var(--ink-2)}
+.cafe-menu-actions{display:flex;gap:8px;margin-left:auto}
+.cafe-menu-actions .btn{font-size:14px;padding:6px 14px}
+.cafe-editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+  border:1px dashed var(--line-2);border-radius:var(--r-ctl);padding:14px;margin:10px 0}
+.cafe-field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink-2)}
+.cafe-editor .staff-select{width:100%}
+.cafe-checks{display:flex;gap:16px;align-items:center;font-size:14px;color:var(--ink-2)}
+.cafe-check{display:flex;align-items:center;gap:8px}
+.cafe-check input{width:16px;height:16px}
+.cafe-editor-actions{display:flex;gap:8px;align-items:center;grid-column:1/-1}
+.cafe-editor-actions .btn{font-size:14px;padding:7px 16px}
+#cafeOwnerToast{margin-top:14px}
+[data-theme="light"] .cafe-order,[data-theme="light"] .cafe-menu-row{background:#fff;box-shadow:0 4px 14px rgba(40,32,22,.06)}
+@media(max-width:900px){.cafe-editor{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){
+  .cafe-editor{grid-template-columns:1fr}
+  .cafe-order-actions,.cafe-menu-actions{width:100%;margin-left:0}
+  .cafe-order-actions .btn,.cafe-menu-actions .btn{flex:1 1 auto}
+}
 </style>
 </head>
 <body>
@@ -1579,6 +1623,7 @@ body::after{
         <button class="nav-btn" data-page="profile"><span class="nav-ico" data-icon="user"></span>โปรไฟล์ของฉัน</button>
         <button class="nav-btn" data-page="extras"><span class="nav-ico" data-icon="snowflake"></span>คริสต์มาสพิเศษ</button>
         <button class="nav-btn" data-page="staff" id="staffNav" hidden><span class="nav-ico" data-icon="shield"></span>ผู้ดูแล</button>
+        <button class="nav-btn" data-page="cafestaff" id="cafeOwnerNav" hidden><span class="nav-ico" data-icon="cup"></span>คาเฟ่ของฉัน<span class="nav-count" hidden></span></button>
       </nav>
     </aside>
 <script>
@@ -1716,6 +1761,19 @@ body::after{
         </div>
       </section>
 
+      <section class="page" id="page-cafestaff" aria-labelledby="cafeowner-title">
+        <h1 class="page-title" id="cafeowner-title">คาเฟ่ของฉัน</h1>
+        <p class="page-lead">ยืนยันออเดอร์ที่ผู้เล่นสั่ง และจัดการเมนูเครื่องดื่ม · สิทธิ์ของเจ้าของคาเฟ่และผู้ดูแลระบบ</p>
+        <div class="panel" id="cafeOwnerOrdersPanel" aria-live="polite">
+          <h3>ออเดอร์รอยืนยัน</h3>
+          <p class="sub">กำลังตรวจสอบสิทธิ์…</p>
+        </div>
+        <div class="panel" id="cafeOwnerMenuPanel" style="margin-top:14px">
+          <h3>จัดการเมนู</h3>
+          <p class="sub">เพิ่มหรือแก้ไขรายการเครื่องดื่มที่ขายในคาเฟ่</p>
+        </div>
+      </section>
+
       <footer class="footer"><span>Christmas Office Arcade 2026</span></footer>
     </main>
   </div>
@@ -1771,7 +1829,7 @@ body::after{
   filters.addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;filters.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===b));renderGames()});
   document.getElementById('gameSearch').addEventListener('input',renderGames);
   renderGames();
-  const pages=['home','games','missions','wallet','rewards','cafe','achievements','leaderboard','profile','staff','extras'];
+  const pages=['home','games','missions','wallet','rewards','cafe','achievements','leaderboard','profile','staff','cafestaff','extras'];
   function go(name){if(!pages.includes(name))return;if(name!=='extras')stopCamera();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));history.replaceState(null,'',`#${name}`);document.getElementById('main').focus({preventScroll:true});
     // Keep the active tab visible: on phones the nav is a horizontal strip, and the later tabs
     // sit off-screen, so a tap on them (or a jump from a game result) left the highlight out of sight.
@@ -1824,5 +1882,6 @@ addEventListener('pointerdown', () => { delete document.documentElement.dataset.
 <script src="./arcade-play.js" defer></script>
 <script src="./arcade-delight.js" defer></script>
 <script src="./arcade-admin.js" defer></script>
+<script src="./arcade-cafe-owner.js" defer></script>
 </body>
 </html>

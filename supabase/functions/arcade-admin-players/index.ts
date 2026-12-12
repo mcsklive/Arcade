@@ -153,7 +153,7 @@ function errorResponse(req: Request, error: unknown): Response {
 
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ROLES = new Set(["player", "admin"]);
+const ROLES = new Set(["player", "cafe_owner", "admin"]);
 const STATUSES = new Set(["active", "suspended"]);
 
 /* Account access management (phase 11). Admins only, enforced twice: the JWT's profile must be

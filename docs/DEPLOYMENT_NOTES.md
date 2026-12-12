@@ -30,6 +30,7 @@
 | `arcade-refresh-progress` | คำนวณภารกิจ/ความสำเร็จของผู้เล่นคนนั้น |
 | `arcade-admin-rewards` | คิวอนุมัติ + ตัดสินใจ (admin เท่านั้น) |
 | `arcade-admin-players` | ตั้งบทบาท/สถานะบัญชีจากหน้า “ผู้ดูแล” (admin เท่านั้น, เขียน audit log) |
+| `arcade-cafe-owner` | คาเฟ่ของฉัน: ยืนยัน/ปฏิเสธออเดอร์ + จัดการเมนู (cafe_owner และ admin) |
 
 ## งานอัตโนมัติ (pg_cron, UTC)
 
