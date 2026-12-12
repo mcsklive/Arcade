@@ -14,11 +14,12 @@
 
   const STORE = 'christmasArcadeAuth.v1';
   const ENDPOINT = `${cfg.supabaseUrl}/functions/v1/arcade-admin-players`;
+  const APPROVALS = `${cfg.supabaseUrl}/functions/v1/arcade-admin-approvals`;
   const ROLE_LABEL = { player: 'ผู้เล่น', cafe_owner: 'เจ้าของคาเฟ่', admin: 'ผู้ดูแลระบบ' };
   const STATUS_LABEL = { active: 'ใช้งานได้', suspended: 'ระงับการใช้งาน' };
   let loading = false;
   let busy = false;
-  let state = { items: [], mine: null };
+  let state = { items: [], mine: null, pending: [], autoApprove: false };
 
   function session() {
     const live = window.arcadeAuth?.getSession?.();
@@ -274,7 +275,126 @@
     } finally { loading = false; }
   }
 
-  nav.addEventListener('click', () => load());
+  /* ---- pending signups -------------------------------------------------------------------
+     New accounts stay unverified until an admin approves them, so no confirmation email has to
+     be clicked. Every approve/deny is audited server-side by arcade-admin-approvals. */
+  const approvalPanel = document.getElementById('staffApprovalsPanel');
+
+  function approvalRow(item) {
+    const li = el('li', 'staff-row');
+    li.dataset.user = item.userId;
+    const copy = el('div', 'staff-who');
+    const when = item.createdAt
+      ? new Date(item.createdAt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Bangkok' })
+      : '—';
+    copy.append(
+      el('strong', '', item.email || item.nickname || 'บัญชีใหม่'),
+      el('small', '', `${item.nickname ? `ชื่อในเกม ${item.nickname} · ` : ''}สมัครเมื่อ ${when}`),
+    );
+    const actions = el('div', 'staff-actions');
+    const ok = el('button', 'btn btn-primary', 'อนุมัติ');
+    ok.type = 'button';
+    ok.addEventListener('click', () => decideSignup(item, 'approve', ok));
+    const no = el('button', 'btn btn-secondary', 'ไม่อนุมัติ');
+    no.type = 'button';
+    no.addEventListener('click', () => decideSignup(item, 'deny', no));
+    actions.append(ok, no);
+    li.append(copy, actions);
+    return li;
+  }
+
+  function paintApprovals() {
+    if (!approvalPanel) return;
+    approvalPanel.replaceChildren(el('h3', '', 'อนุมัติบัญชีใหม่'),
+      el('p', 'sub', state.pending.length
+        ? `${state.pending.length} บัญชีรออนุมัติ · อนุมัติแล้วผู้เล่นเข้าสู่ระบบได้ทันทีโดยไม่ต้องกดยืนยันในอีเมล`
+        : 'ไม่มีบัญชีรออนุมัติ · ผู้สมัครใหม่จะมาอยู่ที่นี่ให้กดอนุมัติ'));
+
+    if (state.pending.length) {
+      const ul = el('ul', 'staff-list');
+      for (const item of state.pending) ul.append(approvalRow(item));
+      approvalPanel.append(ul);
+    }
+
+    const toggle = el('label', 'cafe-check staff-auto');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = Boolean(state.autoApprove);
+    box.addEventListener('change', () => setAutoApprove(box.checked));
+    toggle.append(box, el('span', '', 'อนุมัติบัญชีใหม่อัตโนมัติทุกคน (ไม่ต้องกดทีละคน)'));
+    approvalPanel.append(toggle, el('p', 'staff-foot', 'ปิดไว้ = ปลอดภัยที่สุด ต้องมีผู้ดูแลกดอนุมัติทุกครั้ง · ทุกการอนุมัติ/ปฏิเสธถูกบันทึกในประวัติผู้ดูแล'));
+  }
+
+  async function loadApprovals() {
+    if (!approvalPanel) return;
+    const current = session();
+    if (!current) { approvalPanel.hidden = true; return; }
+    approvalPanel.hidden = false;
+    try {
+      const response = await fetch(APPROVALS, {
+        method: 'GET', credentials: 'omit', cache: 'no-store',
+        headers: { apikey: cfg.publishableKey, Authorization: `Bearer ${current.access_token}`, Accept: 'application/json' },
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        approvalPanel.replaceChildren(el('h3', '', 'อนุมัติบัญชีใหม่'), el('p', 'sub', payload?.error || 'โหลดรายการรออนุมัติไม่สำเร็จ'));
+        return;
+      }
+      state.pending = Array.isArray(payload?.items) ? payload.items : [];
+      state.autoApprove = payload?.autoApprove === true;
+      paintApprovals();
+    } catch {
+      approvalPanel.replaceChildren(el('h3', '', 'อนุมัติบัญชีใหม่'), el('p', 'sub', 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'));
+    }
+  }
+
+  async function decideSignup(item, decision, button) {
+    if (busy) return;
+    if (decision === 'deny' && !window.confirm(`ไม่อนุมัติบัญชี ${item.email} ?`)) return;
+    busy = true;
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = decision === 'approve' ? 'กำลังอนุมัติ…' : 'กำลังบันทึก…';
+    try {
+      const current = session();
+      const response = await fetch(APPROVALS, {
+        method: 'POST', credentials: 'omit', cache: 'no-store',
+        headers: { apikey: cfg.publishableKey, Authorization: `Bearer ${current?.access_token || ''}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: decision, userId: item.userId }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.error || `ดำเนินการไม่สำเร็จ (HTTP ${response.status})`);
+      toast(decision === 'approve'
+        ? `อนุมัติ ${item.email} แล้ว · เข้าสู่ระบบได้ทันที${payload?.alsoApproved ? ` · อนุมัติเพิ่มอีก ${payload.alsoApproved} บัญชี` : ''}`
+        : `บันทึกการไม่อนุมัติ ${item.email} แล้ว`, 'ok');
+      await loadApprovals();
+    } catch (error) {
+      toast(String(error.message || 'ดำเนินการไม่สำเร็จ'), 'error');
+      button.disabled = false;
+      button.textContent = label;
+    } finally { busy = false; }
+  }
+
+  async function setAutoApprove(next) {
+    try {
+      const current = session();
+      const response = await fetch(APPROVALS, {
+        method: 'POST', credentials: 'omit', cache: 'no-store',
+        headers: { apikey: cfg.publishableKey, Authorization: `Bearer ${current?.access_token || ''}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'policy', autoApprove: next }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.error || 'บันทึกการตั้งค่าไม่สำเร็จ');
+      state.autoApprove = payload?.autoApprove === true;
+      toast(state.autoApprove ? 'เปิดอนุมัติอัตโนมัติ · บัญชีใหม่ใช้งานได้ทันที' : 'ปิดอนุมัติอัตโนมัติ · ต้องกดอนุมัติเองทุกครั้ง', 'ok');
+      paintApprovals();
+    } catch (error) {
+      toast(String(error.message || 'บันทึกการตั้งค่าไม่สำเร็จ'), 'error');
+      paintApprovals();
+    }
+  }
+
+  nav.addEventListener('click', () => { load(); loadApprovals(); });
   // Paint the entry on load only after the server confirms the role, so a player never sees it.
   load();
   // arcade-auth.js has no auth event, so watch the <html data-auth> flag it flips on sign-in /

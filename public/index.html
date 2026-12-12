@@ -1608,6 +1608,10 @@ body::after{
 .cafe-editor-slot:empty{display:none}
 .cafe-editor-slot .cafe-editor{margin:4px 0 18px}
 .cafe-retry{margin-top:10px}
+
+#staffApprovalsPanel{margin-bottom:16px}
+.staff-auto{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;color:var(--ink-2)}
+.staff-auto input{width:16px;height:16px;flex:none}
 </style>
 </head>
 <body>
@@ -1765,6 +1769,10 @@ body::after{
       <section class="page" id="page-staff" aria-labelledby="staff-title">
         <h1 class="page-title" id="staff-title">จัดการบัญชีและสิทธิ์</h1>
         <p class="page-lead">กำหนดบทบาทและสถานะบัญชีของผู้เล่นแต่ละคน การเปลี่ยนทุกครั้งถูกบันทึกไว้ในระบบ</p>
+        <div class="panel" id="staffApprovalsPanel" hidden>
+          <h3>อนุมัติบัญชีใหม่</h3>
+          <p class="sub">กำลังโหลดรายการรออนุมัติ…</p>
+        </div>
         <div class="panel" id="staffPlayersPanel">
           <h3>รายชื่อบัญชี</h3>
           <p class="sub">กำลังตรวจสอบสิทธิ์…</p>

@@ -848,3 +848,30 @@ rendered. Now:
 - 5xx answers retry quietly three times (5 s apart) before asking, then fall back to the 20 s poll;
 - the menu editor lives in its own slot, so a failed save re-enables **เพิ่มเมนูใหม่** and clears
   the form instead of leaving the panel wedged.
+
+### Admin approval instead of email confirmation (2026-12-12)
+
+Request: **an admin approves a new account so the player never clicks a confirmation link.**
+
+`mailer_autoconfirm` stays **off** — with it on, anyone who types any address gets in. Instead the
+approval step moved to the ผู้ดูแล page:
+
+- **`arcade-admin-approvals`** (new Edge Function, `verify_jwt: true`) lists the accounts that exist
+  but have no `email_confirmed_at`, and on approve calls `auth.admin.updateUserById({ email_confirm: true })`
+  with the service role. That is exactly what clicking the emailed link did, so no mail is needed.
+  A non-admin JWT gets `403`; the gate re-reads `profiles.role`/`account_status` server-side.
+- **ผู้ดูแล page → “อนุมัติบัญชีใหม่”** (own panel above the player list, `#staffApprovalsPanel`):
+  each pending row shows the email, the in-game nickname and the Bangkok sign-up time, with
+  **อนุมัติ / ไม่อนุมัติ**. A checkbox turns on `auto_approve_signups` for people who would rather
+  not approve one by one; it defaults to **off** and is stored in `arcade_admin_settings`.
+- Every approve, deny and policy flip writes `admin_audit_logs` (`signup_approved`,
+  `signup_approval_denied`, `signup_auto_approve`).
+
+**Live proof (2026-12-12, real auth users, then cleaned up):** a fresh signup could not log in
+(`email_not_confirmed`); an admin `GET` listed it with nickname + time; `POST approve` returned
+`{approved:true}`; the same account then logged in successfully; the list came back without it.
+Also verified: `policy` on/off round-trips, a player JWT gets `403 เฉพาะผู้ดูแลระบบเท่านั้น`,
+no token `401`, malformed uuid `400`, unknown uuid `404`.
+
+**Note for the next migration:** `auth.users` is only reachable for DDL/DML through the connector or
+service role — that is why the QA admin needed a temporary `profiles` row with `role='admin'`.
