@@ -47,12 +47,14 @@
 | `RESEND_API_KEY` | ตั้งแล้ว (คีย์แบบส่งอีเมลเท่านั้น) |
 | ผู้ส่ง | `Christmas Arcade <onboarding@resend.dev>` (ซับโดเมนทดลองของ Resend) |
 | โดเมนที่ยืนยันแล้ว | ไม่มี — ส่งได้เฉพาะอีเมลเจ้าของบัญชี Resend |
-| ผู้รับที่ส่งถึงได้ | `sankroong.emchai+github@gmail.com` |
+| ผู้รับที่ส่งถึงได้ | `sankroong.emchai+github@gmail.com` เท่านั้น (คนเดียว) |
+| `ARCADE_OWNER_EMAILS` | ตั้งไว้ = เจ้าของคาเฟ่ + ผู้ดูแล (จะเริ่มส่งถึงทุกคนเมื่อมีโดเมน) |
+| `TEST_EMAIL_TO` | ใช้ชั่วคราว เพื่อให้ทดสอบจากหน้าเว็บได้ — **ลบออกเมื่อมีโดเมน** |
 
 เพราะยังไม่ยืนยันโดเมน ฟังก์ชันจะกรองผู้รับเหลือเฉพาะอีเมลเจ้าของบัญชี Resend
 (`ARCADE_OWNER_EMAILS` / `RESEND_ACCOUNT_OWNER`) เพื่อไม่ให้การส่งล้มด้วย 403
-เมื่อยืนยันโดเมนแล้ว: ตั้ง `CAFE_OWNER_FROM` เป็นอีเมลบนโดเมนนั้น และตั้ง
-`CAFE_OWNER_FROM_VERIFIED=true` (และควรลบ `TEST_EMAIL_TO` ออก) ระบบจะส่งถึงทุกคนใน `ARCADE_OWNER_EMAILS`
+เมื่อยืนยันโดเมนแล้ว: ตั้ง `CAFE_OWNER_FROM` เป็นอีเมลบนโดเมนนั้น, ตั้ง `CAFE_OWNER_FROM_VERIFIED=true`
+และ**ลบ `TEST_EMAIL_TO`** ระบบจะส่งถึงทุกคนใน `ARCADE_OWNER_EMAILS`
 
 ### ทางเลือกถ้าไม่อยากซื้อโดเมน
 
