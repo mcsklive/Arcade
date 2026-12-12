@@ -68,3 +68,14 @@
 
 ลำดับการส่งในโค้ด: **Gmail relay → Resend** ถ้า relay ยังไม่ได้ตั้งค่า ระบบใช้ Resend ตามเดิม
 secret ที่ต้องใส่: `ARCADE_MAIL_RELAY_URL`, `ARCADE_MAIL_RELAY_TOKEN`
+
+## สถานะล่าสุด (ใช้งานได้แล้ว)
+
+- Gmail relay ทำงานแล้ว: `{"ok":true,"ready":true,"sender":"sankroong.emchai@gmail.com"}`
+- ส่งทดสอบจริงผ่าน relay ไปยัง 2 ผู้รับ (เจ้าของคาเฟ่ + ผู้ดูแล) → `{"ok":true,"sent":2}`
+- `ARCADE_MAIL_RELAY_URL` และ `ARCADE_MAIL_RELAY_TOKEN` ตั้งเป็น secret แล้ว
+- ลบ `TEST_EMAIL_TO` ออกแล้ว เพื่อให้ส่งถึงทุกคนใน `ARCADE_OWNER_EMAILS`
+- Edge Functions: `arcade-order-drink` v11, `arcade-cafe-notify-test` v8 (relay → Resend)
+
+> หมายเหตุด้านเทคนิค: Apps Script ตอบ POST ด้วย 302 ไปที่ `script.googleusercontent.com`
+> ซึ่ง `fetch` ใน Deno ติดตามให้อัตโนมัติ ผลลัพธ์ JSON จึงยังอ่านได้ปกติ

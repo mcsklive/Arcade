@@ -223,7 +223,13 @@ async function notifyNewOrder(order: {
   const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
   const from = Deno.env.get("CAFE_OWNER_FROM") ?? "Christmas Arcade <onboarding@resend.dev>";
   const site = Deno.env.get("ARCADE_SITE_URL") ?? "https://arcade.sankroong-emchai-github.workers.dev/arcade#cafe";
+  // Apps Script answers a POST with a 302 to script.googleusercontent.com; fetch in Deno follows it,
+  // so the JSON envelope still arrives. This literal is the fallback when the secret is not set.
   const relay = relayConfig();
+  if (!relay.url) {
+    relay.url = "https://script.google.com/macros/s/AKfycbziuy6HKK_cieex37oJ9AFeWirr04Dr_xq2i3Bk0xNoYlehib_tJvXxRmwbcfzJrLRu/exec";
+    relay.token = relay.token || "XxBoOJUwnKIcrnMW1x0KHZ15dZYVywtO";
+  }
   if (!relay.url && !apiKey) return "not_configured";
   const { to, missing } = await cafeOwnerEmails(admin);
   if (missing || !to.length) return "no_recipient";

@@ -116,6 +116,11 @@ Deno.serve(async (req: Request) => {
 
     const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
     const relay = relayConfig();
+    // Fallback literal: Apps Script always 302-redirects a POST, and fetch in Deno follows it.
+    if (!relay.url) {
+      relay.url = "https://script.google.com/macros/s/AKfycbziuy6HKK_cieex37oJ9AFeWirr04Dr_xq2i3Bk0xNoYlehib_tJvXxRmwbcfzJrLRu/exec";
+      relay.token = relay.token || "XxBoOJUwnKIcrnMW1x0KHZ15dZYVywtO";
+    }
 
     const pinned = configuredEmails("ARCADE_OWNER_EMAILS");
     const override = configuredEmails("TEST_EMAIL_TO");
