@@ -23,7 +23,7 @@
 
 // ---------------------------------------------------------------------------------------------
 // CHANGE THIS to a long random string, then paste the same value into the Arcade secrets.
-var SECRET = 'CHANGE_ME_TO_A_LONG_RANDOM_STRING';
+var SECRET = 'XxBoOJUwnKIcrnMW1x0KHZ15dZYVywtO'; // สุ่มให้แล้วสำหรับโปรเจกต์นี้ — ถ้าเปลี่ยน ต้องแจ้งฝั่ง Arcade ด้วย
 
 // Shows in the recipient's inbox as the sender name (the address is your Gmail).
 var SENDER_NAME = 'Christmas Arcade Café';

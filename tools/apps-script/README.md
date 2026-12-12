@@ -7,7 +7,8 @@ Google Apps Script ในบัญชี Gmail ของคุณเป็นต
 
 1. เปิด https://script.google.com → **New project**
 2. ลบโค้ดตัวอย่าง แล้ววางไฟล์ `cafe-mail-relay.gs` ทั้งไฟล์
-3. แก้ `SECRET` ให้เป็นสตริงสุ่มยาว ๆ (เก็บไว้ ไม่บอกใคร) และแก้ `SENDER_NAME` ถ้าต้องการ
+3. `SECRET` **สุ่มให้แล้ว** อยู่ในไฟล์บรรทัดที่ 26 (`var SECRET = '...'`) — ไม่ต้องแก้อะไร
+   ถ้าอยากเปลี่ยนเองก็แก้บรรทัดนั้น แล้วแจ้งค่าใหม่ให้ฝั่ง Arcade ด้วย
 4. **Deploy → New deployment → Web app**
    - Execute as: **Me**
    - Who has access: **Anyone**
