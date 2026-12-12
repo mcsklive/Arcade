@@ -22,7 +22,8 @@
  */
 
 // ---------------------------------------------------------------------------------------------
-// CHANGE THIS to a long random string, then paste the same value into the Arcade secrets.
+// Shared secret — already generated for this project. Change it only if you want to, and then
+// tell the Arcade side so the ARCADE_MAIL_RELAY_TOKEN secret matches.
 var SECRET = 'XxBoOJUwnKIcrnMW1x0KHZ15dZYVywtO'; // สุ่มให้แล้วสำหรับโปรเจกต์นี้ — ถ้าเปลี่ยน ต้องแจ้งฝั่ง Arcade ด้วย
 
 // Shows in the recipient's inbox as the sender name (the address is your Gmail).
