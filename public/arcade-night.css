@@ -364,3 +364,57 @@
 }
 :root[data-theme="night"] .tree-pick:hover:not(:disabled){border-color:#9ec2ff;box-shadow:0 0 14px rgba(6,57,192,.45)}
 :root[data-theme="night"] .tree-count{color:var(--ink-2)}
+
+/* ==========================================================================
+   theme cross-fade (2026-12-13)
+   The skins are pure token swaps, so a change used to snap. arcade-theme.js adds
+   `.theme-fade` on <html> for ~460 ms when a visitor flips the switch, and the rules
+   below ease the colour-bearing properties for that window only. Nothing animates on
+   first paint (the class is not present then), and prefers-reduced-motion keeps the
+   instant switch (the global reduced-motion rule in arcade.html already caps it).
+   ========================================================================== */
+:root.theme-fade,
+:root.theme-fade body,
+:root.theme-fade .hero,
+:root.theme-fade .panel,
+:root.theme-fade .stat,
+:root.theme-fade .game-card,
+:root.theme-fade .game-art,
+:root.theme-fade .wallet-card,
+:root.theme-fade .profile-card,
+:root.theme-fade .sidebar,
+:root.theme-fade .topbar,
+:root.theme-fade .feature-bar,
+:root.theme-fade .nav-btn,
+:root.theme-fade .theme-toggle,
+:root.theme-fade .icon-btn,
+:root.theme-fade .btn,
+:root.theme-fade .tag,
+:root.theme-fade .filter-chip,
+:root.theme-fade .service-banner,
+:root.theme-fade .empty-state,
+:root.theme-fade .map-stage,
+:root.theme-fade .night-sky,
+:root.theme-fade .toast,
+:root.theme-fade .list-row,
+:root.theme-fade .cafe-item{
+  transition:
+    background-color 420ms cubic-bezier(.22,1,.36,1),
+    background-image 420ms cubic-bezier(.22,1,.36,1),
+    border-color 420ms cubic-bezier(.22,1,.36,1),
+    color 320ms cubic-bezier(.22,1,.36,1),
+    box-shadow 420ms cubic-bezier(.22,1,.36,1),
+    fill 320ms ease,
+    stroke 320ms ease,
+    opacity 320ms ease;
+}
+/* the two hero ornaments swap instead of jumping: the outgoing one fades out, the incoming one in */
+:root.theme-fade .night-sky,
+:root.theme-fade .hero-art .map-stage{
+  transition:opacity 260ms ease, background-color 420ms ease, box-shadow 420ms ease;
+}
+@media(prefers-reduced-motion:reduce){
+  :root.theme-fade *,
+  :root.theme-fade *::before,
+  :root.theme-fade *::after{transition-duration:.01ms !important}
+}

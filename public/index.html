@@ -7,6 +7,19 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230639c0'/%3E%3Cpath d='M16 6l2.6 6.2 6.7.5-5.1 4.4 1.6 6.5L16 20l-5.8 3.6 1.6-6.5-5.1-4.4 6.7-.5z' fill='%23eaf2ff'/%3E%3C/svg%3E">
 
 <title>Christmas Office Arcade 2026</title>
+<script>
+/* Pre-paint theme boot (runs before the stylesheets paint). light | night only — 'dark' retired.
+   Keeps a stale cached page from flashing the old dark palette while arcade-theme.js loads. */
+(() => {
+  try {
+    var t = localStorage.getItem('arcade-theme');
+    if (t === 'dark') { t = 'night'; localStorage.setItem('arcade-theme', 'night'); }
+    if (t !== 'light' && t !== 'night') t = 'night';
+    document.documentElement.dataset.theme = t;
+    document.documentElement.style.colorScheme = t === 'light' ? 'light' : 'dark';
+  } catch (e) { document.documentElement.dataset.theme = 'night'; }
+})();
+</script>
 <link rel="stylesheet" href="/arcade-theme.css">
 <link rel="stylesheet" href="/arcade-clay.css">
 <link rel="stylesheet" href="/arcade-night.css">
@@ -818,7 +831,7 @@ body::after{
 .theme-toggle .theme-toggle-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .theme-toggle svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 [data-theme="light"] .theme-toggle-ico .ico-moon{display:none}
-[data-theme="dark"] .theme-toggle-ico .ico-sun{display:none}
+[data-theme="night"] .theme-toggle-ico .ico-sun{display:none}
 @media(max-width:760px){.theme-toggle span:not(.theme-toggle-ico){display:none}}
 
 /* icons drawn with currentColor need a lighter stroke on paper */
@@ -967,7 +980,7 @@ body::after{
 :root[data-theme] .cafe-stamp{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:13.5px;font-weight:600;
   border:1px solid var(--line-2);color:var(--ink-2);background:transparent}
 :root[data-theme] .cafe-stamp.is-on{background:var(--accent);color:#fff;border-color:var(--accent)}
-:root[data-theme="dark"] .cafe-stamp.is-on{color:#12211a}
+:root[data-theme="night"] .cafe-stamp.is-on{color:#12211a}
 :root[data-theme] .cafe-stampcard small{font-size:14px;color:var(--ink-2)}
 :root[data-theme] .cafe-flag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:13.5px;font-weight:600;line-height:1.5;
   color:var(--accent);border:1px solid var(--line-2);vertical-align:2px;white-space:nowrap}
@@ -996,10 +1009,10 @@ body::after{
 }
 
 
-:root[data-theme="dark"] .filter-chip{background:rgba(255,255,255,.07);color:var(--ink);border-color:var(--line)}
-:root[data-theme="dark"] .filter-chip:hover{background:rgba(255,255,255,.14);color:var(--ink)}
-:root[data-theme="dark"] .filter-chip.active,
-:root[data-theme="dark"] .filter-chip.active:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:root[data-theme="night"] .filter-chip{background:rgba(255,255,255,.07);color:var(--ink);border-color:var(--line)}
+:root[data-theme="night"] .filter-chip:hover{background:rgba(255,255,255,.14);color:var(--ink)}
+:root[data-theme="night"] .filter-chip.active,
+:root[data-theme="night"] .filter-chip.active:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 
 
 
@@ -1779,13 +1792,69 @@ body.drawer-open .live-rail{display:none}
    floating bar is signed-in only, so the two never show at once */
 .theme-cta{
   display:inline-flex;align-items:center;gap:8px;
-  background:rgba(180,200,255,.08);color:var(--ink);border:1px solid rgba(180,200,255,.24);
+  background:var(--glass-2);color:var(--ink);border:1px solid var(--line-2);
   border-radius:13px;padding:9px 16px;font-weight:700;cursor:pointer;
+  transition:background-color var(--t,140ms) ease,border-color var(--t,140ms) ease,color var(--t,140ms) ease;
 }
-.theme-cta:hover{background:rgba(180,200,255,.16)}
+.theme-cta:hover{background:var(--raised);border-color:var(--accent)}
+:root[data-theme="night"] .theme-cta{background:rgba(180,200,255,.08);border-color:rgba(180,200,255,.24)}
+:root[data-theme="night"] .theme-cta:hover{background:rgba(180,200,255,.16)}
 .theme-cta-ico{display:inline-flex;width:16px;height:16px}
 .theme-cta-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 :root[data-auth="in"] .theme-cta{display:none}
+/* ==========================================================================
+   theme cross-fade (2026-12-13)
+   The skins are pure token swaps, so a change used to snap. arcade-theme.js adds
+   `.theme-fade` on <html> for ~460 ms when a visitor flips the switch, and the rules
+   below ease the colour-bearing properties for that window only. Nothing animates on
+   first paint (the class is not present then), and prefers-reduced-motion keeps the
+   instant switch (the global reduced-motion rule in arcade.html already caps it).
+   ========================================================================== */
+:root.theme-fade,
+:root.theme-fade body,
+:root.theme-fade .hero,
+:root.theme-fade .panel,
+:root.theme-fade .stat,
+:root.theme-fade .game-card,
+:root.theme-fade .game-art,
+:root.theme-fade .wallet-card,
+:root.theme-fade .profile-card,
+:root.theme-fade .sidebar,
+:root.theme-fade .topbar,
+:root.theme-fade .feature-bar,
+:root.theme-fade .nav-btn,
+:root.theme-fade .theme-toggle,
+:root.theme-fade .icon-btn,
+:root.theme-fade .btn,
+:root.theme-fade .tag,
+:root.theme-fade .filter-chip,
+:root.theme-fade .service-banner,
+:root.theme-fade .empty-state,
+:root.theme-fade .map-stage,
+:root.theme-fade .night-sky,
+:root.theme-fade .toast,
+:root.theme-fade .list-row,
+:root.theme-fade .cafe-item{
+  transition:
+    background-color 420ms cubic-bezier(.22,1,.36,1),
+    background-image 420ms cubic-bezier(.22,1,.36,1),
+    border-color 420ms cubic-bezier(.22,1,.36,1),
+    color 320ms cubic-bezier(.22,1,.36,1),
+    box-shadow 420ms cubic-bezier(.22,1,.36,1),
+    fill 320ms ease,
+    stroke 320ms ease,
+    opacity 320ms ease;
+}
+/* the two hero ornaments swap instead of jumping: the outgoing one fades out, the incoming one in */
+:root.theme-fade .night-sky,
+:root.theme-fade .hero-art .map-stage{
+  transition:opacity 260ms ease, background-color 420ms ease, box-shadow 420ms ease;
+}
+@media(prefers-reduced-motion:reduce){
+  :root.theme-fade *,
+  :root.theme-fade *::before,
+  :root.theme-fade *::after{transition-duration:.01ms !important}
+}
 </style>
 </head>
 <body>

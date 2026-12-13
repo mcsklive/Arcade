@@ -70,3 +70,20 @@ Deliberately **not** copied: the `@LILY_ART617` watermark, the Instagram badge, 
 | white on `#0639c0` (primary button) | 8.92 |
 
 Blue is a **fill only** — `#0639c0` on the navy sky is ~2:1, so it never carries text there.
+
+## 2026-12-13: โหมดมืดถูกยกเลิก — เหลือ สว่าง ↔ กลางคืน
+
+- `THEMES = ['light', 'night']`; ปุ่มเดียววนสลับสองสถานะ (`โหมดสว่าง` / `โหมดกลางคืน`)
+- ผู้ใช้เดิมที่เคยเลือก `dark` ไว้: อ่านค่าแล้ว **ย้ายเป็น `night`** อัตโนมัติ (ทั้งจาก localStorage
+  และ `?theme=dark`), ไม่มีใครค้างอยู่บนธีมที่ถูกยกเลิก
+- สคริปต์ pre-paint เล็ก ๆ ใน `<head>` ของทั้งสองหน้า ตั้ง `data-theme` ก่อนสไตล์ชีตจะวาด
+  เพื่อไม่ให้หน้า HTML ที่ยังแคชอยู่แสดงพาเลตต์มืดเก่าแวบหนึ่งระหว่างรอ `arcade-theme.js`
+- พาเลตต์สว่างของเลเยอร์ v2 (ที่เดิมมีแต่ค่าสำหรับธีมมืด) ถูกเติมค่าใน `:root[data-theme="light"]`
+  ส่วน `[data-theme="dark"]` ในเลเยอร์ v2 ถูกเปลี่ยนเป็น `[data-theme="night"]`
+- **transition ตอนเปลี่ยนธีม**: `arcade-theme.js` ใส่คลาส `.theme-fade` ที่ `<html>` ราว 460 ms
+  เฉพาะตอนผู้ใช้กดสลับ (ไม่ใช่ตอนโหลดหน้า) แล้ว CSS ใน `arcade-night.css` (และสำเนาใน `<style>`
+  ของทั้งสองหน้า) cross-fade เฉพาะ property ที่เป็นสี: background-color/-image, border-color, color,
+  box-shadow, fill, stroke, opacity — 420 ms ด้วย easing เดียวกับระบบ
+  ตรวจแล้ว: กลางการเปลี่ยน `body` อยู่ที่ `rgb(48,46,62)` (กำลังไล่จาก `#060419` → `#f6f4ef`) และจบที่
+  `rgb(246,244,239)` · `prefers-reduced-motion` ตัด transition ทั้งหมด (สลับทันที)
+- ตรวจแล้ว: วนได้ `night → light → night → light`, label/aria ตรงกับปลายทางถัดไป, ไม่มี page error
