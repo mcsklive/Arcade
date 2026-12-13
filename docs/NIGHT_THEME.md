@@ -98,3 +98,23 @@ Blue is a **fill only** — `#0639c0` on the navy sky is ~2:1, so it never carri
 - ไม่ใช้ View Transitions สำหรับสวิตช์: snapshot ตรึงสวิตช์ไว้ โมชันภายในจึงไม่แสดง (ดู
   `docs/PROMPT-theme-toggle-pulse.md` หัวข้อ "บทเรียนจากการลองผิด")
 - `prefers-reduced-motion` ยังสลับทันที; `aria-pressed` / `aria-label` / title อัปเดตทุกครั้ง
+
+## 2026-12-13 (แก้บั๊ก): แผนที่แกะในโหมดสว่างหาย
+
+**อาการ**: ฮีโร่โหมดสว่างเห็นเป็นกรอบว่าง มีแค่ป้าย caption "ทุ่งหญ้าของออฟฟิศ" — แคนวาสไม่ถูกวาด
+
+**สาเหตุ** (ทำซ้ำได้ใน Playwright): `arcade-sheep.js` boot ตอนที่ section `page-home` ยังไม่ถูกแสดง
+(เข้าเว็บที่ `#games`, reload ขณะอยู่อีกหน้า, หรือ route เปลี่ยนระหว่างไฟล์กำลัง parse) ทำให้
+`layout()` ได้กล่องขนาด 0 → retry แค่ 30 เฟรมแล้วเลิก และตอนที่กดกลับหน้าแรก `start()` ก็
+`return` ทันทีเพราะมี `raf` ทำงานอยู่แล้ว จึงไม่มีใครวาดลง backing store ใหม่ (ขนาดยังเป็น 300×150
+default) → canvas โปร่งใส 100% ส่วน `.night-sky` ของธีมกลางคืนใช้ ResizeObserver วาดใหม่ทุกครั้ง
+จึงไม่เจอปัญหานี้
+
+**แก้**: เพิ่ม `repaint()` ตัวเดียว (layout ใหม่ถ้าขนาดเปลี่ยน + วาดทันที) แล้วเรียกจาก
+`ResizeObserver` ของ host, `IntersectionObserver` (ตอน hero กลับมาในจอ), `hashchange`, `load`,
+`visibilitychange` และคลิกที่ `[data-page]`/`.nav-btn` (60 ms + 400 ms) — ต้นทุนต่ำเพราะ no-op
+เมื่อไม่มีอะไรเปลี่ยน; `window.arcadeMap.repaint()` เปิดให้เรียกเองได้
+
+**ตรวจแล้ว**: เข้า `#games` → กลับหน้าแรก, reload ขณะอยู่อีกหน้า, สลับ night→light ไป-กลับ,
+มือถือ 390 px, แท็บเล็ต 900 px, reduced-motion, โหลดช้า (หน่วง `arcade-sheep.js` 900 ms) —
+ทุกกรณี canvas มีพิกเซลทึบ ~72%
