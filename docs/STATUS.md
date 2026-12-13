@@ -962,3 +962,30 @@ Notes for the next person: `arcade-icons.js` hydrates `[data-icon]` only once at
 inserting icons later must call `window.arcadeIcons.hydrate(node)`. `coin_transactions` requires
 `transaction_type` + `description_th` + `idempotency_key`, and validated scores are `status =
 'validated'` (not `'valid'`).
+
+### โหมดปรับปรุงแก้ไข — admins rewrite the site copy from the page (2026-12-13)
+
+An admin can now turn on edit mode and rewrite the site's own text, then save it — no deploy, no SQL.
+
+- Editable copy carries `data-edit="<key>"` in the HTML (29 keys today: hero, page titles/leads,
+  panel headings). `arcade_site_text` stores only the keys an admin actually changed, so a later
+  redeploy with new wording still wins unless that key was overridden.
+- `arcade-editor.js`: a toggle above the page content (admin only), `contenteditable` outlines,
+  a sticky bar counting unsaved changes, **บันทึก** (one batch), **คืนค่าข้อความนี้** (deletes the
+  override so the shipped wording returns), **ยกเลิก**/**Esc** to leave without saving. Overrides are
+  applied for every visitor on load, before sign-in.
+- Writes go through `arcade_save_site_text(jsonb)` / `arcade_set_editing(bool)`, both `SECURITY
+  DEFINER` and both re-checking `arcade_is_admin()` inside Postgres; a player token gets
+  `42501 เฉพาะผู้ดูแลระบบเท่านั้น`. Every save writes `admin_audit_logs` and a row in
+  `arcade_site_text_history` (admin-only by RLS), so a bad edit can be read back and undone by hand.
+- Limits: 200 keys per save, 2000 characters per value, key length 3–120.
+
+**Live proof (2026-12-12, temporary admin, cleaned up):** admin save → `{ok:true,saved:1}`; the
+override appeared on a *public* read with no token; an empty value deleted it (revert) and the public
+read went back to `[]`; a 2100-character value was rejected `400`; the publish toggle round-tripped;
+history was visible to the admin and empty for a player token. Browser test: 28 elements became
+editable, the bar counted 1 unsaved change, save cleared it, revert restored the shipped text, and
+leaving edit mode removed every `contenteditable` — no page errors.
+
+Recurring trap, again: `arcade_site_text_history` needed an explicit
+`grant select … to authenticated` before the admin-only RLS policy could do anything.
