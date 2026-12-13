@@ -93,12 +93,37 @@
     'live.giftBadge': 'ได้ป้ายพิเศษ',
     'live.giftFail': 'เปิดกล่องไม่สำเร็จ',
   };
-  window.arcadeT = window.arcadeT || ((key, fallback) => (key && Object.prototype.hasOwnProperty.call(T, key) ? T[key] : (fallback ?? key)));
-  window.arcadeT._defaults = Object.assign({}, T, window.arcadeT._defaults);
+  /* The text registry. `_original` keeps the strings this file ships with, next to the
+     `_defaults` map the page editor reads; `_retranslate()` re-applies overrides when a
+     theme or language change asks for it. */
+  const applyArcadeT = () => {
+    // `_original` must exist before anything wraps arcadeT, or the wrapper would call itself.
+    const existing = window.arcadeT || {};
+    if (!existing._original) existing._original = Object.assign({}, T);
+    if (!existing._defaults) existing._defaults = Object.assign({}, T);
+    if (!window.arcadeT) {
+      window.arcadeT = Object.assign((key, fallback) => {
+        const table = window.arcadeT._original || T;
+        return key && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : (fallback ?? key);
+      }, existing);
+    }
+    return window.arcadeT;
+  };
+  applyArcadeT();
   const t = (key) => {
     const raw = (window.arcadeT?.(key, T[key]) ?? T[key] ?? key);
     return raw;
   };
+
+  /** Repaint every string this module owns (called by arcade-editor.js after a theme change). */
+  function retranslate() {
+    applyArcadeT();
+    try { railHost?.replaceChildren?.(); } catch { /* nothing on screen */ }
+    try { loadTree?.(); } catch { /* tree not mounted */ }
+    try { paintGift?.(); } catch { /* gift box not mounted */ }
+  }
+  window.arcadeLive = Object.freeze({ retranslate, t });
+
   const fill = (template, vars) => String(template).replace(/\{(\w+)\}/g, (_, k) => (vars && k in vars ? String(vars[k]) : ''));
 
   /* ---------------------------------------------------------------- 1. live rail --- */
