@@ -62,3 +62,18 @@ JS
 # 2) กวาด request จริงบน production (ต้องมี Playwright)
 node /tmp/missing.mjs
 ```
+
+## 4. แก้แล้วในรอบนี้ (commit `6d444b6`, `52d83b7`)
+
+1. **CSP** — เพิ่ม `https://cdn.jsdelivr.net` (script-src) และ `wss://vnjkultjmauforpfhjrl.supabase.co`,
+   `wss://*.supabase.co` (connect-src) ใน `public/_headers`
+2. **favicon** — `<link rel="icon">` เป็น SVG inline ในทั้งสองหน้า (ไม่ต้องมีไฟล์แยก)
+3. **`arcadeT`** — ประกาศ `_defaults`/`_original` ทุกครั้งที่โหลด (เดิมถูกกำหนดเฉพาะตอนยังไม่มีตัวเดิม
+   ทำให้ dropdown ในโหมดแก้ไขที่ต้องอ่าน `_defaults` อาจว่าง) + เพิ่ม `window.arcadeLive.retranslate()`
+   ให้หน้าเว็บวาดข้อความจากระบบใหม่ได้หลังเปลี่ยนภาษา
+4. **กู้คืนไฟล์ที่หายจากรีโป** — `supabase/migrations/20261213150000_admin_signup_alert.sql`
+   (ตัวที่ apply ไปแล้วแต่ไม่เคย commit; คัดลอก `pg_get_functiondef()` จากโปรเจกต์จริงกลับมาแบบ idempotent)
+
+ยืนยันหลัง deploy (`41d23f52` / `4289f5a5`): หน้าเว็บเปิด websocket
+`wss://vnjkultjmauforpfhjrl.supabase.co/realtime/v1/websocket` **2 เส้น** (rail + ต้นไม้) ไม่มี CSP error,
+ไฟล์ที่ HTML อ้าง 22/22 ตอบ 200
