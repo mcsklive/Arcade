@@ -24,7 +24,8 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const stage = mkdtempSync(join(tmpdir(), 'arcade-deploy-'));
 const configHome = mkdtempSync(join(tmpdir(), 'arcade-cfg-'));
 const targets = ['christmas-arcade', 'arcade'];
-const assetRef = /((?:\.\/|\/)arcade-[a-z0-9]+(?:-[a-z0-9]+)*)\.(js|css)/g;
+// `(?!\?v=)` keeps a re-stamp of an already-stamped reference from stacking two query strings.
+const assetRef = /((?:\.\/|\/)arcade-[a-z0-9]+(?:-[a-z0-9]+)*)\.(js|css)(?!\?v=)/g;
 
 if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) {
   console.error('CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set for this command only.');
@@ -63,7 +64,13 @@ function entryPointsMatch() {
 for (const page of ['arcade.html', 'index.html']) {
   const path = join(stage, page);
   const before = readFileSync(path, 'utf8');
+  // `[^?]` guards the stamp: a second deploy of the same staging copy used to produce
+  // `arcade-live.js?v=old?v=new`, which the HTML parser takes as a single ?v value and
+  // Cloudflare then serves as an immutable-but-missing asset. Never wrap a stamp twice.
   const after = before.replace(assetRef, (match, base, ext) => `${base}.${ext}?v=${hashOf(`${base}.${ext}`)}`);
+  if (/\?v=[0-9a-f]{8}\?v=/.test(after)) {
+    console.error(`${page} ended up with a double ?v= stamp — refusing to deploy`); process.exit(1);
+  }
   writeFileSync(path, after);
   console.log(`${page}: ${(after.match(/\?v=/g) || []).length} asset references stamped`);
 }

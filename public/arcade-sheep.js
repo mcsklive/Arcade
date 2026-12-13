@@ -594,35 +594,76 @@
     safePaint(0);
   }
 
+  /* ------------------------------------------------------------------ keeping the map painted
+     2026-12-13 bug: the map went blank (only the caption pill left) whenever the hero section was
+     not the visible page at the moment this file booted — landing on #games, reloading on another
+     page, or the route changing while the module was still parsing. The old boot gave up after 30
+     animation frames and, worse, `start()` bailed out early (`if (raf || reduced) return`) when a
+     ticker was already running, so nothing ever painted into the resized backing store.
+     Fix: one `repaint()` that re-lays-out if the box changed and always paints, called from a
+     ResizeObserver on the host, from IntersectionObserver when the hero scrolls/sections it into
+     view, and from the nav `page-*` show. It is cheap (a no-op when nothing changed) and it throws
+     away nothing: the backing store is only reset when the box really changed. */
+  let resizeTimer = 0;
+
+  function repaint() {
+    const ok = layout();
+    if (!ok) return false;
+    // a fresh backing store is blank, so the frame must be drawn whether or not the loop is running
+    safePaint(0);
+    if (!reduced && !raf) start();
+    return true;
+  }
+
+  function watch() {
+    // 1. the box itself: theme flip, responsive reflow, a hidden section becoming visible
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(() => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(repaint, 90);
+      });
+      ro.observe(host);
+    }
+    // 2. the route: the hero is one of several `page-*` sections, and only one is shown at a time
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) repaint();
+      }, { threshold: 0.01 }).observe(host);
+    }
+    // 3. anything that swaps the visible page, plus the usual suspects
+    addEventListener('hashchange', repaint);
+    addEventListener('load', () => repaint(), { once: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) repaint(); });
+    // the nav buttons are re-rendered by other modules, so listen on the container, not the buttons
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest?.('[data-page], [data-goto], .nav-btn')) return;
+      setTimeout(repaint, 60);
+      setTimeout(repaint, 400);
+    });
+  }
+
   function boot() {
     seedSheep();
-    if (!layout()) {
-      // A zero-width host (hidden section, not-yet-laid-out grid) would otherwise leave the
-      // canvas blank for good. Retry on the next frames and on the first paint.
+    watch();
+    if (!repaint()) {
+      // not laid out yet: try again on the next frames, then leave it to the observers above
       let tries = 0;
       const retry = () => {
-        if (layout()) { if (reduced) paintStill(); else start(); return; }
-        tries += 1;
-        if (tries < 30) requestAnimationFrame(retry);
+        if (repaint() || ++tries > 30) return;
+        requestAnimationFrame(retry);
       };
       requestAnimationFrame(retry);
       return;
     }
     if (reduced) paintStill();
-    else start();
-    // fonts arriving late changes nothing for the canvas, but a second paint after load
-    // guarantees the first visible frame is the finished map.
-    addEventListener('load', () => { if (!reduced) paintFrame(0); }, { once: true });
   }
 
-  // resize: re-layout the backing store, then repaint (mask resets, which is honest)
-  let resizeTimer = 0;
+  // window resizes are covered by the ResizeObserver on the host above; this keeps the
+  // orientation-change case on phones, where the host can keep its width for a frame or two
+  let winTimer = 0;
   addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      if (!layout()) return;
-      if (reduced) paintStill(); else { stop(); start(); }
-    }, 140);
+    clearTimeout(winTimer);
+    winTimer = setTimeout(repaint, 140);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
@@ -635,6 +676,7 @@
 
   window.arcadeMap = Object.freeze({
     reset() { resetMask(W, H); if (reduced) paintStill(); },
+    repaint,
     addSheep() { sheep.push(newSheep(undefined, undefined, { spawn: 0 })); if (reduced) paintStill(); },
     count() { return sheep.length; },
   });
