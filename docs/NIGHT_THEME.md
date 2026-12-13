@@ -87,3 +87,14 @@ Blue is a **fill only** — `#0639c0` on the navy sky is ~2:1, so it never carri
   ตรวจแล้ว: กลางการเปลี่ยน `body` อยู่ที่ `rgb(48,46,62)` (กำลังไล่จาก `#060419` → `#f6f4ef`) และจบที่
   `rgb(246,244,239)` · `prefers-reduced-motion` ตัด transition ทั้งหมด (สลับทันที)
 - ตรวจแล้ว: วนได้ `night → light → night → light`, label/aria ตรงกับปลายทางถัดไป, ไม่มี page error
+
+## 2026-12-13 (ต่อ): สวิตช์ธีมมีลูกเลื่อนจริง
+
+- สวิตช์ทั้งสองจุดเปลี่ยนจาก "ปุ่ม + ไอคอนสลับ" เป็น **track + knob**: ลูกเลื่อนมีไอคอน
+  พระอาทิตย์/พระจันทร์ในตัวและไถลไปฝั่งของธีมปัจจุบัน (520 ms, spring cubic-bezier(.34,1.56,.64,1))
+- ทุกครั้งที่กด: พัลส์ 340 ms + วงแหวน ripple 620 ms จากลูกเลื่อน แล้วจานสีหน้าเว็บ cross-fade
+  ตามมาที่ 300 ms (ใช้ `.theme-fade` เดิม)
+- สวิตช์ถูกยกเว้นจาก `.theme-fade` (`transition:none`) เพื่อไม่ให้สีถูก cross-fade ซ้ำหลังจบ gesture
+- ไม่ใช้ View Transitions สำหรับสวิตช์: snapshot ตรึงสวิตช์ไว้ โมชันภายในจึงไม่แสดง (ดู
+  `docs/PROMPT-theme-toggle-pulse.md` หัวข้อ "บทเรียนจากการลองผิด")
+- `prefers-reduced-motion` ยังสลับทันที; `aria-pressed` / `aria-label` / title อัปเดตทุกครั้ง

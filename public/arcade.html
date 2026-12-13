@@ -851,11 +851,11 @@ body::after{
   cursor:pointer;transition:background var(--t) var(--ease),border-color var(--t) var(--ease),color var(--t) var(--ease);
 }
 .theme-toggle:hover{border-color:var(--line-2);color:var(--ink)}
-.theme-toggle .theme-toggle-ico{display:inline-flex;width:16px;height:16px}
+.theme-toggle .theme-toggle-ico{display:none} /* the knob paints the icon now */
 .theme-toggle .theme-toggle-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .theme-toggle svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-[data-theme="light"] .theme-toggle-ico .ico-moon{display:none}
-[data-theme="night"] .theme-toggle-ico .ico-sun{display:none}
+
+
 @media(max-width:760px){.theme-toggle span:not(.theme-toggle-ico){display:none}}
 
 /* icons drawn with currentColor need a lighter stroke on paper */
@@ -1871,6 +1871,16 @@ body.drawer-open .live-rail{display:none}
     stroke 320ms ease,
     opacity 320ms ease;
 }
+/* the switch's own colours are not cross-faded: by the time `.theme-fade` starts the knob and
+   the track have already settled onto the stop the visitor picked. Re-transitioning them here
+   made the knob crawl back a second time after the gesture had finished. */
+:root.theme-fade .theme-toggle,
+:root.theme-fade .theme-toggle *,
+:root.theme-fade .theme-cta,
+:root.theme-fade .theme-cta *,
+:root.theme-fade .theme-cta-label{
+  transition:none;
+}
 /* the two hero ornaments swap instead of jumping: the outgoing one fades out, the incoming one in */
 :root.theme-fade .night-sky,
 :root.theme-fade .hero-art .map-stage{
@@ -1880,6 +1890,107 @@ body.drawer-open .live-rail{display:none}
   :root.theme-fade *,
   :root.theme-fade *::before,
   :root.theme-fade *::after{transition-duration:.01ms !important}
+}
+
+/* ==========================================================================
+   theme switch motion (2026-12-13, option 2 of the pulse prompt)
+   Ported from the standalone studio page `theme-toggle-pulse-demo.html`.
+
+   The hero pill and the bar button now carry the demo's anatomy: a knob with a
+   sun and a moon that slides to the end that matches the theme, while the label
+   moves to the other side. On every flip the knob springs over (520 ms), gives a
+   second beat (a 340 ms pulse) and throws a ring out of itself (620 ms). The page
+   itself switches with the existing `.theme-fade` cross-fade underneath, so the
+   gesture and the colour change read as one movement.
+
+   The bar switch is painted by a View Transition, which freezes it inside the page
+   snapshot: its inner motion would never show. Its optional `view-transition-name`
+   opts it out of the snapshot so it keeps animating where the visitor clicked.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ anatomy */
+.theme-toggle,
+.theme-cta{position:relative;isolation:isolate}
+
+.theme-toggle .knob,
+.theme-cta .knob{
+  position:absolute;top:50%;left:2px;z-index:1;
+  display:grid;place-items:center;
+  width:30px;height:30px;border-radius:50%;
+  background:var(--card);border:1px solid var(--line-2);color:var(--ink-2);
+  transform:translate(0,-50%) scale(1);
+  transition:
+    transform 520ms cubic-bezier(.34,1.56,.64,1),
+    background-color 320ms cubic-bezier(.22,1,.36,1),
+    border-color 320ms cubic-bezier(.22,1,.36,1),
+    box-shadow 320ms cubic-bezier(.22,1,.36,1),
+    color 320ms cubic-bezier(.22,1,.36,1);
+  pointer-events:none;will-change:transform;
+}
+:root[data-theme="light"] .theme-toggle .knob,
+:root[data-theme="light"] .theme-cta .knob{box-shadow:0 2px 6px rgba(32,29,24,.18)}
+:root[data-theme="night"] .theme-toggle .knob,
+:root[data-theme="night"] .theme-cta .knob{
+  background:#f3f7ff;border-color:rgba(158,194,255,.55);color:#0b1026;
+  box-shadow:0 0 0 1px rgba(158,194,255,.35),0 0 16px rgba(125,220,255,.45);
+}
+/* the knob's two icons: only the one for the current stop is lit */
+.theme-toggle .knob .ico,
+.theme-cta .knob .ico{
+  grid-area:1/1;
+  transition:opacity 260ms cubic-bezier(.22,1,.36,1),transform 380ms cubic-bezier(.34,1.56,.64,1);
+}
+.theme-toggle .knob[data-state="light"] .ico-sun,
+.theme-cta .knob[data-state="light"] .ico-sun,
+.theme-toggle .knob[data-state="night"] .ico-moon,
+.theme-cta .knob[data-state="night"] .ico-moon{opacity:1;transform:rotate(0) scale(1)}
+.theme-toggle .knob[data-state="light"] .ico-moon,
+.theme-cta .knob[data-state="light"] .ico-moon{opacity:0;transform:rotate(-70deg) scale(.62)}
+.theme-toggle .knob[data-state="night"] .ico-sun,
+.theme-cta .knob[data-state="night"] .ico-sun{opacity:0;transform:rotate(70deg) scale(.62)}
+
+/* the bar button becomes a small two-stop track: the knob lands on the end you picked.
+   It is wider than the bar's round icon buttons on purpose — it is the one control there
+   that has two states, and the slide is what tells you which one you are on. */
+.feature-bar .theme-toggle{
+  width:62px;height:34px;padding:0 2px;border-radius:999px;
+  display:flex;align-items:center;justify-content:flex-start;
+}
+.feature-bar .theme-toggle .knob{width:30px;height:30px;left:2px}
+.theme-toggle .knob[data-state="light"]{transform:translate(0,-50%) scale(1)}
+.theme-toggle .knob[data-state="night"]{transform:translate(28px,-50%) scale(1)}
+.theme-toggle .theme-toggle-label{transition:opacity 220ms ease}
+
+/* the hero pill: label first, the track on the right — the knob slides across the track */
+.theme-cta{justify-content:space-between}
+.theme-track{
+  position:relative;display:block;flex:0 0 auto;
+  width:62px;height:34px;border-radius:999px;
+  background:var(--sunken);border:1px solid var(--line-2);
+  transition:background-color 320ms cubic-bezier(.22,1,.36,1),border-color 320ms cubic-bezier(.22,1,.36,1),box-shadow 320ms cubic-bezier(.22,1,.36,1);
+}
+:root[data-theme="night"] .theme-track{background:#101a3e;box-shadow:inset 0 0 0 1px rgba(158,194,255,.12),0 0 16px rgba(6,57,192,.3)}
+.theme-cta .knob{width:28px;height:28px;left:2px}
+/* the label swaps text between stops (กลางคืน / สว่าง): hold its box so the track never jumps */
+.theme-cta .theme-cta-label{min-width:62px;text-align:right;white-space:nowrap;transition:opacity 220ms ease}
+.theme-cta .knob[data-state="night"]{transform:translate(30px,-50%) scale(1)}
+
+/* the ring that leaves the knob on every flip */
+.theme-toggle .ripple,
+.theme-cta .ripple{
+  position:absolute;top:50%;left:2px;z-index:0;pointer-events:none;
+  width:30px;height:30px;border-radius:50%;
+  border:2px solid var(--accent);opacity:0;
+  transform:translate(0,-50%) scale(1);
+}
+.theme-cta .ripple{width:28px;height:28px}
+
+/* the second beat of the gesture, fired by arcade-theme.js on every switch */
+.is-pulsing .knob{animation:theme-knob-pulse 340ms cubic-bezier(.22,1,.36,1)}
+@keyframes theme-knob-pulse{
+  0%{scale:1}
+  38%{scale:1.16}
+  100%{scale:1}
 }
 </style>
 </head>
@@ -1953,7 +2064,7 @@ body.drawer-open .live-rail{display:none}
       <section class="page active" id="page-home" aria-labelledby="home-title">
         <div class="hero">
           <div class="hero-draw-overlay" id="heroDrawOut" hidden role="status" aria-live="polite"><div class="hero-draw-card"><span class="hero-draw-kicker">ภารกิจที่สุ่มได้</span><p class="hero-draw-text" data-draw-text></p><button class="hero-draw-close" type="button" id="heroDrawClose">ปิด</button></div></div>
-          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow hero-countdown eyebrow-countdown" data-play-countdown role="timer" aria-live="off"><span class="neon-dot" aria-hidden="true"></span><span class="cd-label">ถึงคริสต์มาส</span><span class="cd-part"><b data-cd="days">—</b><small>วัน</small></span><span class="cd-part"><b data-cd="hours">—</b><small>ชั่วโมง</small></span><span class="cd-part"><b data-cd="minutes">—</b><small>นาที</small></span><span class="cd-part"><b data-cd="seconds">—</b><small>วินาที</small></span></div><h1 id="home-title"><span class="line" data-edit="hero.line1">เล่นเกมคริสต์มาส</span><span class="line line-2" data-edit="hero.line2">กับเพื่อนร่วมงาน</span></h1><p data-edit="hero.sub">แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta hero-cta--in"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a><button class="btn btn-secondary" type="button" id="signedInSignOut">ออกจากระบบ</button></div><div class="hero-cta hero-cta--out"><button class="btn btn-primary" type="button" data-auth-open data-auth-mode="signin" aria-haspopup="dialog">เข้าระบบ</button><button class="btn btn-secondary" type="button" id="heroDrawBtn">สุ่มภารกิจ</button><button class="btn btn-ghost theme-cta" type="button" id="themeCta" data-theme-cycle aria-label="เปลี่ยนโหมดหน้าจอ"><span class="theme-cta-ico" aria-hidden="true"></span><span class="theme-cta-label">โหมดกลางคืน</span></button></div></div>
+          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow hero-countdown eyebrow-countdown" data-play-countdown role="timer" aria-live="off"><span class="neon-dot" aria-hidden="true"></span><span class="cd-label">ถึงคริสต์มาส</span><span class="cd-part"><b data-cd="days">—</b><small>วัน</small></span><span class="cd-part"><b data-cd="hours">—</b><small>ชั่วโมง</small></span><span class="cd-part"><b data-cd="minutes">—</b><small>นาที</small></span><span class="cd-part"><b data-cd="seconds">—</b><small>วินาที</small></span></div><h1 id="home-title"><span class="line" data-edit="hero.line1">เล่นเกมคริสต์มาส</span><span class="line line-2" data-edit="hero.line2">กับเพื่อนร่วมงาน</span></h1><p data-edit="hero.sub">แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta hero-cta--in"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a><button class="btn btn-secondary" type="button" id="signedInSignOut">ออกจากระบบ</button></div><div class="hero-cta hero-cta--out"><button class="btn btn-primary" type="button" data-auth-open data-auth-mode="signin" aria-haspopup="dialog">เข้าระบบ</button><button class="btn btn-secondary" type="button" id="heroDrawBtn">สุ่มภารกิจ</button><button class="btn btn-ghost theme-cta" type="button" id="themeCta" data-theme-cycle aria-label="เปลี่ยนโหมดหน้าจอ"><span class="theme-cta-label">โหมดกลางคืน</span><span class="theme-track" aria-hidden="true"><span class="ripple"></span><span class="knob"><svg class="ico ico-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M6 6l1.7 1.7M16.3 16.3 18 18M18 6l-1.7 1.7M7.7 16.3 6 18"/></svg><svg class="ico ico-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg></span></span></button></div></div>
           <div class="hero-art">
           <div class="map-stage" id="mapStage">
             <canvas aria-hidden="true"></canvas>
@@ -2098,7 +2209,7 @@ body.drawer-open .live-rail{display:none}
 </div>
 <div class="feature-bar" role="group" aria-label="ตัวเลือกการแสดงผล">
   <span class="service-pill" id="connectionState" role="status" aria-live="polite" aria-label="สถานะการเชื่อมต่อ" title="สถานะการเชื่อมต่อ"><i></i>กำลังเชื่อมต่อ</span>
-  <button class="theme-toggle" id="themeToggle" type="button" data-theme-cycle aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-triad" viewBox="0 0 24 24"><circle cx="12" cy="9.4" r="2.6"/><path d="M12 3.1v1.5M12 14.2v1.5M5.7 9.4h1.5M16.8 9.4h1.5M7.5 4.9l1.1 1.1M15.4 12.8l1.1 1.1M16.5 4.9l-1.1 1.1M8.6 12.8l-1.1 1.1"/><path d="M19.4 17.6A3.6 3.6 0 1 1 15 13a2.9 2.9 0 0 0 4.4 4.6z"/><path d="M7.6 15.4l.9 2 .4-.1.9-2 .9 2 .4.1.9-2.4"/></svg></span><span class="theme-toggle-label">สว่าง</span></button>
+  <button class="theme-toggle" id="themeToggle" type="button" data-theme-cycle aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="ripple" aria-hidden="true"></span><span class="knob" aria-hidden="true"><svg class="ico ico-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M6 6l1.7 1.7M16.3 16.3 18 18M18 6l-1.7 1.7M7.7 16.3 6 18"/></svg><svg class="ico ico-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg></span><span class="theme-toggle-label">สว่าง</span></button>
   <button class="icon-btn" id="snowToggle" type="button" aria-pressed="true" aria-label="ปิดหิมะตก" title="ปิดหิมะตก" data-icon="flake"></button>
   <button class="icon-btn" id="soundBtn" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button>
 </div>

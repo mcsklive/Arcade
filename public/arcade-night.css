@@ -418,3 +418,104 @@
   :root.theme-fade *::before,
   :root.theme-fade *::after{transition-duration:.01ms !important}
 }
+
+/* ==========================================================================
+   theme switch motion (2026-12-13, option 2 of the pulse prompt)
+   Ported from the standalone studio page `theme-toggle-pulse-demo.html`.
+
+   The hero pill and the bar button now carry the demo's anatomy: a knob with a
+   sun and a moon that slides to the end that matches the theme, while the label
+   moves to the other side. On every flip the knob springs over (520 ms), gives a
+   second beat (a 340 ms pulse) and throws a ring out of itself (620 ms). The page
+   itself switches with the existing `.theme-fade` cross-fade underneath, so the
+   gesture and the colour change read as one movement.
+
+   The bar switch is painted by a View Transition, which freezes it inside the page
+   snapshot: its inner motion would never show. Its optional `view-transition-name`
+   opts it out of the snapshot so it keeps animating where the visitor clicked.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ anatomy */
+.theme-toggle,
+.theme-cta{position:relative;isolation:isolate}
+
+.theme-toggle .knob,
+.theme-cta .knob{
+  position:absolute;top:50%;left:2px;z-index:1;
+  display:grid;place-items:center;
+  width:30px;height:30px;border-radius:50%;
+  background:var(--card);border:1px solid var(--line-2);color:var(--ink-2);
+  transform:translate(0,-50%) scale(1);
+  transition:
+    transform 520ms cubic-bezier(.34,1.56,.64,1),
+    background-color 320ms cubic-bezier(.22,1,.36,1),
+    border-color 320ms cubic-bezier(.22,1,.36,1),
+    box-shadow 320ms cubic-bezier(.22,1,.36,1),
+    color 320ms cubic-bezier(.22,1,.36,1);
+  pointer-events:none;will-change:transform;
+}
+:root[data-theme="light"] .theme-toggle .knob,
+:root[data-theme="light"] .theme-cta .knob{box-shadow:0 2px 6px rgba(32,29,24,.18)}
+:root[data-theme="night"] .theme-toggle .knob,
+:root[data-theme="night"] .theme-cta .knob{
+  background:#f3f7ff;border-color:rgba(158,194,255,.55);color:#0b1026;
+  box-shadow:0 0 0 1px rgba(158,194,255,.35),0 0 16px rgba(125,220,255,.45);
+}
+/* the knob's two icons: only the one for the current stop is lit */
+.theme-toggle .knob .ico,
+.theme-cta .knob .ico{
+  grid-area:1/1;
+  transition:opacity 260ms cubic-bezier(.22,1,.36,1),transform 380ms cubic-bezier(.34,1.56,.64,1);
+}
+.theme-toggle .knob[data-state="light"] .ico-sun,
+.theme-cta .knob[data-state="light"] .ico-sun,
+.theme-toggle .knob[data-state="night"] .ico-moon,
+.theme-cta .knob[data-state="night"] .ico-moon{opacity:1;transform:rotate(0) scale(1)}
+.theme-toggle .knob[data-state="light"] .ico-moon,
+.theme-cta .knob[data-state="light"] .ico-moon{opacity:0;transform:rotate(-70deg) scale(.62)}
+.theme-toggle .knob[data-state="night"] .ico-sun,
+.theme-cta .knob[data-state="night"] .ico-sun{opacity:0;transform:rotate(70deg) scale(.62)}
+
+/* the bar button becomes a small two-stop track: the knob lands on the end you picked.
+   It is wider than the bar's round icon buttons on purpose — it is the one control there
+   that has two states, and the slide is what tells you which one you are on. */
+.feature-bar .theme-toggle{
+  width:62px;height:34px;padding:0 2px;border-radius:999px;
+  display:flex;align-items:center;justify-content:flex-start;
+}
+.feature-bar .theme-toggle .knob{width:30px;height:30px;left:2px}
+.theme-toggle .knob[data-state="light"]{transform:translate(0,-50%) scale(1)}
+.theme-toggle .knob[data-state="night"]{transform:translate(28px,-50%) scale(1)}
+.theme-toggle .theme-toggle-label{transition:opacity 220ms ease}
+
+/* the hero pill: label first, the track on the right — the knob slides across the track */
+.theme-cta{justify-content:space-between}
+.theme-track{
+  position:relative;display:block;flex:0 0 auto;
+  width:62px;height:34px;border-radius:999px;
+  background:var(--sunken);border:1px solid var(--line-2);
+  transition:background-color 320ms cubic-bezier(.22,1,.36,1),border-color 320ms cubic-bezier(.22,1,.36,1),box-shadow 320ms cubic-bezier(.22,1,.36,1);
+}
+:root[data-theme="night"] .theme-track{background:#101a3e;box-shadow:inset 0 0 0 1px rgba(158,194,255,.12),0 0 16px rgba(6,57,192,.3)}
+.theme-cta .knob{width:28px;height:28px;left:2px}
+/* the label swaps text between stops (กลางคืน / สว่าง): hold its box so the track never jumps */
+.theme-cta .theme-cta-label{min-width:62px;text-align:right;white-space:nowrap;transition:opacity 220ms ease}
+.theme-cta .knob[data-state="night"]{transform:translate(30px,-50%) scale(1)}
+
+/* the ring that leaves the knob on every flip */
+.theme-toggle .ripple,
+.theme-cta .ripple{
+  position:absolute;top:50%;left:2px;z-index:0;pointer-events:none;
+  width:30px;height:30px;border-radius:50%;
+  border:2px solid var(--accent);opacity:0;
+  transform:translate(0,-50%) scale(1);
+}
+.theme-cta .ripple{width:28px;height:28px}
+
+/* the second beat of the gesture, fired by arcade-theme.js on every switch */
+.is-pulsing .knob{animation:theme-knob-pulse 340ms cubic-bezier(.22,1,.36,1)}
+@keyframes theme-knob-pulse{
+  0%{scale:1}
+  38%{scale:1.16}
+  100%{scale:1}
+}
