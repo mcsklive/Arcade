@@ -1772,6 +1772,18 @@ body.drawer-open .live-rail{display:none}
 @media(max-width:520px){
   :root[data-theme="night"] .hero-art .night-sky{max-width:none;width:100%;aspect-ratio:4 / 3}
 }
+
+/* the theme switch stays available signed-out: the hero carries its own copy (theme-cta), and the
+   floating bar is signed-in only, so the two never show at once */
+.theme-cta{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(180,200,255,.08);color:var(--ink);border:1px solid rgba(180,200,255,.24);
+  border-radius:13px;padding:9px 16px;font-weight:700;cursor:pointer;
+}
+.theme-cta:hover{background:rgba(180,200,255,.16)}
+.theme-cta-ico{display:inline-flex;width:16px;height:16px}
+.theme-cta-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+:root[data-auth="in"] .theme-cta{display:none}
 </style>
 </head>
 <body>
@@ -1844,7 +1856,7 @@ body.drawer-open .live-rail{display:none}
       <section class="page active" id="page-home" aria-labelledby="home-title">
         <div class="hero">
           <div class="hero-draw-overlay" id="heroDrawOut" hidden role="status" aria-live="polite"><div class="hero-draw-card"><span class="hero-draw-kicker">ภารกิจที่สุ่มได้</span><p class="hero-draw-text" data-draw-text></p><button class="hero-draw-close" type="button" id="heroDrawClose">ปิด</button></div></div>
-          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow hero-countdown eyebrow-countdown" data-play-countdown role="timer" aria-live="off"><span class="neon-dot" aria-hidden="true"></span><span class="cd-label">ถึงคริสต์มาส</span><span class="cd-part"><b data-cd="days">—</b><small>วัน</small></span><span class="cd-part"><b data-cd="hours">—</b><small>ชั่วโมง</small></span><span class="cd-part"><b data-cd="minutes">—</b><small>นาที</small></span><span class="cd-part"><b data-cd="seconds">—</b><small>วินาที</small></span></div><h1 id="home-title"><span class="line" data-edit="hero.line1">เล่นเกมคริสต์มาส</span><span class="line line-2" data-edit="hero.line2">กับเพื่อนร่วมงาน</span></h1><p data-edit="hero.sub">แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta hero-cta--in"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a><button class="btn btn-secondary" type="button" id="signedInSignOut">ออกจากระบบ</button></div><div class="hero-cta hero-cta--out"><button class="btn btn-primary" type="button" data-auth-open data-auth-mode="signin" aria-haspopup="dialog">เข้าระบบ</button><button class="btn btn-secondary" type="button" id="heroDrawBtn">สุ่มภารกิจ</button></div></div>
+          <div class="hero-copy"><div class="hero-meta"><span class="hero-greeting" data-play-greeting>สวัสดี</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-clock" data-play-clock>--:--</span><span class="hero-dot" aria-hidden="true">·</span><span class="hero-streak" data-play-streak>มาเล่นวันแรก</span></div><div class="eyebrow hero-countdown eyebrow-countdown" data-play-countdown role="timer" aria-live="off"><span class="neon-dot" aria-hidden="true"></span><span class="cd-label">ถึงคริสต์มาส</span><span class="cd-part"><b data-cd="days">—</b><small>วัน</small></span><span class="cd-part"><b data-cd="hours">—</b><small>ชั่วโมง</small></span><span class="cd-part"><b data-cd="minutes">—</b><small>นาที</small></span><span class="cd-part"><b data-cd="seconds">—</b><small>วินาที</small></span></div><h1 id="home-title"><span class="line" data-edit="hero.line1">เล่นเกมคริสต์มาส</span><span class="line line-2" data-edit="hero.line2">กับเพื่อนร่วมงาน</span></h1><p data-edit="hero.sub">แปดเกมสั้นสำหรับเวลาว่างในออฟฟิศ เก็บคะแนนไว้บนตารางของออฟฟิศ</p><div class="hero-cta hero-cta--in"><button class="btn btn-primary" type="button" data-goto="games">เลือกเกม</button><a class="btn btn-secondary" href="#leaderboard" data-goto="leaderboard">ดูตารางคะแนน</a><button class="btn btn-secondary" type="button" id="signedInSignOut">ออกจากระบบ</button></div><div class="hero-cta hero-cta--out"><button class="btn btn-primary" type="button" data-auth-open data-auth-mode="signin" aria-haspopup="dialog">เข้าระบบ</button><button class="btn btn-secondary" type="button" id="heroDrawBtn">สุ่มภารกิจ</button><button class="btn btn-ghost theme-cta" type="button" id="themeCta" data-theme-cycle aria-label="เปลี่ยนโหมดหน้าจอ"><span class="theme-cta-ico" aria-hidden="true"></span><span class="theme-cta-label">โหมดกลางคืน</span></button></div></div>
           <div class="hero-art">
           <div class="map-stage" id="mapStage">
             <canvas aria-hidden="true"></canvas>
@@ -1989,7 +2001,7 @@ body.drawer-open .live-rail{display:none}
 </div>
 <div class="feature-bar" role="group" aria-label="ตัวเลือกการแสดงผล">
   <span class="service-pill" id="connectionState" role="status" aria-live="polite" aria-label="สถานะการเชื่อมต่อ" title="สถานะการเชื่อมต่อ"><i></i>กำลังเชื่อมต่อ</span>
-  <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-triad" viewBox="0 0 24 24"><circle cx="12" cy="9.4" r="2.6"/><path d="M12 3.1v1.5M12 14.2v1.5M5.7 9.4h1.5M16.8 9.4h1.5M7.5 4.9l1.1 1.1M15.4 12.8l1.1 1.1M16.5 4.9l-1.1 1.1M8.6 12.8l-1.1 1.1"/><path d="M19.4 17.6A3.6 3.6 0 1 1 15 13a2.9 2.9 0 0 0 4.4 4.6z"/><path d="M7.6 15.4l.9 2 .4-.1.9-2 .9 2 .4.1.9-2.4"/></svg></span><span class="theme-toggle-label">สว่าง</span></button>
+  <button class="theme-toggle" id="themeToggle" type="button" data-theme-cycle aria-pressed="false" aria-label="สลับโหมดสว่าง"><span class="theme-toggle-ico" aria-hidden="true"><svg class="ico-triad" viewBox="0 0 24 24"><circle cx="12" cy="9.4" r="2.6"/><path d="M12 3.1v1.5M12 14.2v1.5M5.7 9.4h1.5M16.8 9.4h1.5M7.5 4.9l1.1 1.1M15.4 12.8l1.1 1.1M16.5 4.9l-1.1 1.1M8.6 12.8l-1.1 1.1"/><path d="M19.4 17.6A3.6 3.6 0 1 1 15 13a2.9 2.9 0 0 0 4.4 4.6z"/><path d="M7.6 15.4l.9 2 .4-.1.9-2 .9 2 .4.1.9-2.4"/></svg></span><span class="theme-toggle-label">สว่าง</span></button>
   <button class="icon-btn" id="snowToggle" type="button" aria-pressed="true" aria-label="ปิดหิมะตก" title="ปิดหิมะตก" data-icon="flake"></button>
   <button class="icon-btn" id="soundBtn" type="button" aria-pressed="false" aria-label="เปิดเสียง" data-icon="mute"></button>
 </div>
