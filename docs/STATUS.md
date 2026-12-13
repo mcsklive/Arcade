@@ -1032,3 +1032,22 @@ restore removed the `live.giftOpen` override. Anon token: save/publish/restore a
 the node, attribute edit queued as `attr:games.search:placeholder`, draft toast, publish toast
 `เผยแพร่ฉบับร่าง 2 จุดแล้ว`, 2 history rows, rollback toast, `Esc` closes the drawer then leaves edit
 mode — no page errors.
+
+### โทนกลางคืน (Night) จากวิดีโออ้างอิง — สกินที่สามของทั้งเว็บ (2026-12-13)
+
+วิเคราะห์ `Drive > Video > Night.mp4` (720×1280, 17.7 วิ: ท้องฟ้า `#060419`, พระจันทร์เขียวน้ำทะเล
+`#268495` ลอยครึ่งดวงพ้นขอบบน, ระนาบน้ำเงิน `#0639c0` ขอบคมพร้อมตัวเขียนสีขาว, ดาวเส้นเรืองแสง,
+ต้นไม้เปลือยที่ผลิดอกเป็นจุดแสงสีฟ้า, ตัวอักษร uppercase สูงเพรียว) แล้วแปลงเป็นสกินที่สาม
+**light → dark → night** — รายละเอียดการแมปทุกองค์ประกอบอยู่ใน `docs/NIGHT_THEME.md`
+
+- `public/arcade-night.css` เป็นสกินแบบเดียวกับ `arcade-clay.css` (โทเคน + คอมโพเนนต์ที่ต้องทาใหม่)
+  โหลดท้ายสุด ชนะ tie ที่ depth เดียวกัน เช่น `:root[data-theme="night"] body .hero`
+- `public/arcade-night.js` วาดพระจันทร์ (grain tile) + ดวงดาว + ดาวตกในฮีโร่, หยุดวาดเมื่อไม่ใช่ธีม
+  กลางคืน (เฝ้า `data-theme`), เคารพ `prefers-reduced-motion` (วาดภาพนิ่งเฟรมเดียว)
+- `arcade-theme.js` เปลี่ยนปุ่มเป็นสามสถานะ และเปิดครั้งแรกที่ `night`; `aria-label` บอกสถานะถัดไป
+- คอนทราสต์วัดจริง: ข้อความหลัก 18.55:1, รอง 12.45:1, จาง 8.07:1, accent บนการ์ด 10.40:1,
+  ขาวบนปุ่มน้ำเงิน 8.92:1 — สีน้ำเงินใช้เป็นพื้นเท่านั้น ไม่ใช้เป็นตัวอักษรบนท้องฟ้า
+
+ทดสอบเบราว์เซอร์: night/light/dark สลับได้ครบ 3 สถานะและจำค่าไว้, ไม่มี page error, พระจันทร์+ดาว
+วาดบน canvas 330×440, ธีมสว่าง/มืดยังเป็น clay map เหมือนเดิม, ต้นไม้กลางคืนมี 18 ชิ้นเรืองแสง,
+หน้าเกม/mobile จัดวางถูก.

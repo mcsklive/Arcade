@@ -1,0 +1,366 @@
+/* Christmas Office Arcade 2026 — "Night" (night sky) theme.
+   Taken from the reference clip in Drive > Video > Night.mp4 (720×1280, 17.7 s):
+   a midnight sky (#060419) with a big soft teal moon (#268495) half off the top edge,
+   pin-prick stars, and three flat shapes lit from within — a royal-blue plane
+   (#0639c0) with handwritten white text, a glowing white star, and a bare tree that
+   fills with blue fruit then fades. Type is a tall condensed uppercase.
+
+   How this file works: it is a SKIN, exactly like arcade-clay.css. It only re-paints
+   tokens and the few components that need it (same selector depth, so a later layer
+   still wins where it wants to). Nothing here changes layout or behaviour.
+
+   Contrast (WCAG, on the sky #060419 / panel #0b1026):
+     --ink    #f2f5ff on --page #060419 -> 18.55:1
+     --ink-2  #c3cae8 on --page         -> 12.45:1
+     --ink-3  #98a2cd on --page         ->  8.07:1
+     --accent #9ec2ff on --card #0b1026 -> 10.40:1
+   Blue #0639c0 carries WHITE text at 8.92:1 (it is a fill: #0639c0 on the navy sky would be
+   ~2:1), so the primary button is blue-on-white, exactly like the clip's blue card. */
+
+:root[data-theme="night"]{
+  color-scheme:dark;
+
+  /* night sky */
+  --page:#060419;
+  --card:#0b1026;
+  --raised:#121a3a;
+  --sunken:#040314;
+  --line:rgba(180,200,255,.14);
+  --line-2:rgba(180,200,255,.26);
+  --ink:#f2f5ff;
+  --ink-2:#c3cae8;
+  --ink-3:#98a2cd;
+  --accent:#9ec2ff;
+  --accent-2:#cfe0ff;
+  --accent-ink:#08122e;
+  --ok:#7ddcae;
+  --warn:#f0d089;
+  --bad:#ff9a9a;
+  --violet:rgba(158,194,255,.10);
+  --glass:rgba(8,12,32,.72);
+  --glass-2:rgba(180,200,255,.06);
+  --shadow:0 18px 44px rgba(0,0,0,.55);
+
+  /* the clip's own colours, reused as tokens */
+  --sky:#060419;
+  --sky-2:#0b1026;
+  --moon:#268495;
+  --moon-hi:#67c9d6;
+  --flag:#0639c0;
+  --flag-deep:#04258a;
+  --starlight:#eaf2ff;
+
+  --night-radius:18px;
+
+  /* the clay map tokens, remapped so arcade-sheep.js draws a night meadow */
+  --g1:#1d5a4f;
+  --g2:#22685a;
+  --g3:#194d44;
+  --g4:#164239;
+  --g5:#2a7a68;
+  --sand:#2b3a6d;
+  --sand-2:#33457e;
+  --river:#2f7fb0;
+  --river-2:#24628b;
+  --barn:#5a4f8d;
+  --barn-2:#47407a;
+  --sheep:#dfe7ff;
+  --cream:#0b1026;
+  --ink-clay:#e7ecff;
+  --clay-line:rgba(180,200,255,.14);
+  --clay-shadow:0 18px 44px rgba(0,0,0,.55);
+  --clay-shadow-soft:0 10px 26px rgba(0,0,0,.45);
+}
+
+/* ------------------------------------------------------------------ the sky itself */
+:root[data-theme="night"] body{
+  background:
+    radial-gradient(circle at 82% 6%, rgba(38,132,149,.22), transparent 34%),
+    radial-gradient(ellipse 60% 40% at 50% 110%, rgba(6,57,192,.20), transparent 62%),
+    radial-gradient(ellipse 50% 34% at 12% 30%, rgba(158,194,255,.08), transparent 60%),
+    var(--sky);
+}
+:root[data-theme="night"] body::before{
+  background:
+    radial-gradient(ellipse 46% 30% at 84% -6%, rgba(103,201,214,.30), transparent 60%),
+    radial-gradient(ellipse 40% 26% at 18% 8%, rgba(158,194,255,.10), transparent 62%),
+    radial-gradient(ellipse 60% 40% at 60% 100%, rgba(6,57,192,.16), transparent 66%);
+}
+/* stars: two dot layers, held still (the falling snow stays off in this theme) */
+:root[data-theme="night"] body::after{
+  opacity:.55;
+  background-image:
+    radial-gradient(1.3px 1.3px at 12% 18%, #eaf2ff, transparent),
+    radial-gradient(1.1px 1.1px at 28% 62%, #cfe0ff, transparent),
+    radial-gradient(1.6px 1.6px at 46% 24%, #ffffff, transparent),
+    radial-gradient(1.1px 1.1px at 63% 74%, #cfe0ff, transparent),
+    radial-gradient(1.4px 1.4px at 78% 36%, #eaf2ff, transparent),
+    radial-gradient(1.1px 1.1px at 89% 82%, #cfe0ff, transparent),
+    radial-gradient(1.2px 1.2px at 7% 86%, #eaf2ff, transparent);
+  /* tiled, NOT stretched: a 100% background-size turns each 1.3px dot into a soft blob */
+  background-size:260px 240px;
+  mix-blend-mode:screen;
+  pointer-events:none;
+}
+:root[data-theme="night"] .snow{display:none}
+
+/* ------------------------------------------------------------------ shell, rail, top bar */
+:root[data-theme="night"] .topbar{
+  background:rgba(6,4,25,.72);
+  border-color:var(--clay-line);
+  box-shadow:0 1px 0 rgba(180,200,255,.06);
+  backdrop-filter:blur(14px);
+}
+:root[data-theme="night"] .brand-mark{
+  background:linear-gradient(150deg,var(--flag),var(--flag-deep));
+  border:1px solid rgba(180,200,255,.24);
+  color:#fff;
+  border-radius:15px 13px 15px 14px;
+  box-shadow:0 8px 22px rgba(6,57,192,.45);
+}
+:root[data-theme="night"] .brand small{color:var(--ink-3)}
+:root[data-theme="night"] .sidebar{
+  background:rgba(8,11,30,.78);
+  border-color:var(--clay-line);
+  border-radius:16px 18px 16px 18px;
+  box-shadow:var(--clay-shadow-soft);
+  backdrop-filter:blur(16px) saturate(1.05);
+}
+:root[data-theme="night"] .nav-title{color:var(--ink-3)}
+:root[data-theme="night"] .nav-btn{color:var(--ink-2)}
+:root[data-theme="night"] .nav-btn:hover{background:rgba(158,194,255,.08);border-color:rgba(158,194,255,.16)}
+:root[data-theme="night"] .nav-btn.active{
+  background:linear-gradient(90deg,rgba(6,57,192,.34),rgba(38,132,149,.16));
+  border-color:rgba(158,194,255,.34);
+  color:#fff;
+  box-shadow:inset 0 -2px 0 rgba(103,201,214,.5);
+}
+:root[data-theme="night"] .side-note{color:var(--ink-3)}
+:root[data-theme="night"] .feature-bar{
+  background:rgba(8,11,30,.82);
+  border-color:var(--line-2);
+  box-shadow:0 14px 34px rgba(0,0,0,.55);
+}
+:root[data-theme="night"] .icon-btn,
+:root[data-theme="night"] .theme-toggle{
+  background:rgba(180,200,255,.07);
+  border-color:var(--line);
+  color:var(--ink-2);
+}
+:root[data-theme="night"] .icon-btn:hover,
+:root[data-theme="night"] .theme-toggle:hover{background:rgba(180,200,255,.14);color:#fff}
+
+/* ------------------------------------------------------------------ hero: the night scene
+   Deep sky, the teal moon bleeding in from the top-right, one thin royal-blue light bar.
+   Matches the clip's frame: empty top third, the message in the lower half. */
+:root[data-theme="night"] .hero{
+  background:
+    radial-gradient(circle at 84% -18%, rgba(38,132,149,.72) 0 17%, rgba(38,132,149,.22) 30%, transparent 48%),
+    radial-gradient(ellipse 70% 70% at 50% 118%, rgba(6,57,192,.34), transparent 66%),
+    linear-gradient(180deg,#070520,#05031a 62%,#040216);
+  border-color:rgba(180,200,255,.18);
+  border-radius:24px 20px 24px 22px;
+  box-shadow:0 22px 54px rgba(0,0,0,.6), inset 0 0 0 1px rgba(158,194,255,.05);
+  overflow:hidden;
+}
+/* the star chart: tiny frozen dots, only inside the hero */
+:root[data-theme="night"] .hero::before{
+  width:auto;height:auto;inset:0;border-radius:0;filter:none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 18% 22%, #fff, transparent),
+    radial-gradient(1px 1px at 34% 58%, #cfe0ff, transparent),
+    radial-gradient(1.6px 1.6px at 52% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 66% 44%, #cfe0ff, transparent),
+    radial-gradient(1.3px 1.3px at 74% 72%, #fff, transparent),
+    radial-gradient(1px 1px at 44% 84%, #cfe0ff, transparent),
+    radial-gradient(1.2px 1.2px at 92% 52%, #fff, transparent),
+    radial-gradient(1px 1px at 8% 64%, #cfe0ff, transparent);
+  opacity:.85;
+}
+/* the moon's halo, bottom-left of the hero, mirroring the clip's soft teal bloom */
+:root[data-theme="night"] .hero::after{
+  width:260px;height:260px;right:auto;left:-70px;bottom:-150px;
+  background:radial-gradient(circle, rgba(38,132,149,.30), transparent 68%);
+}
+:root[data-theme="night"] .hero h1{
+  color:#f7fbff;
+  font-family:"TH Sarabun New","Sarabun New","Sarabun","Leelawadee UI",Tahoma,sans-serif;
+  font-weight:600;
+  letter-spacing:.01em;
+  text-shadow:0 0 26px rgba(158,194,255,.28);
+}
+/* the second line gets the clip's royal-blue underline, like the plane's hard edge.
+   `display:inline-block` is deliberate: `.hero h1 .line` makes every span a block, which
+   would stretch the rule across the whole column instead of hugging the words. */
+:root[data-theme="night"] .hero h1 .line-2{
+  position:relative;
+  display:inline-block;
+  color:#cbd8ff;
+}
+:root[data-theme="night"] .hero h1 .line-2::after{
+  content:"";
+  position:absolute;left:0;right:0;bottom:-6px;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,var(--flag),rgba(6,57,192,0) 92%);
+  box-shadow:0 0 18px rgba(6,57,192,.75);
+}
+:root[data-theme="night"] .hero p{color:#c9d5f5}
+:root[data-theme="night"] .eyebrow{color:#9ec2ff;letter-spacing:.16em}
+:root[data-theme="night"] .hero-meta{color:#a9b6dd}
+:root[data-theme="night"] .neon-dot{
+  background:#7ddcff;
+  box-shadow:0 0 0 3px rgba(125,220,255,.16), 0 0 12px rgba(125,220,255,.85);
+}
+:root[data-theme="night"] .countdown b{color:#fff}
+
+/* ------------------------------------------------------------------ buttons and cards */
+:root[data-theme="night"] .btn-primary{
+  background:linear-gradient(150deg,#1646d8,var(--flag) 55%,var(--flag-deep));
+  color:#fff;
+  border:1px solid rgba(158,194,255,.34);
+  box-shadow:0 10px 26px rgba(6,57,192,.42);
+}
+:root[data-theme="night"] .btn-primary:hover{filter:brightness(1.12)}
+:root[data-theme="night"] .btn-secondary{
+  background:rgba(180,200,255,.08);
+  color:var(--ink);
+  border:1px solid rgba(180,200,255,.26);
+}
+:root[data-theme="night"] .panel,
+:root[data-theme="night"] .stat,
+:root[data-theme="night"] .game-card,
+:root[data-theme="night"] .wallet-card,
+:root[data-theme="night"] .profile-card{
+  background:linear-gradient(170deg,rgba(18,26,58,.92),rgba(8,11,30,.92));
+  border-color:var(--line);
+  box-shadow:var(--clay-shadow-soft);
+}
+:root[data-theme="night"] .panel h3,
+:root[data-theme="night"] .section-head h2,
+:root[data-theme="night"] .page-title,
+:root[data-theme="night"] .game-card h3{color:#eef3ff}
+:root[data-theme="night"] .stat-value{color:#9ec2ff}
+/* the game art well = the clip's flat blue plane with a glow at its centre */
+:root[data-theme="night"] .game-art{
+  background:
+    radial-gradient(circle at 50% 78%, rgba(158,194,255,.30), transparent 52%),
+    radial-gradient(circle at 50% 20%, rgba(38,132,149,.26), transparent 56%),
+    linear-gradient(160deg,var(--flag-deep),#05031a 78%);
+  border-bottom:1px solid rgba(158,194,255,.12);
+}
+:root[data-theme="night"] .game-card:hover{
+  border-color:rgba(158,194,255,.45);
+  box-shadow:0 18px 40px rgba(6,57,192,.28);
+}
+:root[data-theme="night"] .tag{
+  background:rgba(158,194,255,.12);
+  border-color:rgba(158,194,255,.30);
+  color:#dbe6ff;
+}
+:root[data-theme="night"] .filter-chip{border-color:var(--line);color:var(--ink-2)}
+:root[data-theme="night"] .filter-chip.active{
+  background:linear-gradient(150deg,rgba(6,57,192,.55),rgba(38,132,149,.35));
+  border-color:rgba(158,194,255,.42);
+  color:#fff;
+}
+:root[data-theme="night"] .empty-state{
+  border-color:rgba(180,200,255,.22);
+  background:rgba(180,200,255,.04);
+  color:var(--ink-2);
+}
+:root[data-theme="night"] .empty-state strong{color:#eef3ff}
+:root[data-theme="night"] .service-banner{
+  background:rgba(6,57,192,.18);
+  border-color:rgba(158,194,255,.32);
+  color:#dbe6ff;
+}
+:root[data-theme="night"] .service-banner strong{color:#fff}
+:root[data-theme="night"] .toast{
+  background:#0b1026;
+  border:1px solid rgba(158,194,255,.34);
+  color:#eef3ff;
+  box-shadow:0 16px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(6,57,192,.35) inset;
+}
+:root[data-theme="night"] input,
+:root[data-theme="night"] textarea,
+:root[data-theme="night"] select{
+  background:rgba(4,3,20,.72);
+  border-color:var(--line-2);
+  color:var(--ink);
+}
+:root[data-theme="night"] input::placeholder,
+:root[data-theme="night"] textarea::placeholder{color:var(--ink-3)}
+:root[data-theme="night"] input:focus,
+:root[data-theme="night"] textarea:focus{outline:2px solid rgba(158,194,255,.55);outline-offset:1px}
+:root[data-theme="night"] .footer{color:var(--ink-3)}
+
+/* ------------------------------------------------------------------ the grazing map, at night
+   Same diorama, lit like the clip's meadow: a deep teal ground plate, blue rim light. */
+:root[data-theme="night"] .map-stage{
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 6%, #0d1533, transparent 62%),
+    #05031a;
+  box-shadow:
+    inset 0 0 0 1px rgba(158,194,255,.16),
+    inset 0 -30px 60px rgba(38,132,149,.16),
+    0 20px 44px rgba(0,0,0,.6);
+}
+:root[data-theme="night"] .map-caption{
+  color:rgba(226,236,255,.80);
+  background:rgba(8,11,30,.72);
+  border-color:rgba(158,194,255,.22);
+}
+
+/* ------------------------------------------------------------------ motion: drifting stars, not snow
+   The clip's only movement is light, so the night theme keeps one slow twinkle behind the
+   hero and nothing else. Reduced motion turns it off (global rule already caps animation). */
+@media(prefers-reduced-motion:no-preference){
+  :root[data-theme="night"] .hero::before{animation:night-twinkle 7.5s ease-in-out infinite}
+}
+@keyframes night-twinkle{
+  0%,100%{opacity:.85}
+  50%{opacity:.45}
+}
+
+/* ------------------------------------------------------------------ phones */
+@media(max-width:640px){
+  :root[data-theme="night"] .hero{
+    background:
+      radial-gradient(circle at 80% -14%, rgba(38,132,149,.66) 0 15%, rgba(38,132,149,.20) 30%, transparent 50%),
+      linear-gradient(180deg,#070520,#040216);
+    padding-top:56px;
+  }
+}
+
+/* the vertical night window needs a narrower track than the 4:3 clay map.
+   Same `body .hero` depth as the clay layer, so source order decides: this file loads last. */
+:root[data-theme="night"] body .hero{grid-template-columns:minmax(0,1fr) 350px}
+@media(min-width:1560px){:root[data-theme="night"] body .hero{grid-template-columns:minmax(0,1fr) 400px}}
+@media(max-width:1000px){:root[data-theme="night"] body .hero{grid-template-columns:minmax(0,1fr)}}
+
+/* ------------------------------------------------------------------ the office tree, at night
+   In the clip the bare tree fills with blue fruit and glows. Same tree geometry (the SVG the
+   rail draws), repainted here: a deep silhouette, a teal ground plate, and every fourth
+   ornament given the clip's starlight-blue halo. */
+:root[data-theme="night"] #treeGrad stop:first-child{stop-color:#3b4c8f}
+:root[data-theme="night"] #treeGrad stop:last-child{stop-color:#141a3c}
+:root[data-theme="night"] .tree-stage{filter:drop-shadow(0 18px 34px rgba(6,57,192,.35))}
+:root[data-theme="night"] .tree-stage ellipse{fill:#0d1a52;fill-opacity:.55}
+:root[data-theme="night"] .tree-orn{
+  background:#0b1233;
+  color:#9ec2ff;
+  box-shadow:0 0 0 1px rgba(158,194,255,.35), 0 0 14px rgba(103,201,214,.45);
+}
+:root[data-theme="night"] .tree-orn[data-ornament="star"]{background:#123;color:#ffffff;box-shadow:0 0 0 1px rgba(255,255,255,.5),0 0 18px rgba(234,242,255,.75)}
+:root[data-theme="night"] .tree-orn[data-ornament="ball"]{background:#0639c0;color:#ffffff;box-shadow:0 0 0 1px rgba(158,194,255,.5),0 0 16px rgba(6,57,192,.7)}
+:root[data-theme="night"] .tree-orn[data-ornament="candy"]{background:#0b1026;color:#a9c8ff}
+:root[data-theme="night"] .tree-orn[data-ornament="light"]{background:#1a2f6b;color:#eaf6ff;box-shadow:0 0 0 1px rgba(125,220,255,.55),0 0 18px rgba(125,220,255,.8)}
+:root[data-theme="night"] .tree-orn[data-ornament="bell"]{background:#123;color:#ffe9a8}
+:root[data-theme="night"] .tree-orn[data-ornament="gift"]{background:#08204f;color:#dbe6ff}
+:root[data-theme="night"] .tree-orn.is-mine{outline-color:#9ec2ff}
+:root[data-theme="night"] .tree-pick{
+  background:rgba(11,16,38,.9);
+  border-color:rgba(158,194,255,.28);
+  color:var(--ink);
+}
+:root[data-theme="night"] .tree-pick:hover:not(:disabled){border-color:#9ec2ff;box-shadow:0 0 14px rgba(6,57,192,.45)}
+:root[data-theme="night"] .tree-count{color:var(--ink-2)}

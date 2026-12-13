@@ -6,34 +6,49 @@
 (() => {
   'use strict';
   const KEY = 'arcade-theme';
+  // night = the night-sky skin from the reference clip (arcade-night.css); dark and light stay.
+  const THEMES = ['light', 'dark', 'night'];
   const root = document.documentElement;
+  const metaColor = { light: '#f2efe8', dark: '#171c17', night: '#060419' };
 
   const mediaLight = () => matchMedia('(prefers-color-scheme: light)').matches;
 
   function stored() {
     try {
       const value = localStorage.getItem(KEY);
-      return value === 'light' || value === 'dark' ? value : null;
+      return THEMES.includes(value) ? value : null;
     } catch {
       return null; // private mode / blocked storage: fall back to the default
     }
   }
 
+  // One button, three themes: light -> dark -> night -> light. The label names the NEXT stop,
+  // which is what the aria-label has always promised.
+  const NEXT = { light: 'dark', dark: 'night', night: 'light' };
+  const NEXT_LABEL = {
+    light: 'โหมดสว่าง',
+    dark: 'โหมดมืด',
+    night: 'โหมดกลางคืน',
+  };
+  const NEXT_ICON = { light: 'sun', dark: 'moon', night: 'star' };
+
   function apply(theme, persist) {
-    root.dataset.theme = theme;
-    root.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+    const current = THEMES.includes(theme) ? theme : 'dark';
+    const next = NEXT[current];
+    root.dataset.theme = current;
+    root.style.colorScheme = current === 'light' ? 'light' : 'dark';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4ef' : '#141415');
+    if (meta) meta.setAttribute('content', metaColor[current] || metaColor.dark);
     const button = document.getElementById('themeToggle');
     if (button) {
-      const nextLight = theme !== 'light';
-      button.setAttribute('aria-pressed', String(theme === 'light'));
-      button.setAttribute('aria-label', nextLight ? 'เปิดโหมดสว่าง' : 'กลับไปโหมดมืด');
-      button.setAttribute('title', nextLight ? 'โหมดสว่าง' : 'โหมดมืด');
-      const artwork = window.arcadeIcons?.svg(nextLight ? 'sun' : 'moon', 18);
-      if (artwork && button.dataset.iconDone !== (nextLight ? 'sun' : 'moon')) {
+      button.setAttribute('aria-pressed', String(current === 'light'));
+      button.setAttribute('aria-label', `เปลี่ยนเป็น${NEXT_LABEL[next]}`);
+      button.setAttribute('title', NEXT_LABEL[next]);
+      const icon = NEXT_ICON[next];
+      const artwork = window.arcadeIcons?.svg(icon, 18);
+      if (artwork && button.dataset.iconDone !== icon) {
         button.innerHTML = artwork;
-        button.dataset.iconDone = nextLight ? 'sun' : 'moon';
+        button.dataset.iconDone = icon;
       }
     }
     if (persist) {
@@ -46,15 +61,16 @@
   }
 
   function boot() {
-    // First visit follows the OS; from then on the visitor's own choice wins.
-    apply(stored() || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'), false);
+    // First visit opens on the night sky (the reference clip's look); once the visitor picks a
+    // theme with the toggle, their choice wins from then on.
+    apply(stored() || 'night', false);
     document.getElementById('themeToggle')?.addEventListener('click', () => {
-      apply(root.dataset.theme === 'light' ? 'dark' : 'light', true);
+      apply(NEXT[root.dataset.theme] || 'dark', true);
     });
     // Only follow the OS while the visitor has not chosen a side.
     mediaLight();
-    matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => {
-      if (!stored()) apply('dark', false);
+    matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', (event) => {
+      if (!stored()) apply(event.matches ? 'light' : 'dark', false);
     });
   }
 
