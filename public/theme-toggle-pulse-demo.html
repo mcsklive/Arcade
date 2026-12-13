@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="th-TH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Theme toggle pulse — Arcade demo</title>
+<style>
+/* =============================================================================
+   ตัวเดโม: ปุ่มสลับ สว่าง ↔ กลางคืน พร้อม "พัลส์" ขยายจากปุ่ม (สไตล์ shot
+   blinkit-light-dark-mode-toggle-pulse)
+
+   ไฟล์เดียวจบ: ไม่มี CDN ไม่มีฟอนต์ภายนอก ไม่มี dependency — ใช้ได้ใน preview
+   ที่ไม่ต่อเน็ต และเปิดในเบราว์เซอร์จริงได้เหมือนกัน
+
+   สีทั้งหมดมาจาก tokens ของเว็บ Arcade (light = clay, night = ท้องฟ้าจากคลิป)
+   ============================================================================= */
+
+:root{
+  color-scheme:dark;
+  --page:#0a0d18;
+  --card:#121729;
+  --raised:#1a2036;
+  --line:rgba(180,200,255,.16);
+  --ink:#eef3ff;
+  --ink-2:#c3cae8;
+  --ink-3:#96a1c8;
+
+  /* ธีมสว่าง (clay) */
+  --l-page:#f2efe8;
+  --l-card:#fffdf8;
+  --l-raised:#f7f4ec;
+  --l-ink:#20281d;
+  --l-ink-2:#4a5545;
+  --l-accent:#4f9a4a;
+  --l-line:rgba(60,78,54,.16);
+
+  /* ธีมกลางคืน (night sky) */
+  --n-page:#060419;
+  --n-card:#0b1026;
+  --n-raised:#121a3a;
+  --n-ink:#f2f5ff;
+  --n-ink-2:#c3cae8;
+  --n-accent:#9ec2ff;
+  --n-line:rgba(180,200,255,.18);
+  --n-moon:#268495;
+
+  --ease:cubic-bezier(.22,1,.36,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --t-fast:320ms;
+  --t-fill:620ms;
+  font-family:"TH Sarabun New","Sarabun New","Sarabun","Leelawadee UI",Tahoma,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;padding:34px 20px 70px;
+  background:
+    radial-gradient(ellipse 60% 40% at 82% -10%,rgba(38,132,149,.18),transparent 60%),
+    radial-gradient(ellipse 50% 36% at 6% 20%,rgba(158,194,255,.08),transparent 60%),
+    var(--page);
+  color:var(--ink);font-size:16px;line-height:1.6;
+}
+.wrap{max-width:1080px;margin:0 auto}
+h1{font-size:clamp(22px,3.2vw,30px);line-height:1.25;margin:0 0 6px;letter-spacing:.01em}
+.lead{margin:0 0 26px;color:var(--ink-2);max-width:70ch}
+.lead code{font-size:.9em;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+
+/* ---- each demo ------------------------------------------------------------- */
+.demos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+@media(max-width:860px){.demos{grid-template-columns:1fr}}
+.demo{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.demo-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.demo-head b{font-size:14px;font-weight:600}
+.demo-head span{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* the stage holds two copies of the same mini UI, one per theme.
+   the night copy is revealed with a clip-path circle growing from the switch — that is the "flood". */
+.stage{
+  position:relative;aspect-ratio:5 / 4;border-radius:14px;overflow:hidden;
+  border:1px solid var(--line);isolation:isolate;
+}
+.layer{position:absolute;inset:0;padding:14px;display:flex;flex-direction:column;gap:9px}
+.layer.light{background:linear-gradient(170deg,var(--l-card),var(--l-page) 70%);color:var(--l-ink)}
+.layer.night{
+  background:
+    radial-gradient(circle at 82% -12%,rgba(38,132,149,.55) 0 16%,rgba(38,132,149,.16) 34%,transparent 56%),
+    linear-gradient(180deg,#070520,var(--n-page) 70%);
+  color:var(--n-ink);
+  clip-path:circle(0px at var(--ox,50%) var(--oy,50%));
+}
+.layer .kicker{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.72}
+.layer h2{margin:0;font-size:15px;line-height:1.2;font-weight:600}
+.layer p{margin:0;font-size:10.5px;line-height:1.5;opacity:.78}
+.cardrow{display:flex;gap:7px;margin-top:auto}
+.chip{
+  flex:1;border-radius:9px;padding:7px 8px;font-size:9.5px;line-height:1.35;
+  border:1px solid var(--l-line);background:rgba(255,255,255,.6);
+}
+.layer.night .chip{border-color:var(--n-line);background:rgba(18,26,58,.85)}
+.chip b{display:block;font-size:10.5px;margin-bottom:2px}
+.chip .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px}
+.layer.light .dot{background:var(--l-accent);box-shadow:0 0 0 3px rgba(79,154,74,.18)}
+.layer.night .dot{background:#7ddcff;box-shadow:0 0 0 3px rgba(125,220,255,.22),0 0 10px rgba(125,220,255,.8)}
+
+/* ---- the switch ------------------------------------------------------------ */
+.switch-slot{display:grid;place-items:center;padding:14px 0 4px}
+.switch{
+  --s:96px;
+  position:relative;display:inline-grid;place-items:center;
+  width:calc(var(--s) * 1.9);height:calc(var(--s) * .62);
+  border:1px solid var(--l-line);border-radius:999px;
+  background:#e9e6dc;cursor:pointer;padding:0;
+  transition:background-color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease);
+  -webkit-tap-highlight-color:transparent;
+}
+.switch:focus-visible{outline:2px solid var(--n-accent);outline-offset:3px}
+.switch .knob{
+  position:absolute;left:calc(var(--s) * .09);top:50%;
+  width:calc(var(--s) * .44);height:calc(var(--s) * .44);border-radius:50%;
+  background:#fff;box-shadow:0 2px 6px rgba(32,29,24,.28),0 0 0 1px rgba(32,29,24,.06);
+  transform:translate(0,-50%) scale(1);
+  transition:
+    transform 520ms var(--spring),
+    background-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+  will-change:transform;
+}
+.switch .icon{
+  position:absolute;top:50%;display:grid;place-items:center;
+  width:calc(var(--s) * .3);height:calc(var(--s) * .3);
+  transform:translateY(-50%);color:#6b6250;
+  transition:opacity 260ms var(--ease),transform 380ms var(--spring),color var(--t-fast) var(--ease);
+}
+.switch .icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.switch .ico-sun{left:calc(var(--s) * .18);opacity:1;transform:translateY(-50%) rotate(0) scale(1)}
+.switch .ico-moon{right:calc(var(--s) * .18);opacity:.35;transform:translateY(-50%) rotate(-70deg) scale(.62)}
+.switch .ripple{
+  position:absolute;left:calc(var(--s) * .09);top:50%;
+  width:calc(var(--s) * .44);height:calc(var(--s) * .44);border-radius:50%;
+  border:2px solid var(--l-accent);opacity:0;pointer-events:none;
+  transform:translate(0,-50%) scale(1);
+}
+
+/* night state of the switch itself (separate from the stage flood) */
+.switch.is-night{
+  background:#101a3e;border-color:var(--n-line);
+  box-shadow:inset 0 0 0 1px rgba(158,194,255,.12),0 0 18px rgba(6,57,192,.35);
+}
+.switch.is-night .knob{
+  transform:translate(calc(var(--s) * 1.9 - var(--s) * .44 - var(--s) * .18),-50%) scale(1);
+  background:#f3f7ff;
+  box-shadow:0 0 0 1px rgba(158,194,255,.55),0 0 16px rgba(125,220,255,.55);
+}
+.switch.is-night .ico-sun{opacity:.28;transform:translateY(-50%) rotate(70deg) scale(.62);color:#9ec2ff}
+.switch.is-night .ico-moon{opacity:1;transform:translateY(-50%) rotate(0) scale(1);color:#cfe0ff}
+.switch.is-night .ripple{left:auto;right:calc(var(--s) * .09);border-color:var(--n-accent)}
+.switch.is-pulsing .knob{animation:knob-pulse 340ms var(--ease)}
+@keyframes knob-pulse{
+  0%{scale:1}
+  38%{scale:1.14}
+  100%{scale:1}
+}
+
+/* ---- controls + spec ------------------------------------------------------- */
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:26px 0 8px}
+.btn{
+  font:inherit;font-size:14px;font-weight:600;padding:9px 18px;border-radius:12px;cursor:pointer;
+  border:1px solid var(--line);background:var(--raised);color:var(--ink);
+  transition:background-color var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease),transform 140ms var(--ease);
+}
+.btn:hover{background:#222a45;border-color:rgba(158,194,255,.42)}
+.btn:active{transform:translateY(1px)}
+.toggle-check{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-2);cursor:pointer}
+.toggle-check input{width:16px;height:16px;accent-color:#9ec2ff}
+.spec{margin-top:22px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.spec{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.panel h3{margin:0 0 10px;font-size:15px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--ink-2);font-size:12px;letter-spacing:.02em}
+td:first-child{white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.note{margin:10px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.6}
+.note b{color:var(--ink-2);font-weight:600}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ปุ่มสลับ “สว่าง ↔ กลางคืน” + พัลส์ขยาย</h1>
+  <p class="lead">
+    เดโมไฟล์เดียว (ไม่มี dependency) ของโมชันแบบ shot
+    <code>blinkit-light-dark-mode-toggle-pulse</code> ปรับให้เข้ากับสองธีมของ Arcade:
+    <b>light</b> (กระดาษ clay) ↔ <b>night</b> (ท้องฟ้าจากคลิป) —
+    กดที่ปุ่มใดก็ได้ สีจะ “ไหล” ออกจากปุ่มเป็นวงกลม ขณะที่ปุ่มยืดตัวแบบสปริงและปล่อยวงแหวนพัลส์
+  </p>
+
+  <div class="demos" id="demos"></div>
+
+  <div class="controls">
+    <button class="btn" id="replayBtn" type="button">เล่นซ้ำทั้งหมด</button>
+    <button class="btn" id="themeBtn" type="button">สลับธีมทั้งหน้า</button>
+    <label class="toggle-check"><input type="checkbox" id="reduceBox"> จำลองผู้ใช้ที่ขอ reduced&nbsp;motion</label>
+  </div>
+
+  <div class="spec">
+    <section class="panel">
+      <h3>ไทม์ไลน์</h3>
+      <table>
+        <thead><tr><th>ช่วง</th><th class="num">เวลา</th><th>easing</th></tr></thead>
+        <tbody>
+          <tr><td>สลับสีของปุ่มเอง</td><td class="num">320 ms</td><td>cubic-bezier(.22,1,.36,1)</td></tr>
+          <tr><td>ลูกเลื่อน (knob) ไถล</td><td class="num">520 ms</td><td>cubic-bezier(.34,1.56,.64,1) · สปริงเกินนิดเดียว</td></tr>
+          <tr><td>ลูกเลื่อนพอง (pulse)</td><td class="num">340 ms</td><td>scale 1 → 1.14 → 1</td></tr>
+          <tr><td>วงแหวน ripple</td><td class="num">620 ms</td><td>ขยาย 1 → 2.6, opacity .55 → 0</td></tr>
+          <tr><td>ไอคอนสลับ</td><td class="num">380 ms</td><td>หมุน ±70° + สเกล .62 ↔ 1 (เหลื่อม 90 ms)</td></tr>
+          <tr><td>สีไหลออกจากปุ่ม</td><td class="num">620 ms</td><td>clip-path circle() ขยายจากจุดปุ่ม</td></tr>
+        </tbody>
+      </table>
+      <p class="note">
+        ทุกช่วงเริ่มพร้อมกันตอนคลิก จึงรู้สึกเป็น “การเคลื่อนไหวเดียว” ไม่ใช่หลายอย่างต่อคิว:
+        สีไหลช้ากว่าและปิดท้ายด้วย ease-out แรง ๆ ขณะที่สปริงของลูกเลื่อนจบก่อน (~200 ms ที่รับรู้ได้)
+      </p>
+    </section>
+
+    <section class="panel">
+      <h3>ทำไมมันรู้สึกดี</h3>
+      <p class="note">
+        <b>1. จุดกำเนิดเดียว</b> — วงกลมสีไหลออกจากตำแหน่งปุ่มจริง (คำนวณจาก getBoundingClientRect)
+        ตาจึงรู้ว่าอะไรเป็นสาเหตุของอะไร<br><br>
+        <b>2. สปริงสั้น ๆ ไม่ใช่ ease ทื่อ</b> — ลูกเลื่อนเกินเป้าเล็กน้อยแล้วดีดกลับ ให้ความรู้สึก “ของจริง”
+        แต่ไม่เกิน 3% จึงไม่ดูดีดเกินไป<br><br>
+        <b>3. พัลส์และไอคอนเป็น “เสียงประกอบ”</b> — ทั้งคู่สั้นกว่าและจางกว่าการเปลี่ยนสี
+        จึงไม่แย่งสายตาจากการเปลี่ยนธีม<br><br>
+        <b>4. ตัดจบด้วย ease-out ที่แข็ง</b> — 620 ms คือช่วงที่ตายังตามทัน สีจึง “ไหล” ไม่ใช่ “แฟลช”<br><br>
+        <b>5. ถอยได้ทันที</b> — เมื่อระบบสั่ง reduced-motion ทุกอย่างกลายเป็นการสลับทันที
+        (ปุ่มยังทำงานครบ ยังมีสถานะและ aria-pressed)
+      </p>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  const SIZES = [
+    { px: 40, name: 'เล็ก 40px', note: 'แถบเครื่องมือ / inline' },
+    { px: 96, name: 'กลาง 96px', note: 'ค่าเริ่มต้นของเดโม' },
+    { px: 160, name: 'ใหญ่ 160px', note: 'โชว์ motion ให้เห็นชัด' },
+  ];
+
+  /* ---------------------------------------------------------------- mini UI */
+  const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.6A8.4 8.4 0 1 1 10.4 4a6.8 6.8 0 0 0 9.6 9.6z"/></svg>';
+
+  function layer(kind) {
+    const el = document.createElement('div');
+    el.className = 'layer ' + kind;
+    el.innerHTML = `
+      <span class="kicker">${kind === 'night' ? 'night · 06:40' : 'light · 13:40'}</span>
+      <h2>Christmas Office Arcade</h2>
+      <p>${kind === 'night'
+        ? 'พระจันทร์เต็มดวงเหนือออฟฟิศ · ดาวขึ้นครบแล้ว'
+        : 'ทุ่งหญ้าของออฟฟิศ · แกะกำลังกินหญ้า'}</p>
+      <div class="cardrow">
+        <span class="chip"><b>คะแนนวันนี้</b><span class="dot" aria-hidden="true"></span>${kind === 'night' ? '96 CC' : '84 CC'}</span>
+        <span class="chip"><b>ภารกิจ</b><span class="dot" aria-hidden="true"></span>${kind === 'night' ? 'เหลือ 3' : 'เหลือ 2'}</span>
+      </div>`;
+    return el;
+  }
+
+  /* ---------------------------------------------------------------- one demo */
+  const demos = [];
+  const host = document.getElementById('demos');
+
+  for (const size of SIZES) {
+    const demo = document.createElement('article');
+    demo.className = 'demo';
+
+    const head = document.createElement('div');
+    head.className = 'demo-head';
+    head.innerHTML = `<b>${size.name}</b><span>${size.note}</span>`;
+
+    const stage = document.createElement('div');
+    stage.className = 'stage';
+    const light = layer('light');
+    const night = layer('night');
+    night.style.setProperty('--ox', '50%');
+    night.style.setProperty('--oy', '50%');
+    stage.append(light, night);
+
+    const slot = document.createElement('div');
+    slot.className = 'switch-slot';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'switch';
+    btn.style.setProperty('--s', size.px + 'px');
+    btn.setAttribute('aria-pressed', 'true');
+    btn.setAttribute('aria-label', 'สลับธีมสว่าง/กลางคืน');
+    btn.innerHTML = `
+      <span class="icon ico-sun" aria-hidden="true">${SUN}</span>
+      <span class="icon ico-moon" aria-hidden="true">${MOON}</span>
+      <span class="knob" aria-hidden="true"></span>
+      <span class="ripple" aria-hidden="true"></span>`;
+    slot.append(btn);
+
+    demo.append(head, stage, slot);
+    host.append(demo);
+
+    const state = { demo, stage, btn, night: night };
+    demos.push(state);
+
+    btn.addEventListener('click', () => {
+      state.isNight = !state.isNight;
+      play(state);
+    });
+    state.isNight = false;
+  }
+
+  const prefersReduced = () =>
+    document.getElementById('reduceBox').checked || reduceQuery.matches;
+
+  /* ---------------------------------------------------------------- the motion */
+  function play(state) {
+    const { stage, btn, night } = state;
+    const knob = btn.querySelector('.knob');
+    const ripple = btn.querySelector('.ripple');
+    const toNight = state.isNight;
+
+    btn.classList.toggle('is-night', toNight);
+    btn.setAttribute('aria-pressed', String(!toNight));
+    btn.setAttribute('aria-label', toNight ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดกลางคืน');
+    // the switch's own colours cross-fade either way (cheap, and it is not a "motion")
+    stage.dataset.theme = toNight ? 'night' : 'light';
+
+    // origin of the flood = the knob's centre, in stage coordinates
+    const kr = knob.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    const ox = kr.left + kr.width / 2 - sr.left;
+    const oy = kr.top + kr.height / 2 - sr.top;
+    night.style.setProperty('--ox', ox + 'px');
+    night.style.setProperty('--oy', oy + 'px');
+
+    const far = Math.hypot(Math.max(ox, sr.width - ox), Math.max(oy, sr.height - oy)) * 1.05;
+
+    if (prefersReduced()) {
+      // no travel, no pulse, no ripple: the colour simply is where it should be
+      night.style.clipPath = toNight ? `circle(${far}px at ${ox}px ${oy}px)` : 'circle(0px at 0 0)';
+      return;
+    }
+
+    // 1. the flood: the night layer's circle grows out of the knob (and shrinks back into it)
+    night.animate(
+      toNight
+        ? [{ clipPath: `circle(0px at ${ox}px ${oy}px)` }, { clipPath: `circle(${far}px at ${ox}px ${oy}px)` }]
+        : [{ clipPath: night.style.clipPath || `circle(${far}px at ${ox}px ${oy}px)` }, { clipPath: `circle(0px at ${ox}px ${oy}px)` }],
+      { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }
+    );
+
+    // 2. the ripple ring, launched from the same origin
+    const rr = ripple.getBoundingClientRect();
+    ripple.style.transformOrigin = '50% 50%';
+    ripple.animate(
+      [
+        { transform: 'translate(0,-50%) scale(1)', opacity: 0.55 },
+        { transform: 'translate(0,-50%) scale(2.6)', opacity: 0 },
+      ],
+      { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' }
+    );
+
+    // 3. the knob's own pulse (a second, springier beat on top of the slide)
+    btn.classList.remove('is-pulsing');
+    void btn.offsetWidth; // restart the CSS animation
+    btn.classList.add('is-pulsing');
+    setTimeout(() => btn.classList.remove('is-pulsing'), 360);
+  }
+
+  /* ---------------------------------------------------------------- controls */
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    demos.forEach((state, index) => {
+      setTimeout(() => {
+        state.isNight = !state.isNight;
+        play(state);
+      }, index * 90);
+    });
+  });
+
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    demos.forEach((state) => {
+      state.isNight = !state.isNight;
+      play(state);
+    });
+  });
+
+  // first paint: start every demo on the light side, with no animation
+  demos.forEach((state) => {
+    state.btn.classList.remove('is-night');
+    state.stage.dataset.theme = 'light';
+    state.night.style.clipPath = 'circle(0px at 0 0)';
+  });
+})();
+</script>
+</body>
+</html>
