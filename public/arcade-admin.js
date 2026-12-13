@@ -265,6 +265,7 @@
       }
       state = { items: Array.isArray(payload?.items) ? payload.items : [], mine: current.user?.id || null };
       const mine = state.items.find(i => i.isSelf);
+      state.soloAdmin = state.items.filter(i => i.role === 'admin' && i.accountStatus === 'active').length <= 1;
       if (!mine || mine.role !== 'admin' || mine.accountStatus !== 'active') {
         // Role changed elsewhere (or the session is stale): stop showing the entry at all.
         showNav(false);
@@ -292,7 +293,7 @@
       : '—';
     copy.append(
       el('strong', '', item.email || item.nickname || 'บัญชีใหม่'),
-      el('small', '', `${item.nickname ? `ชื่อในเกม ${item.nickname} · ` : ''}สมัครเมื่อ ${when}`),
+      el('small', '', `${item.nickname ? `ชื่อในเกม ${item.nickname} · ` : ''}สมัครเมื่อ ${when}${item.rejectedAt ? ' · ถูกปฏิเสธแล้วแต่ลบบัญชีไม่สำเร็จ' : ''}`),
     );
     const actions = el('div', 'staff-actions');
     const ok = el('button', 'btn btn-primary', 'อนุมัติ');
@@ -300,14 +301,22 @@
     ok.addEventListener('click', () => decideSignup(item, 'approve', ok));
     const no = el('button', 'btn btn-secondary', 'ไม่อนุมัติ');
     no.type = 'button';
-    no.addEventListener('click', () => decideSignup(item, 'deny', no));
+    no.addEventListener('click', () => openDeny(item, li, no));
     actions.append(ok, no);
     li.append(copy, actions);
     return li;
   }
 
+  function paintBadge(count) {
+    const badge = nav.querySelector('.nav-count');
+    if (!badge) return;
+    badge.textContent = String(count);
+    badge.hidden = !count;
+  }
+
   function paintApprovals() {
     if (!approvalPanel) return;
+    paintBadge(state.pending.length);
     approvalPanel.replaceChildren(el('h3', '', 'อนุมัติบัญชีใหม่'),
       el('p', 'sub', state.pending.length
         ? `${state.pending.length} บัญชีรออนุมัติ · อนุมัติแล้วผู้เล่นเข้าสู่ระบบได้ทันทีโดยไม่ต้องกดยืนยันในอีเมล`
@@ -325,6 +334,11 @@
     box.checked = Boolean(state.autoApprove);
     box.addEventListener('change', () => setAutoApprove(box.checked));
     toggle.append(box, el('span', '', 'อนุมัติบัญชีใหม่อัตโนมัติทุกคน (ไม่ต้องกดทีละคน)'));
+    if (state.soloAdmin) {
+      const warn = el('p', 'staff-note', 'ผู้ดูแลที่ใช้งานได้เหลือคนเดียว — ถ้าบัญชีนี้เข้าไม่ได้ จะไม่มีใครอนุมัติบัญชีใหม่ได้เลย ควรเพิ่มผู้ดูแลสำรอง');
+      warn.dataset.kind = 'error';
+      approvalPanel.append(warn);
+    }
     approvalPanel.append(toggle, el('p', 'staff-foot', 'ปิดไว้ = ปลอดภัยที่สุด ต้องมีผู้ดูแลกดอนุมัติทุกครั้ง · ทุกการอนุมัติ/ปฏิเสธถูกบันทึกในประวัติผู้ดูแล'));
   }
 
@@ -351,9 +365,35 @@
     }
   }
 
-  async function decideSignup(item, decision, button) {
-    if (busy) return;
-    if (decision === 'deny' && !window.confirm(`ไม่อนุมัติบัญชี ${item.email} ?`)) return;
+  /* Denying is not cosmetic: the account is deleted so the address can sign up cleanly later.
+     The admin gets an explicit choice plus the reason, which lands in the audit trail. */
+  function openDeny(item, li, trigger) {
+    const existing = li.querySelector('.staff-deny');
+    if (existing) { existing.remove(); return; }
+    const box = el('div', 'staff-deny');
+    const note = el('input', 'staff-deny-note');
+    note.type = 'text';
+    note.placeholder = 'เหตุผล (ไม่บังคับ) เช่น ไม่ใช่พนักงานในบริษัท';
+    note.maxLength = 200;
+    const keep = el('label', 'staff-deny-keep');
+    const keepBox = el('input');
+    keepBox.type = 'checkbox';
+    keep.append(keepBox, el('span', '', 'ไม่ต้องลบบัญชี (แค่บันทึกว่าไม่อนุมัติ)'));
+    const go = el('button', 'btn btn-secondary', 'ยืนยันไม่อนุมัติ');
+    go.type = 'button';
+    go.addEventListener('click', async () => {
+      go.disabled = true;
+      go.textContent = 'กำลังบันทึก…';
+      await decideSignup(item, 'deny', go, { note: note.value.trim(), deleteAccount: !keepBox.checked });
+      box.remove();
+    });
+    box.append(note, keep, go);
+    li.append(box);
+    note.focus();
+    trigger.setAttribute('aria-expanded', 'true');
+  }
+
+  async function decideSignup(item, decision, button, extra = {}) {
     busy = true;
     const label = button.textContent;
     button.disabled = true;
@@ -363,13 +403,15 @@
       const response = await fetch(APPROVALS, {
         method: 'POST', credentials: 'omit', cache: 'no-store',
         headers: { apikey: cfg.publishableKey, Authorization: `Bearer ${current?.access_token || ''}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: decision, userId: item.userId }),
+        body: JSON.stringify({ action: decision, userId: item.userId, ...extra }),
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.error || `ดำเนินการไม่สำเร็จ (HTTP ${response.status})`);
       toast(decision === 'approve'
-        ? `อนุมัติ ${item.email} แล้ว · เข้าสู่ระบบได้ทันที${payload?.alsoApproved ? ` · อนุมัติเพิ่มอีก ${payload.alsoApproved} บัญชี` : ''}`
-        : `บันทึกการไม่อนุมัติ ${item.email} แล้ว`, 'ok');
+        ? `อนุมัติ ${item.email} แล้ว · ${payload?.mail === 'sent' ? 'ส่งอีเมลแจ้งผู้เล่นแล้ว' : 'เข้าสู่ระบบได้ทันที'}${payload?.alsoApproved ? ` · อนุมัติเพิ่มอีก ${payload.alsoApproved} บัญชี` : ''}`
+        : (payload?.deleted
+          ? `ลบบัญชี ${item.email} แล้ว · อีเมลนี้สมัครใหม่ได้ถ้าต้องการ`
+          : `บันทึกการไม่อนุมัติ ${item.email} แล้ว (ลบบัญชีไม่สำเร็จ — ยังค้างในรายการ)`), payload?.deleted || decision === 'approve' ? 'ok' : 'error');
       await loadApprovals();
       if (!historyNav?.hidden) await loadHistory();
     } catch (error) {

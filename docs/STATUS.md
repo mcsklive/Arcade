@@ -901,3 +901,34 @@ the deny note. `401` without a token, limit clamping verified.
 shadows the global `URL` class, so `new URL(req.url)` threw `TypeError: URL is not a constructor`
 and *every* GET returned 500 after v2. Now `new globalThis.URL(req.url)`. Any future function that
 reads the query string must do the same.
+
+### Hardening the approval flow (2026-12-13)
+
+Six gaps found by auditing the page against real data, all closed. Function is now **v4**.
+
+1. **Pending list was capped at 200 accounts.** `listUsers({ page: 1, perPage: 200 })` meant the
+   201st account could never be approved. Now `allUsers()` walks pages (1000/page, max 20) until a
+   short page — the same helper backs the new `?view=signups` feed.
+2. **Single active admin.** The page now warns in red when only one active admin exists, because
+   with `mailer_autoconfirm` off a locked-out admin means nobody can approve anyone.
+3. **Deny did nothing.** It only wrote an audit row, so the account sat in the queue forever. Now
+   `deny` deletes the account (freeing the address to sign up again) and falls back to a permanent
+   "rejected" mark when the delete is refused. The UI asks for a reason and offers
+   "ไม่ต้องลบบัญชี" for the audit-only case.
+4. **No mail on approval.** `sendMail()` (relay first, Resend fallback) tells the player their
+   account is live; the outcome is stored as `signup_approved_notified` so a silent mail failure is
+   visible. Approval never fails because of mail.
+5. **No rate limit.** Same `arcade_consume_rate_limit` budget as the players panel (60/60 s,
+   action `admin_approvals`). Verified with an 80-request burst: 79 pass through, the window then
+   answers `429 ทำรายการถี่เกินไป`.
+6. **No pending counter.** A count pill on the ผู้ดูแล nav button, painted from the list response.
+
+Also new: **admins are emailed the moment someone signs up** — a trigger on `auth.users`
+(`arcade_on_new_signup`) posts to the Gmail relay via `pg_net`, reading the URL/token/recipients
+from `arcade_private_settings`. Proven live: signup → `arcade_signup_alert_log.status='queued',
+detail='request 2'` → `net._http_response` `200 {"ok":true,"sent":1}`.
+
+Pitfalls recorded in the migration: `pg_net` functions live in the `extensions` schema and cannot be
+called as `extensions.net.http_post(...)` from inside a function (`0A000: cross-database references`
+); the trigger uses `set local search_path` instead. It also logs every attempt so a silent skip
+(missing config, no address) is diagnosable.

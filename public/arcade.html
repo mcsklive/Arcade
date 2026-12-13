@@ -1625,6 +1625,11 @@ body::after{
 #staffHistoryPanel .hist-filters{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
 #staffHistoryPanel .hist-filters button{font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);cursor:pointer}
 #staffHistoryPanel .hist-filters button[aria-pressed="true"]{background:var(--leaf,#1f7a4d);border-color:var(--leaf,#1f7a4d);color:#fff}
+
+.staff-deny{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card-2,rgba(0,0,0,.02))}
+.staff-deny-note{flex:1 1 260px;min-width:0;font:inherit;font-size:14px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.staff-deny-keep{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.staff-deny-keep input{width:15px;height:15px;flex:none}
 </style>
 </head>
 <body>
@@ -1649,7 +1654,7 @@ body::after{
         <button class="nav-btn" data-page="leaderboard"><span class="nav-ico" data-icon="trophy"></span>ตารางคะแนน</button>
         <button class="nav-btn" data-page="profile"><span class="nav-ico" data-icon="user"></span>โปรไฟล์ของฉัน</button>
         <button class="nav-btn" data-page="extras"><span class="nav-ico" data-icon="snowflake"></span>คริสต์มาสพิเศษ</button>
-        <button class="nav-btn" data-page="staff" id="staffNav" hidden><span class="nav-ico" data-icon="shield"></span>ผู้ดูแล</button>
+        <button class="nav-btn" data-page="staff" id="staffNav" hidden><span class="nav-ico" data-icon="shield"></span>ผู้ดูแล<span class="nav-count" hidden></span></button>
         <button class="nav-btn" data-page="staffhistory" id="staffHistoryNav" hidden><span class="nav-ico" data-icon="receipt"></span>ประวัติการอนุมัติ</button>
         <button class="nav-btn" data-page="cafestaff" id="cafeOwnerNav" hidden><span class="nav-ico" data-icon="cup"></span>คาเฟ่ของฉัน<span class="nav-count" hidden></span></button>
       </nav>
