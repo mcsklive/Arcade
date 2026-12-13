@@ -1,8 +1,0 @@
-# Response headers for static assets (honoured by Cloudflare's asset serving).
-# CSP allows only this project's Supabase origin; update it if the project moves.
-/*
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  X-Frame-Options: SAMEORIGIN
-  Permissions-Policy: geolocation=(), microphone=(), camera=(self)
-  Content-Security-Policy: default-src 'self'; connect-src 'self' https://vnjkultjmauforpfhjrl.supabase.co https://*.supabase.co; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'

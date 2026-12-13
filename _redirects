@@ -1,3 +1,0 @@
-# Clean links: the app is a single page; /arcade and /games resolve to it.
-/arcade  /index.html  200
-/games   /index.html  200

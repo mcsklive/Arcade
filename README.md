@@ -28,7 +28,6 @@ docs/
   DEPLOYMENT_NOTES.md   สถาปัตยกรรม + สิ่งที่ต้องทำเมื่อเปลี่ยนโดเมน
   STATUS.md             บันทึกสถานะการพัฒนาและการตัดสินใจ
 public/_headers         CSP + security headers (Cloudflare อ่านเฉพาะไฟล์ใน assets directory)
-_redirects              SPA fallback
 wrangler.toml           ทางเลือก deploy ด้วย CLI
 ```
 
@@ -47,7 +46,7 @@ wrangler.toml           ทางเลือก deploy ด้วย CLI
 
 - Build command: **`npx wrangler deploy`** (ค่าเริ่มต้นของ Workers Builds)
 - Live: **https://arcade.sankroong-emchai-github.workers.dev**
-- Asset paths ใช้ absolute (`/arcade-*.js`) เพื่อให้หน้าเว็บทำงานได้ทุก path และ `_redirects` พา `/arcade`, `/games` มาที่ `index.html`
+- Asset paths ใช้ absolute (`/arcade-*.js`) เพื่อให้หน้าเว็บทำงานได้ทุก path · `/arcade` และ `/games` ไปที่ `index.html` ด้วย SPA fallback (`not_found_handling`)
 - ไม่มี build step, ไม่มี dependency
 - SPA fallback มาจาก `not_found_handling = "single-page-application"`
 

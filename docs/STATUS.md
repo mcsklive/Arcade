@@ -1051,3 +1051,21 @@ mode — no page errors.
 ทดสอบเบราว์เซอร์: night/light/dark สลับได้ครบ 3 สถานะและจำค่าไว้, ไม่มี page error, พระจันทร์+ดาว
 วาดบน canvas 330×440, ธีมสว่าง/มืดยังเป็น clay map เหมือนเดิม, ต้นไม้กลางคืนมี 18 ชิ้นเรืองแสง,
 หน้าเกม/mobile จัดวางถูก.
+
+### ล้างไฟล์ที่ไม่ใช้แล้ว (2026-12-13)
+
+ตรวจทั้งรีโปและ workspace แล้วลบเฉพาะของที่พิสูจน์ได้ว่าไม่มีใครอ้างถึง:
+
+- `_redirects` — ไม่มีผลแล้ว: ทุก path (`/arcade`, `/games`, `/_redirects` เอง) คืน `index.html`
+  ด้วย `not_found_handling = "single-page-application"` อยู่แล้ว (ตรวจกับ worker จริง)
+- `README-DEPLOY.md` — คู่มือหน้า **Pages** ยุครุ่นแรก (โครง `deploy/`, `npm run deploy` ตรง ๆ)
+  ขัดกับของจริงที่ใช้ `scripts/deploy.mjs` + Workers/Static Assets
+- `docs/headers-reference.txt` — สำเนา `public/_headers` ที่ไม่มี CSP เท่ากัน (สำเนาค้าง รุ่นเก่า)
+- `.wrangler/` (cache ในเครื่อง), `.gitignore` ที่พิมพ์ `.wrangler/` ซ้ำ 3 บรรทัด, README ที่ยังพูดถึง `_redirects`
+
+เก็บไว้โดยเจตนา: `scripts/analytics.sql` / `close_arcade.sql` (ใช้ปิดงานอีเวนต์),
+`docs/EMAIL_SETUP.md` (เอกสารตั้งค่า Resend), `docs/QA_REPORT_2026-12-11.md` (บันทึก QA + บั๊กที่แก้แล้ว)
+— ทั้งสามยังเป็นการอ้างอิงที่ใช้ได้
+
+ผลตรวจหลังลบ: `scripts/preflight.mjs` 4/4 ผ่าน, `node --check` ผ่านทุกไฟล์ใน `public/`,
+HTML อ้าง asset 22 รายการและมีครบทุกไฟล์
