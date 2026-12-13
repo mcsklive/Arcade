@@ -72,6 +72,35 @@
     return payload;
   }
 
+  /* ------------------------------------------------------- editable, JS-side copy ---
+     Text this module builds itself (toasts, gift states, tree captions) still has to be editable
+     from โหมดปรับปรุงแก้ไข, so it goes through window.arcadeT with a stable key. The editor
+     replaces window.arcadeT once it has loaded the overrides; before that the default is used. */
+  const T = {
+    'live.treeEmpty': 'ยังไม่มีใครตกแต่งต้นไม้ — เริ่มแขวนชิ้นแรกเลย!',
+    'live.treeCount': 'ต้นไม้ของออฟฟิศ · แขวนแล้ว {n}/60 ชิ้น',
+    'live.treeLoginFirst': 'เข้าสู่ระบบก่อนจึงจะตกแต่งต้นไม้ได้',
+    'live.treePlaced': 'แขวน{ornament}บนต้นไม้แล้ว · ทั้งออฟฟิศมี {n} ชิ้น',
+    'live.treeFailed': 'วางของไม่สำเร็จ',
+    'live.giftLoginFirst': 'เข้าสู่ระบบเพื่อเปิดกล่องวันละครั้ง',
+    'live.giftTitle': 'กล่องของขวัญประจำวัน',
+    'live.giftStreak': 'เปิดติดต่อกัน {streak} วัน · เปิดแล้วทั้งหมด {total} ครั้ง',
+    'live.giftStreakShort': 'เปิดติดต่อกัน {streak} วัน',
+    'live.giftPrompt': 'เปิดวันละครั้ง ได้ CC หรือป้ายพิเศษ',
+    'live.giftOpen': 'เปิดกล่องของขวัญ',
+    'live.giftOpened': 'วันนี้เปิดแล้ว · กลับมาพรุ่งนี้',
+    'live.giftCoins': 'ได้ {coins} CC',
+    'live.giftBadge': 'ได้ป้ายพิเศษ',
+    'live.giftFail': 'เปิดกล่องไม่สำเร็จ',
+  };
+  window.arcadeT = window.arcadeT || ((key, fallback) => (key && Object.prototype.hasOwnProperty.call(T, key) ? T[key] : (fallback ?? key)));
+  window.arcadeT._defaults = Object.assign({}, T, window.arcadeT._defaults);
+  const t = (key) => {
+    const raw = (window.arcadeT?.(key, T[key]) ?? T[key] ?? key);
+    return raw;
+  };
+  const fill = (template, vars) => String(template).replace(/\{(\w+)\}/g, (_, k) => (vars && k in vars ? String(vars[k]) : ''));
+
   /* ---------------------------------------------------------------- 1. live rail --- */
   const KIND_ICON = { score: 'trophy', order: 'cup', signup: 'user', tree: 'tree', badge: 'medal', level: 'gift' };
   let railHost = null;
@@ -232,8 +261,8 @@
     hydrate(stage);
     const count = decorations.length;
     const legend = el('p', 'tree-count', count
-      ? `ต้นไม้ของออฟฟิศ · แขวนแล้ว ${count}/60 ชิ้น`
-      : 'ยังไม่มีใครตกแต่งต้นไม้ — เริ่มแขวนชิ้นแรกเลย!');
+      ? fill(t('live.treeCount'), { n: count })
+      : t('live.treeEmpty'));
     const wrap = el('div', 'tree-wrap');
     wrap.append(stage, legend);
     return wrap;
@@ -277,16 +306,16 @@
 
   async function placeOrnament(ornament, button) {
     if (!session()?.access_token) {
-      railToast('เข้าสู่ระบบก่อนจึงจะตกแต่งต้นไม้ได้');
+      railToast(t('live.treeLoginFirst'));
       return;
     }
     button.disabled = true;
     try {
       const result = await rest('/rest/v1/rpc/arcade_decorate_tree', { method: 'POST', body: { p_ornament: ornament.key } });
-      railToast(`แขวน${ornament.label}บนต้นไม้แล้ว · ทั้งออฟฟิศมี ${result?.total ?? ''} ชิ้น`);
+      railToast(fill(t('live.treePlaced'), { ornament: ornament.label, n: result?.total ?? '' }));
       await loadTree();
     } catch (error) {
-      railToast(error.message || 'วางของไม่สำเร็จ', true);
+      railToast(error.message || t('live.treeFailed'), true);
       button.disabled = false;
     }
   }
@@ -340,8 +369,8 @@
     const current = session();
     if (!current?.access_token) {
       host.replaceChildren(
-        el('h3', '', 'กล่องของขวัญประจำวัน'),
-        el('p', 'sub', 'เข้าสู่ระบบเพื่อเปิดกล่องวันละครั้ง'),
+        el('h3', '', t('live.giftTitle')),
+        el('p', 'sub', t('live.giftLoginFirst')),
       );
       return;
     }
@@ -360,10 +389,10 @@
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
     const openedToday = state?.last_opened_on === today;
     host.replaceChildren(
-      el('h3', '', 'กล่องของขวัญประจำวัน'),
+      el('h3', '', t('live.giftTitle')),
       el('p', 'sub', state?.streak
-        ? `เปิดติดต่อกัน ${state.streak} วัน · เปิดแล้วทั้งหมด ${state.total_opened} ครั้ง`
-        : 'เปิดวันละครั้ง ได้ CC หรือป้ายพิเศษ'),
+        ? fill(t('live.giftStreak'), { streak: state.streak, total: state.total_opened })
+        : t('live.giftPrompt')),
     );
     const box = el('button', 'gift-box');
     box.type = 'button';
@@ -371,7 +400,7 @@
     box.dataset.opened = String(openedToday);
     const ico = el('span', 'gift-box-ico');
     ico.dataset.icon = 'gift';
-    box.append(ico, el('span', '', openedToday ? 'วันนี้เปิดแล้ว · กลับมาพรุ่งนี้' : 'เปิดกล่องของขวัญ'));
+    box.append(ico, el('span', '', openedToday ? t('live.giftOpened') : t('live.giftOpen')));
     box.addEventListener('click', () => openGift(box));
     host.append(box);
     hydrate(box);
@@ -398,13 +427,13 @@
     try {
       const result = await rest('/rest/v1/rpc/arcade_open_gift', { method: 'POST', body: {} });
       button.dataset.opened = 'true';
-      const prize = result?.coins > 0 ? `ได้ ${result.coins} CC` : 'ได้ป้ายพิเศษ';
+      const prize = result?.coins > 0 ? fill(t('live.giftCoins'), { coins: result.coins }) : t('live.giftBadge');
       button.replaceChildren(el('span', 'gift-box-ico'), el('span', '', `🎉 ${prize}`));
-      railToast(`${prize} · เปิดติดต่อกัน ${result?.streak ?? 1} วัน`);
+      railToast(`${prize} · ${fill(t('live.giftStreakShort'), { streak: result?.streak ?? 1 })}`);
       document.dispatchEvent(new CustomEvent('arc:coins-changed'));
       await loadGift();
     } catch (error) {
-      railToast(error.message || 'เปิดกล่องไม่สำเร็จ', true);
+      railToast(error.message || t('live.giftFail'), true);
       button.disabled = false;
     }
   }

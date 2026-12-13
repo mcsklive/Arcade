@@ -989,3 +989,46 @@ leaving edit mode removed every `contenteditable` — no page errors.
 
 Recurring trap, again: `arcade_site_text_history` needed an explicit
 `grant select … to authenticated` before the admin-only RLS policy could do anything.
+
+### โหมดปรับปรุงแก้ไข ระยะที่ 2 — drafts, history, search, attribute text (2026-12-13)
+
+The editor grew from "rewrite visible headings" to a small CMS panel. Still one module, one drawer.
+
+- **Editable JS copy.** `arcade-live.js` now resolves every string it builds (rail, office tree,
+  gift card and its toasts, badges) through `window.arcadeT(key, fallback)`, backed by a `T` map kept
+  in `window.arcadeT._defaults`. The editor lists those keys too, so toasts that only appear for a
+  second are now editable — they just have no node, so they are edited inside the drawer.
+- **Search + jump.** A drawer (ปุ่ม *ค้นหา*) lists every editable target on both pages — 31
+  `data-edit` nodes plus the `live.*` registry and the `attr:*` targets — filtered live by text or
+  key. Clicking a row switches to that page if needed (the left menu follows), scrolls the node into
+  view and flashes it.
+- **Hidden targets.** Pages and tabs that are not currently open are listed and reachable, so copy on
+  게임/Wallet/Café is reachable without walking the menu.
+- **Attributes.** A node can carry `data-edit-attr="placeholder aria-label"`; each attribute is one
+  editable key `attr:<data-edit>:<attribute>` (live today: the game search box and the wish-list
+  input). Front-end applies them next to the text overrides.
+- **Draft → publish.** *บันทึกเป็นฉบับร่าง* writes rows with `status='draft'`: visible to the admin
+  (drawn in the page with a marker) and invisible to visitors, because the public select policy only
+  returns `status='live'`. *เผยแพร่ฉบับร่าง* (`arcade_publish_site_text()`) copies every draft onto
+  live in one transaction, logs `action='publish'`, and clears the drafts.
+- **History + rollback in the UI.** *ประวัติ* tab shows the last 50 changes (key,old → new, who, when,
+  live/draft, action) from `arcade_site_text_history` and each row has *ย้อนกลับเป็นเวอร์ชันนั้น* →
+  `arcade_restore_site_text(id)`, which restores that value (or deletes the override when the old
+  value was empty, so the shipped HTML returns).
+- RPCs: `arcade_save_site_text_v2(changes, status)`, `arcade_publish_site_text()`,
+  `arcade_site_text_history(limit)`, `arcade_restore_site_text(id)`,
+  `arcade_site_text_state()` (anon-readable: live map + `isAdmin` + `editingEnabled`; the draft map is
+  empty for non-admins). `arcade_site_text`'s primary key became `(key, status)` so a draft and a live
+  row can coexist; the public policy filters to `status='live'`.
+- The stale phase-1 `arcade_save_site_text(jsonb)` was dropped: after the PK change its `on conflict
+  (key)` could no longer match (`42P10`), and nothing called it any more.
+
+**Live proof (2026-12-13, temporary admin `qa.ed2@`, cleaned up — 0 overrides, 0 history rows, 3
+suspended QA accounts, 1 real admin):** draft save `{ok:true,saved:2}` → public read `[]` → publish
+`{published:2}` → public read shows both keys → history rows 12–15 with `save`/`publish` actions →
+restore removed the `live.giftOpen` override. Anon token: save/publish/restore all
+`42501 เฉพาะผู้ดูแลระบบเท่านั้น`, history `401`, state leaks no drafts. Browser test (mocked REST):
+31 editable nodes, 50 searchable rows, search filters to 4, jump switches to `page-cafe` and flashes
+the node, attribute edit queued as `attr:games.search:placeholder`, draft toast, publish toast
+`เผยแพร่ฉบับร่าง 2 จุดแล้ว`, 2 history rows, rollback toast, `Esc` closes the drawer then leaves edit
+mode — no page errors.

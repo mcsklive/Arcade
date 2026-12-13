@@ -1702,6 +1702,40 @@ body::after{
 .edit-toast[data-kind="error"]{background:#5c2320;color:#ffd9d5}
 body.is-editing .live-rail{display:none}
 @media (max-width:640px){.edit-bar{flex-direction:column;gap:8px;bottom:10px;padding:10px}.edit-tb-label{display:none}}
+
+/* ---- edit drawer (search / history) ---- */
+.edit-tb-btn+.edit-tb-btn{margin-left:6px}
+.edit-drawer[hidden]{display:none}.edit-drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);z-index:97;display:flex;flex-direction:column;background:var(--card,#fffdf8);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.16)}
+.edit-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 8px}
+.edit-drawer-head strong{font-size:15px}
+.edit-drawer-close{font:inherit;font-size:16px;line-height:1;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer}
+.edit-drawer-tabs{display:flex;gap:6px;padding:0 16px 10px}
+.edit-tab{font:inherit;font-size:13px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer}
+.edit-tab[aria-pressed="true"]{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+.edit-drawer-body{flex:1;overflow:auto;padding:0 16px 20px;display:grid;align-content:start;gap:8px}
+.edit-search{width:100%;font:inherit;font-size:13.5px;padding:9px 12px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.edit-list{display:grid;gap:6px}
+.edit-row{display:grid;gap:2px;text-align:left;font:inherit;padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:transparent;cursor:pointer}
+.edit-row:hover{border-color:#1f7a4d;background:rgba(31,122,77,.05)}
+.edit-row.is-dirty{border-color:#b8860b;background:rgba(240,199,107,.16)}
+.edit-row-page{font-size:11.5px;color:var(--ink-3)}
+.edit-row-text{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edit-empty{margin:8px 0;font-size:13px;color:var(--ink-3)}
+.edit-publish{align-self:start;font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:11px;border:1px solid #1f7a4d;background:#1f7a4d;color:#fff;cursor:pointer}
+.edit-attr-editor{display:grid;gap:8px;padding:11px;border-radius:12px;border:1px solid #1f7a4d;background:rgba(31,122,77,.06)}
+.edit-attr-label{font-size:11.5px;color:var(--ink-3);word-break:break-all}
+.edit-attr-input{width:100%;font:inherit;font-size:13.5px;padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.edit-history{display:grid;gap:8px}
+.edit-hist{display:grid;gap:3px;padding:10px 12px;border-radius:12px;border:1px solid var(--line)}
+.edit-hist-key{font-size:12px;font-weight:600;color:var(--ink);word-break:break-all}
+.edit-hist-meta{font-size:11.5px;color:var(--ink-3)}
+.edit-hist-val{font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edit-hist-val.is-old{opacity:.7}
+.edit-hist-btn{justify-self:start;font:inherit;font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer}
+.edit-hist-btn:hover{border-color:#1f7a4d;color:#1f5f3f}
+[data-edit].is-flash{animation:editFlash 1.4s ease}
+@keyframes editFlash{0%,100%{background:transparent}30%{background:rgba(240,199,107,.55)}}
+body.drawer-open .live-rail{display:none}
 </style>
 </head>
 <body>
@@ -1798,7 +1832,7 @@ body.is-editing .live-rail{display:none}
 
       <section class="page" id="page-games" aria-labelledby="games-title">
         <h1 class="page-title" id="games-title" data-edit="games.title">เกมทั้งหมด</h1><p class="page-lead" data-edit="games.lead">แปดเกมสั้น เล่นได้ทันทีโดยไม่ต้องเข้าสู่ระบบ</p>
-        <div class="section-toolbar"><div class="filter-row" id="filters" aria-label="กรองหมวดเกม"></div><label class="search-wrap"><span aria-hidden="true" data-icon="search"></span><input id="gameSearch" type="search" placeholder="ค้นหาชื่อเกม…" aria-label="ค้นหาเกม"></label></div>
+        <div class="section-toolbar"><div class="filter-row" id="filters" aria-label="กรองหมวดเกม"></div><label class="search-wrap"><span aria-hidden="true" data-icon="search"></span><input id="gameSearch" data-edit="games.search" data-edit-attr="placeholder aria-label" type="search" placeholder="ค้นหาชื่อเกม…" aria-label="ค้นหาเกม"></label></div>
         <div class="game-grid" id="allGamesGrid" aria-live="polite"></div>
           <div class="panel" id="gameStagePanel" style="margin-top:16px">
           <h3 id="gameStageTitle">สนามเล่น</h3>
@@ -1853,7 +1887,7 @@ body.is-editing .live-rail{display:none}
         <div class="extras-grid">
           <section class="panel"><h3 data-edit="extras.wishes">คำอวยพรปีใหม่</h3><p class="sub">สุ่มคำอวยพรขำ ๆ ไว้ส่งต่อให้เพื่อนร่วมงาน</p><div class="fortune-card" id="fortuneCard" aria-live="polite"><div class="fortune-mark" aria-hidden="true"></div><blockquote id="fortuneText">กดปุ่มด้านล่างเพื่อรับคำอวยพรของคุณ</blockquote></div><div class="camera-controls"><button class="btn btn-primary" id="fortuneGenerate" type="button">สุ่มคำทำนาย</button><button class="btn btn-secondary" id="fortuneDownload" type="button" disabled>ดาวน์โหลดการ์ด</button><button class="btn btn-secondary" id="fortuneShare" type="button" disabled>แชร์ / คัดลอก</button></div><canvas id="fortuneCanvas" class="fortune-canvas" width="900" height="520" aria-hidden="true"></canvas></section>
           <section class="panel"><h3 data-edit="extras.ideas">สุ่มภารกิจสนุก ๆ</h3><p class="sub">กดเพื่อสุ่มไอเดียกิจกรรมในออฟฟิศ · ไม่ได้รางวัลหรือเหรียญ</p><p class="play-draw-out" id="playDrawOut" aria-live="polite">กดปุ่มด้านล่างเพื่อสุ่ม</p><button class="btn btn-primary" type="button" id="playDrawBtn">สุ่มเลย</button></section>
-          <section class="panel"><h3 data-edit="extras.notes">โน้ตของวันนี้</h3><p class="sub">จดสิ่งที่ต้องทำวันนี้ไว้ในเครื่องนี้เท่านั้น</p><form id="playTodoForm" class="play-todo-form"><label class="sr-only" for="playTodoInput">รายการที่ต้องทำ</label><input id="playTodoInput" type="text" maxlength="60" placeholder="เพิ่มรายการ เช่น ส่งการ์ดอวยพร" autocomplete="off"><button class="btn btn-primary" type="submit">เพิ่ม</button></form><div id="playTodo" class="play-todo"></div></section>
+          <section class="panel"><h3 data-edit="extras.notes">โน้ตของวันนี้</h3><p class="sub">จดสิ่งที่ต้องทำวันนี้ไว้ในเครื่องนี้เท่านั้น</p><form id="playTodoForm" class="play-todo-form"><label class="sr-only" for="playTodoInput">รายการที่ต้องทำ</label><input id="playTodoInput" data-edit="extras.todoBox" data-edit-attr="placeholder aria-label" type="text" maxlength="60" placeholder="เพิ่มรายการ เช่น ส่งการ์ดอวยพร" autocomplete="off"><button class="btn btn-primary" type="submit" data-edit="extras.todoAdd">เพิ่ม</button></form><div id="playTodo" class="play-todo"></div></section>
           <section class="panel"><h3 data-edit="extras.camera">ตู้ถ่ายภาพ</h3><p class="sub">ถ่ายรูปกับพร็อพคริสต์มาส</p><div class="camera-stage"><video id="cameraVideo" playsinline muted aria-label="ตัวอย่างภาพจากกล้อง" hidden></video><div class="camera-placeholder" id="cameraPlaceholder"><div><div class="camera-icon" data-icon="camera" data-icon-size="32"></div><strong>กล้องยังปิดอยู่</strong></div></div></div><div class="camera-controls"><button class="btn btn-primary" id="cameraStart" type="button">เปิดกล้อง</button><button class="btn btn-secondary" id="cameraCapture" type="button" disabled>ถ่ายภาพ</button><button class="btn btn-secondary" id="cameraStop" type="button" disabled>ปิดกล้อง</button></div><p class="micro-note">เลือกของตกแต่งก่อนถ่าย</p><div class="overlay-picker" id="overlayPicker"><button class="overlay-choice" type="button" data-overlay="frame" aria-pressed="false" aria-label="กรอบต้นไม้" title="กรอบต้นไม้" data-icon="frame"></button><button class="overlay-choice" type="button" data-overlay="antlers" aria-pressed="false" aria-label="เขากวาง" title="เขากวาง" data-icon="antlers"></button><button class="overlay-choice" type="button" data-overlay="glasses" aria-pressed="false" aria-label="แว่นตา" title="แว่นตา" data-icon="glasses"></button><button class="overlay-choice" type="button" data-overlay="frame" aria-pressed="false" aria-label="กรอบต้นไม้" title="กรอบต้นไม้" data-icon="frame"></button></div><div class="photo-result" id="photoResult"><p class="sub">ภาพที่ถ่าย (เก็บไว้ในหน่วยความจำของหน้านี้เท่านั้น)</p><img id="capturedPhoto" alt="ภาพถ่ายคริสต์มาสที่คุณถ่าย"><div class="camera-controls"><a class="btn btn-primary" id="photoDownload" download="christmas-photo.png">ดาวน์โหลดภาพ</a><button class="btn btn-secondary" id="photoDiscard" type="button">ลบภาพออกจากหน้านี้</button></div></div></section>
         </div>
       </section>
@@ -2001,8 +2035,8 @@ addEventListener('pointerdown', () => { delete document.documentElement.dataset.
 <script src="./arcade-play.js" defer></script>
 <script src="./arcade-delight.js" defer></script>
 <script src="./arcade-admin.js" defer></script>
-<script src="./arcade-live.js" defer></script>
-<script src="./arcade-editor.js" defer></script>
+<script src="./arcade-live.js?v=40b5046c" defer></script>
+<script src="./arcade-editor.js?v=0aecc36a" defer></script>
 <script src="./arcade-cafe-owner.js" defer></script>
 </body>
 </html>
