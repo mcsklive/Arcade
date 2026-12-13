@@ -932,3 +932,33 @@ Pitfalls recorded in the migration: `pg_net` functions live in the `extensions` 
 called as `extensions.net.http_post(...)` from inside a function (`0A000: cross-database references`
 ); the trigger uses `set local search_path` instead. It also logs every attempt so a silent skip
 (missing config, no address) is diagnosable.
+
+### Not-boring layer: live rail, office tree, gift box + badges (2026-12-13)
+
+Three features to make the site feel inhabited rather than like a dashboard. All server rules live in
+Postgres (`20261213170000_play_features.sql` + a follow-up RPC), so the browser can never mint coins
+or decorations on its own.
+
+- **Live rail** (`#liveRail`, `arcade-live.js`): subscribes to `arcade_live_feed` over Supabase
+  Realtime and pops a card in the corner for a validated score, an order, a signup, a bauble or a
+  badge. Seeded from the last 3 rows so it is never empty, capped at 3 visible cards, silent under
+  `prefers-reduced-motion`. If the CDN import is blocked it falls back to 15 s polling.
+- **Office tree** (`#officeTreePanel`, home page): one shared tree, 60 hanging slots, six ornament
+  types, one of each per player (`arcade_decorate_tree` picks a free slot and enforces the rule).
+  Your ornaments are outlined; new ones arrive live via Realtime.
+- **Gift box + badges** (`#giftBoxPanel`, profile page): one box per Bangkok day
+  (`arcade_open_gift`, unique idempotency key `daily_gift:<player>:<date>`, so a double click cannot
+  pay twice), streak counted server-side, coins via a `daily_login` ledger row, badges
+  (`first-gift`, `streak-3`, `lucky-box`) shown as chips.
+
+**Live proof (2026-12-12, temporary player, cleaned up):** gift #1 → `{coins:10, streak:1}`, gift #2
+→ `409 วันนี้เปิดกล่องแล้ว`; decorate star → slot 33, decorate star again → `409`, bad ornament →
+`400`; gift state / badges (`first-gift`) / tree rows / feed all read back correctly; the feed showed
+tree, badge, level and signup rows in order. Browser test confirmed 2 live cards, 4 ornaments
+(2 marked as mine), 2 ornaments greyed out as already placed, the pick toast, the gift reward and 2
+badge chips, with no page errors.
+
+Notes for the next person: `arcade-icons.js` hydrates `[data-icon]` only once at load, so any module
+inserting icons later must call `window.arcadeIcons.hydrate(node)`. `coin_transactions` requires
+`transaction_type` + `description_th` + `idempotency_key`, and validated scores are `status =
+'validated'` (not `'valid'`).

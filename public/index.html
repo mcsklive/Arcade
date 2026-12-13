@@ -1629,6 +1629,55 @@ body::after{
 .staff-deny-note{flex:1 1 260px;min-width:0;font:inherit;font-size:14px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .staff-deny-keep{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2);white-space:nowrap}
 .staff-deny-keep input{width:15px;height:15px;flex:none}
+/* ---- live rail ---- */
+.live-rail{position:fixed;right:16px;bottom:16px;z-index:80;display:grid;gap:8px;max-width:320px;pointer-events:none}
+.live-card{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:14px;border:1px solid var(--line);background:var(--card,#fffdf8);box-shadow:0 10px 30px rgba(0,0,0,.12);transform:translateY(8px);opacity:0;transition:transform .28s ease,opacity .28s ease}
+.live-card.is-in{transform:none;opacity:1}
+.live-card .live-ico{width:28px;height:28px;flex:0 0 auto;display:grid;place-items:center;border-radius:9px;background:rgba(31,122,77,.12);color:#1f7a4d}
+.live-card .live-ico svg{width:16px;height:16px}
+.live-card[data-kind="order"] .live-ico{background:rgba(180,110,40,.14);color:#a5621f}
+.live-card[data-kind="badge"] .live-ico,.live-card[data-kind="tree"] .live-ico{background:rgba(200,60,70,.12);color:#b23a44}
+.live-copy{min-width:0}
+.live-copy strong{display:block;font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-copy small{font-size:11.5px;color:var(--ink-3)}
+.live-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,10px);opacity:0;z-index:90;padding:9px 16px;border-radius:999px;background:#17382e;color:#fff0c8;font-size:13.5px;transition:.25s;pointer-events:none}
+.live-toast.is-in{opacity:1;transform:translate(-50%,0)}
+.live-toast.is-error{background:#5c2320;color:#ffd9d5}
+
+/* ---- office tree ---- */
+.tree-panel{margin-top:16px}
+.tree-wrap{display:grid;justify-items:center;gap:4px;margin-top:6px}
+.tree-stage{position:relative;width:100%;max-width:300px;aspect-ratio:200/260}
+.tree-layer{position:absolute;inset:0}
+.tree-art,.tree-art svg{width:100%;height:100%;display:block}
+.tree-orn{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;display:grid;place-items:center;border-radius:50%;background:#fdf6e6;color:#8a5a00;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .2s}
+.tree-orn svg{width:13px;height:13px}
+.tree-orn[data-ornament="star"]{background:#ffe9a8;color:#b8860b}
+.tree-orn[data-ornament="ball"]{background:#e0525d;color:#fff}
+.tree-orn[data-ornament="candy"]{background:#fff;color:#d8452f}
+.tree-orn[data-ornament="light"]{background:#ffd166;color:#8a5a00;animation:ornGlow 2.4s ease-in-out infinite}
+.tree-orn[data-ornament="bell"]{background:#f6c453;color:#7a5200}
+.tree-orn[data-ornament="gift"]{background:#3f8f68;color:#fff}
+.tree-orn.is-mine{outline:2px solid #1f7a4d;outline-offset:2px}
+.tree-orn.is-new{animation:ornPop .5s ease}
+@keyframes ornGlow{50%{box-shadow:0 0 12px #ffd166}}
+@keyframes ornPop{from{transform:scale(.2)}to{transform:scale(1)}}
+.tree-count{margin:0;text-align:center;font-size:13px;color:var(--ink-3)}
+.tree-picker{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.tree-pick{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13.5px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fffdf8);color:var(--ink);cursor:pointer;transition:transform .15s}
+.tree-pick:hover:not(:disabled){transform:translateY(-1px);border-color:#1f7a4d}
+.tree-pick[data-placed="true"]{opacity:.5;cursor:default}
+.tree-pick svg{width:15px;height:15px}
+
+/* ---- gift box + badges ---- */
+.gift-box{display:inline-flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-size:15px;font-weight:600;padding:12px 20px;border-radius:14px;border:1px solid #1f7a4d;background:#1f7a4d;color:#fff;cursor:pointer;transition:transform .15s,filter .15s}
+.gift-box:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}
+.gift-box:disabled{cursor:default;opacity:.55;background:var(--card,#fffdf8);color:var(--ink-2);border-color:var(--line)}
+.gift-box-ico{display:grid;place-items:center}
+.gift-box-ico svg{width:18px;height:18px}
+.badge-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.badge-chip{font-size:12.5px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(31,122,77,.08);color:#1f5f3f}
+@media (prefers-reduced-motion: reduce){.live-card,.live-toast{transition:none}.tree-orn[data-ornament="light"]{animation:none}}
 </style>
 </head>
 <body>
@@ -1771,6 +1820,7 @@ body::after{
       <section class="page" id="page-leaderboard" aria-labelledby="leader-title"><h1 class="page-title" id="leader-title">ตารางคะแนน</h1><p class="page-lead">จัดอันดับผู้เล่นรายบุคคล โดยแยกคะแนนรวม คะแนนรายวัน รายสัปดาห์ และคะแนนสูงสุดรายเกม</p><div class="arc-tabs" data-tabs><div class="arc-tablist" role="tablist" aria-label="ช่วงเวลาของตารางคะแนน"><button class="arc-tab" role="tab" type="button" data-tab="overall" aria-selected="true" aria-controls="leaderboardPanel">โดยรวม</button><button class="arc-tab" role="tab" type="button" data-tab="daily" aria-selected="false" aria-controls="leaderboardPanel">วันนี้</button><button class="arc-tab" role="tab" type="button" data-tab="weekly" aria-selected="false" aria-controls="leaderboardPanel">สัปดาห์นี้</button><button class="arc-tab" role="tab" type="button" data-tab="single" aria-selected="false" aria-controls="leaderboardPanel" disabled title="ต้องมีข้อมูลเกมจริงก่อนจึงจะเปิดใช้ตัวกรองนี้">คะแนนเกมเดียว</button></div></div><div class="panel" id="leaderboardPanel" role="tabpanel" aria-label="ตารางคะแนน"><div class="empty-state"><strong>ยังไม่มีอันดับ</strong><p>เข้าสู่ระบบเพื่อดูตารางคะแนนที่เซิร์ฟเวอร์ยืนยันแล้ว</p></div></div></section>
 
       <section class="page" id="page-profile" aria-labelledby="profile-title"><h1 class="page-title" id="profile-title">โปรไฟล์ของฉัน</h1><p class="page-lead">บัญชี Arcade ผูกกับอีเมลของคุณ บัญชีเดียวใช้ได้ทุกอุปกรณ์</p><div class="profile-card"><div class="profile-avatar" data-icon="user"></div><div><h3>ยังไม่ได้เข้าสู่ระบบ</h3><p>ชื่อเล่น สถิติ และประวัติการเล่นจะแสดงหลังเข้าสู่ระบบ</p></div></div>
+        <section class="panel" id="giftBoxPanel" style="margin-top:14px" aria-live="polite"><h3>กล่องของขวัญประจำวัน</h3><p class="sub">กำลังตรวจสอบ…</p></section>
         <section class="panel" id="profileTrophies" style="margin-top:14px" aria-live="polite"><h3>ตู้โชว์ของฉัน</h3></section>
       </section>
 
@@ -1927,6 +1977,7 @@ addEventListener('pointerdown', () => { delete document.documentElement.dataset.
 <script src="/arcade-play.js" defer></script>
 <script src="/arcade-delight.js" defer></script>
 <script src="/arcade-admin.js" defer></script>
+<script src="/arcade-live.js" defer></script>
 <script src="/arcade-cafe-owner.js" defer></script>
 </body>
 </html>
