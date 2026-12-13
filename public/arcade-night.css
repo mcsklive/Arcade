@@ -331,10 +331,9 @@
   }
 }
 
-/* the vertical night window needs a narrower track than the 4:3 clay map.
-   Same `body .hero` depth as the clay layer, so source order decides: this file loads last. */
-:root[data-theme="night"] body .hero{grid-template-columns:minmax(0,1fr) 350px}
-@media(min-width:1560px){:root[data-theme="night"] body .hero{grid-template-columns:minmax(0,1fr) 400px}}
+/* the night hero shares the clay hero's art track exactly (--art-w, arcade-clay.css), so the
+   copy keeps its width and the art keeps its size when the theme flips. Only the stacked and
+   mobile breakpoints differ, and they match the clay layer's. */
 @media(max-width:1000px){:root[data-theme="night"] body .hero{grid-template-columns:minmax(0,1fr)}}
 
 /* ------------------------------------------------------------------ the office tree, at night

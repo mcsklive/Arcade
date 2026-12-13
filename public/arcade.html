@@ -1781,12 +1781,18 @@ body.drawer-open .live-rail{display:none}
 /* ------------------------------------------------------------------ the night-sky figure
    The hero's second ornament: the moon + starfield from the reference clip
    (arcade-night.js). Shown only in the night theme; the clay map keeps the slot the
-   rest of the time, so no visitor sees two dioramas at once. */
+   rest of the time, so no visitor sees two dioramas at once.
+
+   2026-12-13: the figure now fills the SAME box as the clay map — one `--art-w`
+   (440px) and one 4:3 ratio, shared with the map rules in arcade-clay.css — so
+   flipping the theme does not resize the hero's art column (it used to shrink to a
+   330px upright window and push the copy sideways). On a phone the map drops to 4:3
+   full width, so the sky follows it there too. */
 .night-sky{display:none}
 :root[data-theme="night"] .night-sky{
   display:block;position:relative;margin:0;
-  width:100%;max-width:330px;aspect-ratio:3 / 4;
-  border-radius:22px 20px 22px 20px;overflow:hidden;
+  width:100%;max-width:var(--art-w,440px);aspect-ratio:4 / 3;
+  border-radius:20px;overflow:hidden;
   background:#060419;
   box-shadow:
     inset 0 0 0 1px rgba(158,194,255,.16),
@@ -1794,6 +1800,7 @@ body.drawer-open .live-rail{display:none}
   isolation:isolate;
 }
 .night-sky canvas{display:block;width:100%;height:100%}
+/* the caption matches .map-caption's box, so the two ornaments read as one slot */
 .night-sky-caption{
   position:absolute;left:12px;bottom:10px;
   font-size:10px;letter-spacing:.16em;text-transform:uppercase;
@@ -1804,14 +1811,19 @@ body.drawer-open .live-rail{display:none}
   backdrop-filter:blur(6px);
   pointer-events:none;
 }
-/* in the night theme the clay map steps aside for the sky (same slot, no double art) */
+/* in the night theme the clay map steps aside for the sky (same slot, same size).
+   The 2px nudges keep the sky's 4:3 box exactly on the map's, so the caption and the
+   art column do not move by a pixel when the theme flips. */
 :root[data-theme="night"] .hero-art .map-stage{display:none}
-:root[data-theme="night"] .hero-art{flex-direction:column;align-items:flex-end;gap:0}
+:root[data-theme="night"] .night-sky{margin-top:-1px}
+@media(min-width:1560px){
+  :root[data-theme="night"] .night-sky{max-width:var(--art-w-wide,480px)}
+}
 @media(max-width:1000px){
-  :root[data-theme="night"] .hero-art .night-sky{max-width:420px;aspect-ratio:3 / 4}
+  :root[data-theme="night"] .night-sky{max-width:640px;aspect-ratio:16 / 11}
 }
 @media(max-width:520px){
-  :root[data-theme="night"] .hero-art .night-sky{max-width:none;width:100%;aspect-ratio:4 / 3}
+  :root[data-theme="night"] body .hero-art .night-sky{max-width:none;width:100%;aspect-ratio:4 / 3}
 }
 
 /* the theme switch stays available signed-out: the hero carries its own copy (theme-cta), and the

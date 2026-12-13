@@ -283,19 +283,23 @@
 }
 :root[data-theme="dark"] .map-caption{color:rgba(238,243,232,.72);background:rgba(20,26,18,.6);border-color:rgba(214,232,197,.14)}
 
-/* hero layout: copy left, map right, stacks on phones */
+/* hero layout: copy left, map right, stacks on phones.
+   The art column is one token, shared with the night-sky figure (arcade-night.css),
+   so switching theme never resizes the art or reflows the copy. */
+:root{--art-w:440px;--art-w-wide:480px}
 /* `body` prefix so this beats the inline hero rule from the earlier layer */
 body .hero{
   display:grid;
-  grid-template-columns:minmax(0,1fr) 440px;
+  grid-template-columns:minmax(0,1fr) var(--art-w);
   gap:34px;
   align-items:center;
   padding:40px;
 }
 body .hero-copy{max-width:none}
 body .hero-art{display:flex;justify-content:flex-end;width:100%}
-body .hero-art .map-stage{width:100%;max-width:440px}
-@media(min-width:1560px){body .hero{grid-template-columns:minmax(0,1fr) 480px}}
+body .hero-art .map-stage{width:100%;max-width:var(--art-w)}
+@media(min-width:1560px){body .hero{grid-template-columns:minmax(0,1fr) var(--art-w-wide)}}
+@media(min-width:1560px){body .hero-art .map-stage{max-width:var(--art-w-wide)}}
 /* the 440px track must collapse before it squeezes the copy (this used to win over the
    plain .hero media query because of the body prefix) */
 @media(max-width:1000px){
